@@ -40,7 +40,7 @@
     {
       "id": "legrand",
       "name": "Legrand",
-      "logoUrl": null,
+      "logoUrl": "/images/brands/legrand.png",
       "sortOrder": 4,
       "active": true
     },
@@ -96,7 +96,7 @@
     {
       "id": "l-t",
       "name": "L&T",
-      "logoUrl": null,
+      "logoUrl": "/images/brands/l-t.svg",
       "sortOrder": 12,
       "active": true
     },
@@ -110,21 +110,21 @@
     {
       "id": "gm",
       "name": "GM",
-      "logoUrl": null,
+      "logoUrl": "/images/brands/gm.svg",
       "sortOrder": 14,
       "active": true
     },
     {
       "id": "kei",
       "name": "KEI",
-      "logoUrl": null,
+      "logoUrl": "/images/brands/kei.png",
       "sortOrder": 15,
       "active": true
     },
     {
       "id": "bajaj",
       "name": "Bajaj",
-      "logoUrl": null,
+      "logoUrl": "/images/brands/bajaj.gif",
       "sortOrder": 16,
       "active": true
     },
@@ -145,7 +145,7 @@
     {
       "id": "crompton",
       "name": "Crompton",
-      "logoUrl": null,
+      "logoUrl": "/images/brands/crompton.svg",
       "sortOrder": 19,
       "active": true
     },
@@ -159,7 +159,7 @@
     {
       "id": "v-guard",
       "name": "V-Guard",
-      "logoUrl": null,
+      "logoUrl": "/images/brands/v-guard.jpg",
       "sortOrder": 21,
       "active": true
     },
