@@ -151,9 +151,13 @@ export function render(el, params) {
   function drawCapture(body) {
     body.innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:12px">
       <label class="field">Customer (optional — auto-filled from photo)<input id="cust" maxlength="160" placeholder="Name on the parchi" value="${esc(purchase.customer)}"></label>
-      <p class="muted" style="margin:0">Photograph the handwritten list — 1 to 3 pages, in order.</p>
-      <input type="file" id="photos" accept="image/*" capture="environment" multiple hidden>
-      <button type="button" class="btn primary" id="snap">📷 Take / pick photos</button>
+      <p class="muted" style="margin:0">Take photos with your camera, or upload photos already on this device — 1 to 3 pages, in order.</p>
+      <input type="file" id="photos" accept="image/*" multiple hidden>
+      <input type="file" id="photosCamera" accept="image/*" capture="environment" hidden>
+      <div class="btn-row">
+        <button type="button" class="btn primary" id="snap">📷 Take photo</button>
+        <button type="button" class="btn" id="uploadPhotos">📁 Upload from device</button>
+      </div>
       <div id="thumbs" style="display:flex;gap:8px;flex-wrap:wrap">${purchase.pages.map((p, i) =>
         `<span style="position:relative"><img src="${p}" alt="Page ${i + 1}" style="width:84px;height:110px;object-fit:cover;border-radius:8px">
          <button type="button" class="btn danger" data-delpage="${i}" style="min-height:28px;padding:0 8px;position:absolute;top:2px;right:2px" aria-label="Remove page ${i + 1}">×</button></span>`).join('')}</div>
@@ -165,15 +169,24 @@ export function render(el, params) {
     const status = body.querySelector('#readStatus');
     bindFetchName(body);
     body.querySelector('#cust').addEventListener('input', e => save({ customer: e.target.value }));
-    body.querySelector('#snap').onclick = () => body.querySelector('#photos').click();
-    body.querySelector('#photos').addEventListener('change', async e => {
+    // Two inputs, same on mobile and desktop: #photosCamera has capture=
+    // (opens the camera app directly; on a desktop without a camera the
+    // browser falls back to its file picker), #photos has no capture
+    // (opens the device file picker / photo gallery, 1–3 at a time).
+    body.querySelector('#snap').onclick = () => body.querySelector('#photosCamera').click();
+    body.querySelector('#uploadPhotos').onclick = () => body.querySelector('#photos').click();
+    const onPhotosPicked = async e => {
       const files = [...e.target.files].slice(0, 3 - purchase.pages.length);
+      e.target.value = ''; // allow picking the same file again later
+      if (!files.length) return;
       status.textContent = 'Preparing photos…';
       const urls = [];
       for (const f of files) urls.push(await fileToDataUrl(f));
       save({ pages: [...purchase.pages, ...urls].slice(0, 3) });
       draw();
-    });
+    };
+    body.querySelector('#photos').addEventListener('change', onPhotosPicked);
+    body.querySelector('#photosCamera').addEventListener('change', onPhotosPicked);
     body.addEventListener('click', e => {
       const del = e.target.closest('[data-delpage]');
       if (!del) return;
@@ -484,12 +497,14 @@ export function render(el, params) {
             <button type="button" data-d="1" aria-label="Increase available">+</button></div>
           ${!filled && l.qty != null ? '<button type="button" class="link-btn godown-full" data-full>Full</button>' : ''}
         </div>`; }).join('')}</div>
-      <input type="file" id="godownPhoto" accept="image/*" capture="environment" hidden>
+      <input type="file" id="godownPhoto" accept="image/*" hidden>
+      <input type="file" id="godownCamera" accept="image/*" capture="environment" hidden>
       <p class="muted" role="status" id="godownStatus"></p>
       <div class="godown-actions">
         <div class="btn-row">
           <button type="button" class="btn" id="slip">🖨 Print godown slip</button>
-          <button type="button" class="btn" id="photoSlip">📷 Photo Rinku's slip</button>
+          <button type="button" class="btn" id="photoSlip">📷 Take photo of slip</button>
+          <button type="button" class="btn" id="uploadSlip">📁 Upload slip photo</button>
         </div>
         <div class="btn-row">
           <button type="button" class="btn" id="backMap">← Models</button>
@@ -553,9 +568,11 @@ export function render(el, params) {
     const markFullBtn = body.querySelector('#markFull');
     if (markFullBtn && !purchase.lines.some(l => l.qtyAvailable == null && l.qty != null)) markFullBtn.remove();
     body.querySelector('#slip').onclick = () => showPickingSlip(body, receiptLines(false), purchase.customer);
-    body.querySelector('#photoSlip').onclick = () => body.querySelector('#godownPhoto').click();
-    body.querySelector('#godownPhoto').addEventListener('change', async e => {
+    body.querySelector('#photoSlip').onclick = () => body.querySelector('#godownCamera').click();
+    body.querySelector('#uploadSlip').onclick = () => body.querySelector('#godownPhoto').click();
+    const onSlipPicked = async e => {
       const file = e.target.files[0]; if (!file) return;
+      e.target.value = '';
       const status = body.querySelector('#godownStatus');
       status.textContent = 'Reading Rinku’s slip…';
       try {
@@ -570,7 +587,9 @@ export function render(el, params) {
         save({ lines: purchase.lines }); draw();
         toast('Available quantities filled — please check them');
       } catch (err) { status.textContent = ''; toast(err.message || 'Could not read the slip'); }
-    });
+    };
+    body.querySelector('#godownPhoto').addEventListener('change', onSlipPicked);
+    body.querySelector('#godownCamera').addEventListener('change', onSlipPicked);
     body.querySelector('#backMap').onclick = () => setStage('map');
     body.querySelector('#toFinal').onclick = () => setStage('final');
   }

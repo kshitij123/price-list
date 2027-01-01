@@ -33,6 +33,23 @@ const basePurchase = (over = {}) => ({
   ...over,
 });
 
+test('regression: capture offers BOTH take-photo (camera) and upload-from-device on any device', async ({ goto, page }) => {
+  await goto('#/scan');
+  await page.getByRole('button', { name: /Scan parchi/ }).click();
+  await expect(page.getByRole('button', { name: /Take photo/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Upload from device/ })).toBeVisible();
+  // Camera input forces the camera app; upload input must NOT carry capture
+  // (that was the old single input — mobile skipped the gallery/file choice).
+  await expect(page.locator('#photosCamera')).toHaveAttribute('capture', 'environment');
+  expect(await page.locator('#photosCamera').evaluate(e => e.multiple)).toBe(false);
+  expect(await page.locator('#photos').evaluate(e => e.hasAttribute('capture'))).toBe(false);
+  expect(await page.locator('#photos').evaluate(e => e.multiple)).toBe(true);
+  // The camera path feeds the same page list as upload.
+  await page.locator('#photosCamera').setInputFiles([{ name: 'shot.jpg', mimeType: 'image/jpeg', buffer: JPEG }]);
+  await expect(page.locator('#thumbs img')).toHaveCount(1);
+  await expect(page.getByText('1 page(s) ready.')).toBeVisible();
+});
+
 test('capture: attach photos (4th ignored), remove page, draft persists across reload, manual type-it-myself', async ({ goto, page }) => {
   await goto('#/scan');
   await page.getByRole('button', { name: /Scan parchi/ }).click();
@@ -176,6 +193,11 @@ test('godown: quantities, steppers, Full/Mark-all-full, short highlighting + cou
   });
   await seedParchi(page, goto, purchase);
   await expect(page.getByText('0 of 2 entered')).toBeVisible();
+  // Both camera and upload-from-device are offered for the slip photo too.
+  await expect(page.locator('#godownCamera')).toHaveAttribute('capture', 'environment');
+  expect(await page.locator('#godownPhoto').evaluate(e => e.hasAttribute('capture'))).toBe(false);
+  await expect(page.getByRole('button', { name: /Take photo of slip/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Upload slip photo/ })).toBeVisible();
 
   const first = page.locator('.godown-line').first();
   // Full fills requested qty (button disappears once a qty is entered)
