@@ -187,25 +187,19 @@ export function render(el, params) {
         ${warned ? `<span class="warn-chip">⚠ ${warned} to verify</span>` : ''}
         ${purchase.pages.length ? `<button type="button" class="link-btn" data-view-photo>View photo</button>` : ''}
       </div>
-      <p class="muted" style="margin:0">Tap a line, fix anything wrong. Tap the photo to see it big. Nothing is locked — jump to Models any time.</p>
+      <p class="muted" style="margin:0">One row per item: photo · item · size · qty. Tap the photo to see it big.</p>
       <div class="review-list">${purchase.lines.map((l, i) => `
       <div class="card review-line${l.reviewed ? ' is-checked' : ''}" data-line="${l.id}">
-        <div class="review-row">
-          <span class="review-num${l.reviewed ? ' done' : ''}" data-num>${l.reviewed ? '✓' : i + 1}</span>
-          ${purchase.pages[l.pageIndex] ? `<button type="button" class="review-thumb" data-view-photo aria-label="View photo page ${l.pageIndex + 1}"><img src="${purchase.pages[l.pageIndex]}" alt=""></button>` : ''}
-          <label class="field review-item">Item<input data-f="text" value="${esc(l.text)}" maxlength="120" placeholder="Item name"></label>
-          <button type="button" class="review-remove" data-remove aria-label="Remove line ${i + 1}">×</button>
-        </div>
-        <div class="review-row review-row2">
-          <label class="field review-size">Size<input data-f="size" value="${esc(l.size || '')}" maxlength="20" placeholder="6A, 12-way…"></label>
-          <span class="review-qty-label">Qty</span>
-          <div class="stepper sm"><button type="button" data-d="-1" aria-label="Decrease quantity">−</button>
-            <input type="number" inputmode="numeric" min="0" data-f="qty" value="${l.qty ?? ''}" aria-label="Quantity">
-            <button type="button" data-d="1" aria-label="Increase quantity">+</button></div>
-          <span class="review-page">p.${l.pageIndex + 1}</span>
-        </div>
-        ${l.warnings?.length ? `<p class="warn-chip" style="margin-top:8px">⚠ ${esc(l.warnings.join('; '))}</p>` : ''}
-        ${l.qty == null ? `<p class="warn-chip" style="margin-top:8px">⚠ quantity unclear — type it</p>` : ''}
+        <span class="review-num${l.reviewed ? ' done' : ''}" data-num>${l.reviewed ? '✓' : i + 1}</span>
+        ${purchase.pages[l.pageIndex] ? `<button type="button" class="review-thumb" data-view-photo aria-label="View photo page ${l.pageIndex + 1}"><img src="${purchase.pages[l.pageIndex]}" alt=""></button>` : '<span class="review-thumb review-thumb-empty"></span>'}
+        <input class="review-input review-item" data-f="text" value="${esc(l.text)}" maxlength="120" placeholder="Item" aria-label="Item ${i + 1}">
+        <input class="review-input review-size" data-f="size" value="${esc(l.size || '')}" maxlength="20" placeholder="Size" aria-label="Size for item ${i + 1}">
+        <div class="stepper sm review-qty"><button type="button" data-d="-1" aria-label="Decrease quantity">−</button>
+          <input type="number" inputmode="numeric" min="0" data-f="qty" value="${l.qty ?? ''}" aria-label="Quantity for item ${i + 1}" placeholder="Qty">
+          <button type="button" data-d="1" aria-label="Increase quantity">+</button></div>
+        <button type="button" class="review-remove" data-remove aria-label="Remove line ${i + 1}">×</button>
+        ${l.warnings?.length ? `<p class="warn-chip review-warn">⚠ ${esc(l.warnings.join('; '))}</p>` : ''}
+        ${l.qty == null ? `<p class="warn-chip review-warn">⚠ quantity unclear — type it</p>` : ''}
       </div>`).join('')}</div>
       <div class="btn-row review-actions">
         <button type="button" class="btn" id="addLine">+ Add line</button>
