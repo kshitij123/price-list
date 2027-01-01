@@ -20,20 +20,21 @@ test('ticker shows estimated balance and stays visible across page navigation', 
   expect(box.height).toBeLessThanOrEqual(15);
   expect(box.height).toBeGreaterThanOrEqual(13);
   await expect(ticker).not.toHaveClass(/is-low/);
-  // Hard-blink alert symbol: red dot + strip animation run even at healthy balance,
-  // so the eye catches it without reading the figure. steps(1) = abrupt on/off blink.
+  // Static (no blink — strobing hurt eyes): bright-red glowing dot only,
+  // no animation on dot or strip; strip stays a steady deep red.
   const dot = ticker.locator('.credits-alert-dot');
   await expect(dot).toBeVisible();
   await expect(dot).toContainText('●');
-  const blink = await dot.evaluate((el) => {
+  const still = await dot.evaluate((el) => {
     const s = getComputedStyle(el);
     const strip = getComputedStyle(el.closest('.credits-ticker'));
-    return { color: s.color, dotAnim: s.animationName, stripAnim: strip.animationName, timing: s.animationTimingFunction };
+    return { color: s.color, dotAnim: s.animationName, stripAnim: strip.animationName, stripBg: strip.backgroundColor, opacity: s.opacity };
   });
-  expect(blink.color).toBe('rgb(255, 34, 34)');
-  expect(blink.dotAnim).toBe('credits-dot-blink');
-  expect(blink.stripAnim).toBe('credits-strip-blink');
-  expect(blink.timing).toBe('steps(1)');
+  expect(still.color).toBe('rgb(255, 59, 48)');
+  expect(still.dotAnim).toBe('none');
+  expect(still.stripAnim).toBe('none');
+  expect(still.stripBg).toBe('rgb(157, 13, 41)');
+  expect(still.opacity).toBe('1');
 
   // Navigate to another page — ticker (outside #view) is still there.
   await page.getByRole('link', { name: /Quotes/ }).first().click();

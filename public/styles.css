@@ -745,27 +745,15 @@ body:has(.receipt[open]) { overflow:hidden; }
 .voice-diff-row.kind-removeLine { background: #fdf0f0; border-color: #f0c9c9; text-decoration: line-through; }
 .voice-actions { margin-top: 10px; }
 
-/* Sarvam credits ticker: slim strip pinned above every page (estimate — see creditsTicker.js). */
-.credits-ticker { position: sticky; top: 0; z-index: 30; height: 14px; display: flex; align-items: center; justify-content: center; gap: 4px; background: var(--accent); color: #fff; font-size: 10px; line-height: 14px; font-weight: 800; letter-spacing: .02em; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: credits-strip-blink .8s steps(1, end) infinite; }
+/* Sarvam credits ticker: slim strip pinned above every page (estimate — see creditsTicker.js).
+   Deliberately STATIC (no blink/flash — strobing hurt eyes): the strip stays a
+   steady deep red and the small bright-red dot with a soft glow is the only
+   eye-catch, enough to notice in peripheral vision without any motion. */
+.credits-ticker { position: sticky; top: 0; z-index: 30; height: 14px; display: flex; align-items: center; justify-content: center; gap: 4px; background: #9d0d29; color: #fff; font-size: 10px; line-height: 14px; font-weight: 800; letter-spacing: .02em; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .credits-ticker[hidden] { display: none; }
 .credits-ticker.is-low { background: #b45309; color: #fff; }
 .credits-ticker.is-exhausted { background: #b91c1c; color: #fff; }
-/* Hard blink: abrupt on/off (not a soft fade) is what peripheral vision catches
-   even at 11px — motion/onset, saturated red, synchronised strip flash + dot. */
-@keyframes credits-strip-blink {
-  0%, 49% { background: #e11d1d; }
-  50%, 100% { background: #7f1d1d; }
-}
-.credits-alert-dot { color: #ff2222; font-size: 10px; line-height: 1; flex: none; text-shadow: 0 0 6px #fff, 0 0 2px #fff; animation: credits-dot-blink .8s steps(1, end) infinite; }
-@keyframes credits-dot-blink {
-  0%, 49% { opacity: 1; transform: scale(1.5); }
-  50%, 100% { opacity: .15; transform: scale(.8); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .credits-ticker, .credits-alert-dot { animation: none; }
-  .credits-ticker { background: #b91c1c; }
-  .credits-alert-dot { opacity: 1; transform: none; }
-}
+.credits-alert-dot { color: #ff3b30; font-size: 10px; line-height: 1; flex: none; text-shadow: 0 0 5px rgba(255,80,60,.9), 0 0 2px #fff; }
 
 /* Quotes → Current: one job per zone. Customer first (who), items as cards
    (what/how many/how much), total as a single emphasised band, then ONE
