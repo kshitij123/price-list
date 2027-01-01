@@ -25,16 +25,49 @@ export function render(el, params) {
   const save = (patch = {}) => { purchase = purchases.update(purchase.id, { ...purchase, ...patch }) || purchase; return purchase; };
   const setStage = (stage) => { save({ stage }); draw(); window.scrollTo(0, 0); };
 
+  // Step-tab state, derived from what's actually recorded on the purchase:
+  // visited/prerequisite-met steps are tappable (jump straight there);
+  // locked steps say why in one line. Done steps get a check.
+  function stepState() {
+    const lines = purchase.lines;
+    const hasLines = lines.length > 0;
+    const hasModels = hasLines && lines.every(l => l.productId || l.freeText);
+    const hasGodown = lines.some(l => l.qtyAvailable != null);
+    return {
+      capture: { ok: true, done: purchase.pages.length > 0 },
+      review: { ok: hasLines, done: hasLines, reason: 'Photograph or type the parchi first' },
+      map: { ok: hasLines, done: hasModels, reason: 'Check the lines first' },
+      godown: { ok: hasModels, done: hasGodown, reason: 'Pick a model for every line first' },
+      final: { ok: hasModels, done: purchase.stage === 'final', reason: 'Pick a model for every line first' },
+    };
+  }
+
   function header() {
-    const idx = STEPS.findIndex(([s]) => s === purchase.stage);
+    const steps = stepState();
     return `<header class="hdr"><div class="hdr-row">${settingsButton}<h1>Scan parchi</h1></div>
-      <nav class="tabs scan-steps" aria-label="Scan steps">${STEPS.map(([s, label], i) =>
-        `<span ${s === purchase.stage ? 'aria-current="page"' : ''} style="${i < idx ? 'opacity:.55' : ''}">${esc(label)}</span>`).join('')}</nav></header>`;
+      <nav class="tabs scan-steps" aria-label="Scan steps">${STEPS.map(([s, label]) => {
+        const st = steps[s];
+        return `<button type="button" class="step-tab${st.ok ? '' : ' locked'}" data-step="${s}"
+          ${s === purchase.stage ? 'aria-current="page"' : ''} ${st.ok ? '' : `aria-disabled="true" title="${esc(st.reason)}"`}>${esc(label)}${st.done && s !== purchase.stage ? ' ✓' : ''}</button>`;
+      }).join('')}</nav></header>`;
+  }
+
+  function bindStepTabs() {
+    const steps = stepState();
+    el.querySelectorAll('[data-step]').forEach(tab => {
+      tab.onclick = () => {
+        const s = tab.dataset.step;
+        if (s === purchase.stage) return;
+        if (!steps[s].ok) { toast(steps[s].reason); return; }
+        setStage(s);
+      };
+    });
   }
 
   function draw() {
     const stage = purchase.stage;
     el.innerHTML = `${header()}<div class="page" id="body"></div>`;
+    bindStepTabs();
     const body = el.querySelector('#body');
     if (stage === 'capture') drawCapture(body);
     else if (stage === 'review') drawReview(body);
