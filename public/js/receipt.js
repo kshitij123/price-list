@@ -1,5 +1,4 @@
 import { connectPrinter, disconnectPrinter, printerName, printReceipt, receiptHeading, receiptText } from './thermal.js';
-import { quoteTotal } from './store.js';
 import { date, money } from './format.js';
 import { receiptPdf } from './receiptPdf.js';
 
@@ -57,15 +56,8 @@ function receiptPages(items, width, summary, { picking = false } = {}) {
     if (line) lines.push(line);
     return lines;
   }
+  const simple = summary.simple;
   start();
-  y = headerTop;
-  if (logo.naturalWidth) {
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(logo, 362, 124, 1256, 476, 12, y + 2, 53, 20);
-  }
-  ctx.textAlign = 'right';
-  ctx.font = '22px sans-serif';
-  ctx.fillText(issued, width - 12, y + 20, space - 72);
   function centered(value, font, height) {
     ctx.font = font;
     ctx.textAlign = 'center';
@@ -85,17 +77,33 @@ function receiptPages(items, width, summary, { picking = false } = {}) {
     ctx.fillText(right, width - 12, y + height - 6, rightWidth * scale);
     y += height;
   }
-  y += headerHeight + 8;
-  if (contact.length) y += 10;
-  for (const value of contact) centered(value, '20px sans-serif', 30);
-  y += 10;
-  centered(receiptHeading(customer), '18px sans-serif', 26);
-  centered(customer, 'bold 28px sans-serif', 35);
-  if (mobile) centered('Tel ' + mobile, '20px sans-serif', 32);
-  y += 20;
-  pair('Items', picking ? 'Req qty · write avl qty' : 'Unit price', '20px sans-serif', 42);
-  ctx.fillRect(12, y + 4, space, 2);
-  y += 18;
+  if (simple) {
+    // Just the customer's name, big. No logo/date/shop formalities.
+    y = 18;
+    if (customer) centered(customer, 'bold 30px sans-serif', 38);
+    ctx.fillRect(12, y + 8, space, 2);
+    y += 26;
+  } else {
+    y = headerTop;
+    if (logo.naturalWidth) {
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(logo, 362, 124, 1256, 476, 12, y + 2, 53, 20);
+    }
+    ctx.textAlign = 'right';
+    ctx.font = '22px sans-serif';
+    ctx.fillText(issued, width - 12, y + 20, space - 72);
+    y += headerHeight + 8;
+    if (contact.length) y += 10;
+    for (const value of contact) centered(value, '20px sans-serif', 30);
+    y += 10;
+    centered(receiptHeading(customer), '18px sans-serif', 26);
+    centered(customer, 'bold 28px sans-serif', 35);
+    if (mobile) centered('Tel ' + mobile, '20px sans-serif', 32);
+    y += 20;
+    pair('Items', picking ? 'Req qty · write avl qty' : 'Unit price', '20px sans-serif', 42);
+    ctx.fillRect(12, y + 4, space, 2);
+    y += 18;
+  }
 
   // Reserve 18 mm of writing width at 8 dots/mm.
   const correctionHeight = 34;
@@ -127,19 +135,19 @@ function receiptPages(items, width, summary, { picking = false } = {}) {
   const stackedTotal = ctx.measureText('Total   ').width + grandTotal.span > space;
   ctx.font = '20px sans-serif';
   const termLines = wrap(terms);
-  const footer = (stackedTotal ? 96 : 54) + (note ? 30 : 0)
+  const footer = simple ? (picking ? 24 : 76) : (stackedTotal ? 96 : 54) + (note ? 30 : 0)
     + (terms ? 36 + termLines.length * 26 : 0) + 59;
-  for (const [index, { name, qty, price, savings }] of items.entries()) {
+  for (const [index, { name, qty, price, amount, savings }] of items.entries()) {
     const reserve = index === items.length - 1 ? footer : 0;
     ctx.font = '500 23px sans-serif';
     const number = (index + 1) + '.';
     const indent = Math.ceil(ctx.measureText(number + ' ').width);
     const lines = wrap(name, space - indent);
-    const quantity = valueRun(String(qty), 30, 'Qty');
-    const unitPrice = valueRun(price, 30);
-    const stack = quantity.span + 24 + unitPrice.span > space;
+    const quantity = simple ? null : valueRun(String(qty), 30, 'Qty');
+    const unitPrice = simple ? null : valueRun(price, 30);
+    const stack = !simple && quantity.span + 24 + unitPrice.span > space;
     const detailHeight = savings ? 27 : 0;
-    const valuesHeight = (stack ? 84 : 46) + detailHeight + correctionHeight + 16;
+    const valuesHeight = simple ? 40 : (stack ? 84 : 46) + detailHeight + correctionHeight + 16;
     const height = lines.length * 30 + valuesHeight;
     if (y > 16 && y + height + reserve + 16 > canvas.height) { finish(); start(); }
     ctx.textAlign = 'left';
@@ -150,37 +158,65 @@ function receiptPages(items, width, summary, { picking = false } = {}) {
       ctx.fillText(part, 12 + indent, y + 23);
       y += 30;
     }
-    quantity.draw(12, y + 34);
-    unitPrice.draw(width - 12 - unitPrice.span, y + (stack ? 72 : 34));
-    y += stack ? 84 : 46;
-    if (savings) pair('MRP ' + savings.mrp, 'Save ' + savings.discount, '19px sans-serif', 27);
-    ctx.textAlign = 'left';
-    quantityCorrection(y + correctionHeight - 10);
-    y += correctionHeight + 16;
-    ctx.fillRect(12, y - 12, space, 2);
-  }
-  ctx.font = 'bold 34px sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText(picking ? 'Write avl qty on dots above' : 'Total', 12, y + 36);
-  grandTotal.draw(width - 12 - grandTotal.span, y + (stackedTotal ? 78 : 36));
-  y += stackedTotal ? 96 : 54;
-  ctx.fillRect(12, y, space, 2);
-  ctx.fillRect(12, y + 6, space, 2);
-  y += 6;
-  if (note) centered(note, '20px sans-serif', 30);
-  if (terms) {
-    ctx.textAlign = 'left';
-    ctx.font = 'bold 21px sans-serif';
-    ctx.fillText('Terms & conditions', 12, y + 31);
-    y += 36;
-    ctx.font = '20px sans-serif';
-    for (const line of termLines) {
-      ctx.fillText(line, 12, y + 20);
-      y += 26;
+    if (simple) {
+      // One detail line: "2 × ₹66.69" left, line amount (or avl blank) right.
+      ctx.textAlign = 'left';
+      ctx.font = '20px sans-serif';
+      ctx.fillText(picking ? `Req ${qty}` : `${qty} × ${price}`, 12 + indent, y + 24);
+      ctx.textAlign = 'right';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillText(picking ? 'Avl ______' : (amount ?? '—'), width - 12, y + 24);
+      y += 40;
+    } else {
+      quantity.draw(12, y + 34);
+      unitPrice.draw(width - 12 - unitPrice.span, y + (stack ? 72 : 34));
+      y += stack ? 84 : 46;
+      if (savings) pair('MRP ' + savings.mrp, 'Save ' + savings.discount, '19px sans-serif', 27);
+      ctx.textAlign = 'left';
+      quantityCorrection(y + correctionHeight - 10);
+      y += correctionHeight + 16;
+      ctx.fillRect(12, y - 12, space, 2);
     }
   }
-  centered('Thank you for your visit!', 'bold 22px sans-serif', 42);
-  y += 11;
+  if (simple) {
+    if (!picking) {
+      ctx.fillRect(12, y, space, 2);
+      y += 8;
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillText('Total', 12, y + 30);
+      ctx.textAlign = 'right';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.fillText(total, width - 12, y + 30);
+      y += 44;
+      ctx.fillRect(12, y, space, 2);
+      ctx.fillRect(12, y + 6, space, 2);
+      y += 6;
+    }
+  } else {
+    ctx.font = 'bold 34px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(picking ? 'Write avl qty on dots above' : 'Total', 12, y + 36);
+    grandTotal.draw(width - 12 - grandTotal.span, y + (stackedTotal ? 78 : 36));
+    y += stackedTotal ? 96 : 54;
+    ctx.fillRect(12, y, space, 2);
+    ctx.fillRect(12, y + 6, space, 2);
+    y += 6;
+    if (note) centered(note, '20px sans-serif', 30);
+    if (terms) {
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 21px sans-serif';
+      ctx.fillText('Terms & conditions', 12, y + 31);
+      y += 36;
+      ctx.font = '20px sans-serif';
+      for (const line of termLines) {
+        ctx.fillText(line, 12, y + 20);
+        y += 26;
+      }
+    }
+    centered('Thank you for your visit!', 'bold 22px sans-serif', 42);
+    y += 11;
+  }
   finish();
   canvas.height = 0;
   return pages;
@@ -195,14 +231,20 @@ export function showReceipt(body, lines, customer = '', opts = {}) {
   const picking = opts.mode === 'picking';
   const title = opts.title || (picking ? 'Godown slip' : opts.mode === 'final' ? 'Final parchi' : receiptLabel);
   const now = new Date();
+  // Scan parchis (picking/final) get the simple layout: customer name only,
+  // each line's amount, total. Quotes keep the formal shop receipt.
+  const simple = picking || opts.mode === 'final';
   const summary = {
     issued: date(now.toISOString()),
     customer: customer.trim(),
-    total: picking ? '' : money(quoteTotal(lines)),
+    // Lines here carry unit (scan) or amount (Quotes) — support both.
+    total: picking ? '' : money(lines.reduce((s, l) => s + (l.amount ?? (l.unit ?? 0) * l.qty), 0)),
     note: picking ? '' : lines.some(line => line.unit == null) ? 'Unpriced items excluded' : '',
+    simple, picking,
   };
   const content = lines.map(({ p, qty, unit }) => ({
     name: p.name, qty,
+    amount: unit == null ? null : money(unit * qty),
     price: picking ? 'Avl ______' : unit == null ? 'On request' : money(unit),
     savings: !picking && unit != null && p.mrp > unit
       ? { mrp: money(p.mrp), discount: money((p.mrp - unit) * qty) } : null,
@@ -386,7 +428,7 @@ export function showReceipt(body, lines, customer = '', opts = {}) {
     header = null;
     text = supported && logo.naturalWidth ? receiptText(content, dots, summary) : null;
     pages = receiptPages(content, dots, summary, { picking });
-    if (text && logo.naturalWidth) {
+    if (text && logo.naturalWidth && !summary.simple) {
       header = pages[0].getContext('2d').getImageData(0, headerTop, dots, headerHeight);
     }
     preview.replaceChildren(...pages);

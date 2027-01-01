@@ -117,6 +117,31 @@ export function receiptText(rows, dots, summary) {
     }
     return true;
   }
+  // Simple scan parchi: customer name, per-line amount, total. Nothing else.
+  if (summary.simple) {
+    const cur = value => String(value).replace(/₹/g, 'Rs.').replace(/\s+/g, ' ');
+    const sep = '-'.repeat(columns - 1);
+    output.push('');
+    if (customer) {
+      const startAt = output.length;
+      if (!wrap(customer, true)) return null;
+      for (let i = startAt; i < output.length; i++) output[i] = emphasis(output[i]);
+    }
+    output.push(sep);
+    for (const [index, { name, qty, price, amount }] of rows.entries()) {
+      if (!wrap(name, false, (index + 1) + '. ')) return null;
+      const left = summary.picking ? `Req ${qty}` : `${qty} x ${cur(price)}`;
+      const right = summary.picking ? 'Avl ______' : (amount == null ? '--' : cur(amount));
+      if (/[^ -~]/.test(left + right)) return null;
+      output.push(pair(left, right, left, emphasis(right)));
+    }
+    if (!summary.picking) {
+      const amt = cur(total);
+      if (/[^ -~]/.test(amt) || amt.length > columns) return null;
+      output.push(sep, pair('Total', amt, emphasis('Total'), emphasis(amt)), '='.repeat(columns - 1));
+    }
+    return output.join('\n') + '\n';
+  }
   if (contact.length) output.push('');
   for (const value of contact) if (!wrap(value, true)) return null;
   // Center the small Font B heading, then restore Font A and left alignment.
@@ -176,6 +201,10 @@ export async function printReceipt({ text, pages, header }, progress) {
     }
   };
   try {
+    if (text && !header) { // simple parchi: native text only, no graphic header
+      await send(new TextEncoder().encode('\x1b@' + text + '\n\n\n'), progress);
+      return;
+    }
     if (text) {
       // Only the logo and date need graphics. Keep the rest in native text.
       const body = new TextEncoder().encode(text + '\n\n\n');
