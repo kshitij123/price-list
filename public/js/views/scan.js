@@ -9,7 +9,7 @@ import { esc, money, shortDate } from '../format.js';
 import { settingsButton, toast, requirePin, copyText } from '../ui.js';
 import { purchases, aliases, blankLine, effectiveQty, stageLabel } from '../purchases.js';
 import { localQuotes } from '../localQuotes.js';
-import { normalizeLines, scanResultDone, extractSize } from '../scanParse.js';
+import { normalizeLines, scanResultDone, extractSize, rankMatches } from '../scanParse.js';
 import { api } from '../api.js';
 import { showPickingSlip, showFinalParchi } from '../receipt.js';
 
@@ -256,13 +256,31 @@ export function render(el, params) {
 
   // ---------- map models ----------
 
+  // Scored fuzzy matching over the whole catalog (incl. sheet-fed aliases in
+  // tags): "12 Module Light" finds "12 modular sheet", and a conflicting
+  // size (16A for a 6A line) is buried instead of ranked first.
+  let matchCache = null;
+  function matchEntries() {
+    if (matchCache && matchCache.cat === state.catalog) return matchCache.entries;
+    const entries = state.index.map(r => ({ id: r.product.id, name: r.product.name, hay: r.hay }));
+    matchCache = { cat: state.catalog, entries };
+    return entries;
+  }
+
   function suggestions(l) {
     const out = [];
     const aliasId = aliases.get(l.text, l.size);
     if (aliasId && state.productById.has(aliasId)) out.push(state.productById.get(aliasId));
-    for (const p of search(`${l.text} ${l.size || ''}`.trim())) {
-      if (!out.some(x => x.id === p.id)) out.push(p);
+    for (const e of rankMatches(l, matchEntries(), 7)) {
+      const p = state.productById.get(e.id);
+      if (p && !out.some(x => x.id === p.id)) out.push(p);
       if (out.length >= 7) break;
+    }
+    if (!out.length) { // last resort: the old all-words search
+      for (const p of search(`${l.text} ${l.size || ''}`.trim())) {
+        if (!out.some(x => x.id === p.id)) out.push(p);
+        if (out.length >= 7) break;
+      }
     }
     return out;
   }

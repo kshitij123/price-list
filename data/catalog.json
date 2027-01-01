@@ -1717,7 +1717,8 @@
       "note": null,
       "tags": [
         "sp",
-        "NISHAD 6 TO 32 AM MCB"
+        "NISHAD 6 TO 32 AM MCB",
+        "Nishad Legendary MCB SP 6 to 32 Amp - P"
       ],
       "attributes": {
         "Code": "NI-MCB-SP-32",
@@ -2402,7 +2403,8 @@
       "tags": [
         "concealed",
         "metal box",
-        "Nishad 8*6 12m Eco-dlx Primum Ccrg 12"
+        "Nishad 8*6 12m Eco-dlx Primum Ccrg 12",
+        "Nishad 8*8 12m Eco-dlx Primum Ccrg 10"
       ],
       "attributes": {
         "Code": "NI-ECO DLX-CCRH-12",
@@ -2730,7 +2732,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "NISHAD FLATINIYO 1M BELLPUSH"
+        "NISHAD FLATINIYO 1M BELLPUSH",
+        "NISHAD FLATINIYO 1M 20 AM SWITCH"
       ],
       "attributes": {
         "Code": "4003",
@@ -2818,7 +2821,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "NISHAD SUPER PLANTINUM 20AM SWITCH"
+        "NISHAD SUPER PLANTINUM 20AM SWITCH",
+        "Nishad 20 Am Plantinum Swift Switch"
       ],
       "attributes": {
         "Code": "5004",
@@ -3134,7 +3138,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "Nishad Plantinum 25am Socket"
+        "Nishad Plantinum 25am Socket",
+        "NISHAD PLANTINUM 5 PIN SOCKET"
       ],
       "attributes": {
         "Code": "8007",
@@ -3178,7 +3183,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "NISHAD PLATINUM NEON INDICATOR WITH TC B"
+        "NISHAD PLATINUM NEON INDICATOR WITH TC B",
+        "NISHAD PLATINUM NEON INDICATOR"
       ],
       "attributes": {
         "Code": "8008",
@@ -3426,7 +3432,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "Nishad 5pin  Multi Plug Nice"
+        "Nishad 5pin  Multi Plug Nice",
+        "Nishad 5pin  Multi Plug Optra"
       ],
       "attributes": {
         "Code": "1006",
@@ -4010,7 +4017,8 @@
       "tags": [
         "plate",
         "cover",
-        "sheet"
+        "sheet",
+        "Nishad Silver Line 18 Mod Plate"
       ],
       "attributes": {
         "Code": "10008",
@@ -4259,7 +4267,8 @@
       "note": null,
       "tags": [
         "surface box",
-        "NISHAD 12 MODULAR SURFACE BOX WITH SHEAT"
+        "NISHAD 12 MODULAR SURFACE BOX WITH SHEAT",
+        "NISHAD 8 MODULAR SURFACE BOX WITH SHEAT"
       ],
       "attributes": {
         "Code": "NI-GB-0007",
@@ -6788,7 +6797,8 @@
       "note": null,
       "tags": [
         "fan regulator",
-        "NISHAD PLATINUM 4 STEP REGULATOR"
+        "NISHAD PLATINUM 4 STEP REGULATOR",
+        "Nishad Appolo 4 Step Regulator"
       ],
       "attributes": {
         "Code": "7001",
@@ -7231,7 +7241,8 @@
         "change over",
         "clover",
         "fp",
-        "Nishad 63 Am Change Over Four Pole Dlx"
+        "Nishad 63 Am Change Over Four Pole Dlx",
+        "Nishad 100 Am Change Over Four Pole Dlx"
       ],
       "attributes": {
         "Code": "NI-C0285",
@@ -7389,7 +7400,8 @@
       "note": "All prices GST paid (godown price). One year replacement warranty",
       "tags": [
         "main switch",
-        "dp"
+        "dp",
+        "Nishad Main Switch 63a Dp -dlx"
       ],
       "attributes": {
         "Code": "NI-MS-272",
@@ -7529,7 +7541,8 @@
       "note": "All prices GST paid (godown price). One year replacement warranty",
       "tags": [
         "main switch",
-        "tp"
+        "tp",
+        "Nishad Main Switch 63a Tp -275"
       ],
       "attributes": {
         "Code": "NI-MS-276",
@@ -18868,7 +18881,9 @@
       "mrp": null,
       "imageUrl": null,
       "note": null,
-      "tags": [],
+      "tags": [
+        "Nishad 2 Way Switch Nano"
+      ],
       "attributes": {
         "Code": "4005",
         "Rate (GST paid, ₹)": "98",
@@ -18932,7 +18947,9 @@
       "mrp": null,
       "imageUrl": null,
       "note": null,
-      "tags": [],
+      "tags": [
+        "Nishad Super Two Way Switch"
+      ],
       "attributes": {
         "Code": "5005",
         "Rate (GST paid, ₹)": "98",
@@ -19060,7 +19077,12 @@
       "mrp": null,
       "imageUrl": null,
       "note": null,
-      "tags": [],
+      "tags": [
+        "Nishad Legendary 1 M Switch Bell - Penta",
+        "Nishad Legendary 10 A 1Way Switch -Penta",
+        "Nishad Legendary 10 A 2Way Switch -Penta",
+        "Nishad Legendary 20 A 1Way Switch -Penta"
+      ],
       "attributes": {
         "Code": "6003",
         "Rate (GST paid, ₹)": "63",
@@ -19188,7 +19210,9 @@
       "mrp": null,
       "imageUrl": null,
       "note": null,
-      "tags": [],
+      "tags": [
+        "NISHAD PLATINUM 4 STEP REGULATOR"
+      ],
       "attributes": {
         "Code": "7002",
         "Rate (GST paid, ₹)": "190",
@@ -19252,7 +19276,9 @@
       "mrp": null,
       "imageUrl": null,
       "note": null,
-      "tags": [],
+      "tags": [
+        "Nishad Pc Pm Switch"
+      ],
       "attributes": {
         "Code": "2002",
         "Rate (GST paid, ₹)": "19.5",
@@ -19413,7 +19439,9 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "NISHAD PLANTINUM SILVER LINE 8 MOD PALTE"
+        "NISHAD PLANTINUM SILVER LINE 8 MOD PALTE",
+        "NISHAD PLANTINUM SILVER LINE 12MOD PALTE",
+        "NISHAD PLANTINUM SILVER LINE 2MOD PALTE"
       ],
       "attributes": {
         "Code": "10005",
@@ -19741,7 +19769,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "NISHAD CROMO 12 M SHEAT WITH SILVER LINE"
+        "NISHAD CROMO 12 M SHEAT WITH SILVER LINE",
+        "NISHAD CROMO 12 MODULAR SHEAT"
       ],
       "attributes": {
         "Code": "11007",
@@ -19880,7 +19909,11 @@
       "mrp": null,
       "imageUrl": null,
       "note": null,
-      "tags": [],
+      "tags": [
+        "Nishad Legendary 4 Modular Plate - Penta",
+        "Nishad Legendary 6 Modular Plate - Penta",
+        "Nishad Legendary 8 Modular Plate - Penta"
+      ],
       "attributes": {
         "Code": "12003",
         "Rate (GST paid, ₹)": "142",
@@ -20008,7 +20041,12 @@
       "mrp": null,
       "imageUrl": null,
       "note": null,
-      "tags": [],
+      "tags": [
+        "Nishad Legendary 12 Modular Plate -Penta",
+        "Nishad Legendary 18 Modular Plate -Penta",
+        "Nishad Legendary 2 Modular Plate - Penta",
+        "Nishad Legendary 3 Modular Plate - Penta"
+      ],
       "attributes": {
         "Code": "12007",
         "Rate (GST paid, ₹)": "257",
@@ -20722,7 +20760,12 @@
       "tags": [
         "havells",
         "lifeline",
-        "wire"
+        "wire",
+        "Havells 1.5sq Mm 180Mtr Multi Stand Wire",
+        "Havells 1.sq Mm 180 Mtr Multi Stand Wire",
+        "Havells 2.5sq Mm 180Mtr Multi Stand Wire",
+        "Havells 4.0sq Mm 180Mtr Multi Stand Wire",
+        "Havells 6sq Mm 180 Mtr Multi Stand Wire"
       ],
       "attributes": {},
       "active": true,
@@ -20828,7 +20871,8 @@
         "iron",
         "press",
         "electric iron",
-        "USHA DRY IRON 4175"
+        "USHA DRY IRON 4175",
+        "Usha 4175 M Dry Iron"
       ],
       "attributes": {},
       "active": true,
@@ -23012,7 +23056,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Suzon 15 Mtr 5mm Pixal"
       ],
       "attributes": {},
       "active": true,
@@ -24926,7 +24971,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "LIFE LINE KETTAL ELEMENT 2 KWT- Tank Rod"
       ],
       "attributes": {},
       "active": true,
@@ -25100,7 +25146,9 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Nishad 24'' Safari Stater Alluminum 1''",
+        "Nishad Safari Exhast Farrta 24''"
       ],
       "attributes": {},
       "active": true,
@@ -25361,7 +25409,10 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Nishad Smart 1200mm Celling Fan",
+        "NISHAD SMART 24'' CELLING FAN",
+        "Nishad Smart Delux 1200mm Celling Fan De"
       ],
       "attributes": {},
       "active": true,
@@ -25477,7 +25528,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "ORIENT 25LTR AQUA NOVA NEO GYSER"
       ],
       "attributes": {},
       "active": true,
@@ -26898,7 +26950,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Glow Right 30watt Bloom Led Bulb C/w"
       ],
       "attributes": {},
       "active": true,
@@ -26956,7 +27009,9 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Glow Right 24 Watt Seltosh",
+        "GLOW RIGHT 50 WATT AMBIENT STREET LIGHT"
       ],
       "attributes": {},
       "active": true,
@@ -27130,7 +27185,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "GLOW RIGHT 3WATT WAVE HALF/K OUT DOOR LI"
       ],
       "attributes": {},
       "active": true,
@@ -27971,7 +28027,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "12W G-WAGON SURFACE COB LIGHT BK (N/W)"
       ],
       "attributes": {},
       "active": true,
@@ -28058,7 +28115,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "22w Pluto Pc Led Panel Square Cool White"
       ],
       "attributes": {},
       "active": true,
@@ -29131,7 +29189,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Modi 3/4 Flexible Pipe Heavy"
       ],
       "attributes": {},
       "active": true,
@@ -29160,7 +29219,9 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Nishad 12 Modular Suface Withaout Sheat",
+        "Nishad 3 Modular Suface Withaout Sheat"
       ],
       "attributes": {},
       "active": true,
@@ -29247,7 +29308,9 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Nishad 2 Modular Suface Withaout Sheat",
+        "Nishad 6 Modular Suface Withaout Sheat"
       ],
       "attributes": {},
       "active": true,
@@ -29334,7 +29397,11 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "NISHAD NI 10WAY DOBLE DOOR BOX MCB BOX",
+        "NISHAD NI 12WAY DOBLE DOOR BOX MCB BOX",
+        "NISHAD NI 4WAY DOBLE DOOR BOX MCB BOX",
+        "NISHAD NI 8WAY DOBLE DOOR BOX MCB BOX"
       ],
       "attributes": {},
       "active": true,
@@ -31857,7 +31924,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Anchor Penta Pc 6am Switch 14121"
       ],
       "attributes": {},
       "active": true,
@@ -32379,7 +32447,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Hi-class Mod.plate 3m"
       ],
       "attributes": {},
       "active": true,
@@ -32437,7 +32506,9 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Hi-class Silverline 2modular Plate",
+        "Hi-class Silverline 3modular Plate"
       ],
       "attributes": {},
       "active": true,
@@ -33133,7 +33204,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Nishad 16am Switch Pc Pm loose"
       ],
       "attributes": {},
       "active": true,
@@ -33162,7 +33234,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "NISHAD 2PIN SKT PC PM"
       ],
       "attributes": {},
       "active": true,
@@ -33452,7 +33525,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Nishad Appolo 16am Top"
       ],
       "attributes": {},
       "active": true,
@@ -33481,7 +33555,11 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Nishad Appolo 12m Silver Line Plate",
+        "Nishad Appolo 3m Silver Line Plate",
+        "Nishad Appolo 4m Silver Line Plate",
+        "Nishad Appolo 6m Silver Line Plate"
       ],
       "attributes": {},
       "active": true,
@@ -33945,7 +34023,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Nishad Legendary 2 Pin Socket - Penta"
       ],
       "attributes": {},
       "active": true,
@@ -35424,7 +35503,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "LEGRAND 40 AMP 4 TPN MCB"
       ],
       "attributes": {},
       "active": true,
@@ -35656,7 +35736,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Nishad 100am Bus Bar Delux 297"
       ],
       "attributes": {},
       "active": true,
@@ -36236,7 +36317,9 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "2.5MM MULTI STAND WIRE LOOSE",
+        "INDRASON 2.5MM MULTI STAND FR WIRE"
       ],
       "attributes": {},
       "active": true,
@@ -36352,7 +36435,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "INDRASON 1.0MM MULTI STAND FR WIRE"
       ],
       "attributes": {},
       "active": true,
@@ -36497,7 +36581,10 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "NISHAD 2.5SQMM*2CORE ALLUMINUM 90 MTR",
+        "NISHAD 4SQMM*2CORE ALLUMINUM 90 MTR",
+        "NISHAD 6SQMM*2CORE ALLUMINUM 90 MTR"
       ],
       "attributes": {},
       "active": true,
@@ -36555,7 +36642,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Nishad 2.5sqmm *2 Core Cooper Round Loos"
       ],
       "attributes": {},
       "active": true,
@@ -36613,7 +36701,9 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Nishad 16sqmm *2 Core Alluminum 90 Mtr",
+        "NISHAD 16SQMM *2 CORE ALLUMINUM LOOSE"
       ],
       "attributes": {},
       "active": true,
@@ -36642,7 +36732,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "NISHAD 2.5 *4CORE ROUND FLEXIBLE WIRE 90"
       ],
       "attributes": {},
       "active": true,
@@ -36903,7 +36994,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Nishad 10sqmm Singal Core Alluminum"
       ],
       "attributes": {},
       "active": true,
@@ -36932,7 +37024,14 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "NISHAD .75MM EBEM MULTI STAND WIRE",
+        "NISHAD 1.0MM EBEM MULTI STAND WIRE",
+        "NISHAD 1.5MM EBEM MULTI STAND WIRE",
+        "NISHAD 10SQ MM EBEM MULTI STAND WIRE",
+        "NISHAD 2.5MM EBEM MULTI STAND WIRE",
+        "Nishad 2.5mm Multi Stand Loose Wire",
+        "NISHAD 6SQ MM EBEM MULTI STAND WIRE H"
       ],
       "attributes": {},
       "active": true,
@@ -37019,7 +37118,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "NISHAD ARMOURED ALLUM PR MTR 4CORE 10MM"
       ],
       "attributes": {},
       "active": true,
@@ -37309,7 +37409,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "S.k Light 12sqmm *2core Allunimum 90yard"
       ],
       "attributes": {},
       "active": true,
@@ -37425,7 +37526,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Selson 10sqmm * 2core Alluminum 90 Mtr"
       ],
       "attributes": {},
       "active": true,
@@ -37454,7 +37556,8 @@
       "imageUrl": null,
       "note": null,
       "tags": [
-        "UPDATED"
+        "UPDATED",
+        "Selson 2.5mm*2core Alluminum 90 Mtr"
       ],
       "attributes": {},
       "active": true,

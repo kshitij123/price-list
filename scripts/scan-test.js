@@ -2,7 +2,7 @@
 // Checks for the scan-to-parchi helpers (no network, no photos).
 //   node scripts/scan-test.js   (also run by `npm test`)
 import assert from 'node:assert';
-import { parseQty, extractSize, normalizeLines, parseMarkdownText, linesFromExtract, scoreLines, scanResultDone } from '../public/js/scanParse.js';
+import { parseQty, extractSize, normalizeLines, parseMarkdownText, linesFromExtract, scoreLines, scanResultDone, rankMatches } from '../public/js/scanParse.js';
 
 // scan completion check: direct success has lines but no `done` (regression: wizard discarded it)
 assert.strictEqual(scanResultDone({ jobId: 'j1', kind: 'extract', lines: [{ text: 'Holder', qty: 18 }] }), true);
@@ -58,6 +58,18 @@ const fromExtract = linesFromExtract(
 assert.strictEqual(fromExtract[0].confidence, 0.87);
 assert.strictEqual(normalizeLines(fromExtract)[0].qty, 5);
 assert(LINE_SCHEMA.properties.line_items.items.properties.quantity, 'schema shape');
+
+// catalog match scoring: vocabulary gaps and wrong sizes
+const catEntries = [
+  { id: 's12', name: '12 modular sheet', hay: '12 modular sheet polycarbonate black line sheet plate' },
+  { id: 's8', name: '8 modular sheet', hay: '8 modular sheet polycarbonate black line sheet plate' },
+  { id: 'sw6', name: 'Nishad 6 amp switch', hay: 'nishad 6 amp switch s class' },
+  { id: 'sw16', name: 'Nishad 16 Amp DP Changeover Switch', hay: 'nishad 16 amp dp changeover switch' },
+  { id: 'bulb', name: 'LED BULB ASTRON PLUS 12W B22', hay: 'led bulb astron plus 12w b22 lighting' },
+];
+assert.strictEqual(rankMatches({ text: '12 Module Light', size: '12 module' }, catEntries)[0].id, 's12', 'module-light finds 12 modular sheet first');
+assert.strictEqual(rankMatches({ text: '6 Amp Switch', size: '6A' }, catEntries)[0].id, 'sw6', '6A line ranks 6A switch above 16A');
+assert.strictEqual(rankMatches({ text: 'LED Unit' }, catEntries)[0].id, 'bulb', 'LED Unit finds LED bulb');
 
 // scoring (spike helper)
 const score = scoreLines([{ text: 'Holder', qty: 18 }], [{ text: 'Holder', qty: 18 }, { text: 'Fan kit', qty: 10 }]);
