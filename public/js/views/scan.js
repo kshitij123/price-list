@@ -112,6 +112,29 @@ export function render(el, params) {
     return { lines: res.lines || [], customer: res.customer || '' };
   }
 
+  // Fill a blank customer name from the already-saved photos (drafts scanned
+  // before name extraction existed keep their picks/quantities — only the
+  // name is fetched). Returns true when the name was filled.
+  async function fetchCustomerFromPhoto(btn) {
+    if (!purchase.pages.length || purchase.customer.trim()) return false;
+    if (btn) { btn.disabled = true; btn.textContent = 'Reading name…'; }
+    try {
+      const read = await readPhotos(purchase.pages, null);
+      if (!read.customer) { toast('Name not readable on the photo — type it manually'); return false; }
+      save({ customer: read.customer });
+      toast(`Customer name filled: ${read.customer}`);
+      draw();
+      return true;
+    } catch (err) {
+      toast(err.message || 'Could not read the photo');
+      return false;
+    } finally {
+      if (btn?.isConnected) { btn.disabled = false; btn.textContent = 'Get customer name from photo'; }
+    }
+  }
+  const bindFetchName = (body) => body.querySelectorAll('[data-fetch-name]').forEach(b =>
+    b.addEventListener('click', () => fetchCustomerFromPhoto(b)));
+
   async function fileToDataUrl(file) {
     const bmp = await createImageBitmap(file).catch(() => null);
     if (!bmp) { // fallback: read raw (HEIC etc. may fail downstream, message will say so)
@@ -128,7 +151,7 @@ export function render(el, params) {
 
   function drawCapture(body) {
     body.innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:12px">
-      <label class="field">Customer (optional)<input id="cust" maxlength="80" placeholder="Name on the parchi" value="${esc(purchase.customer)}"></label>
+      <label class="field">Customer (optional — auto-filled from photo)<input id="cust" maxlength="80" placeholder="Name on the parchi" value="${esc(purchase.customer)}"></label>
       <p class="muted" style="margin:0">Photograph the handwritten list — 1 to 3 pages, in order.</p>
       <input type="file" id="photos" accept="image/*" capture="environment" multiple hidden>
       <button type="button" class="btn primary" id="snap">📷 Take / pick photos</button>
@@ -137,9 +160,11 @@ export function render(el, params) {
          <button type="button" class="btn danger" data-delpage="${i}" style="min-height:28px;padding:0 8px;position:absolute;top:2px;right:2px" aria-label="Remove page ${i + 1}">×</button></span>`).join('')}</div>
       <p class="muted" role="status" id="readStatus">${purchase.pages.length ? purchase.pages.length + ' page(s) ready.' : ''}</p>
       <button type="button" class="btn primary" id="read" ${purchase.pages.length ? '' : 'disabled'}>Read parchi</button>
+      ${purchase.pages.length && !purchase.customer.trim() ? '<button type="button" class="btn" data-fetch-name>Get customer name from photo</button>' : ''}
       <div class="btn-row"><button type="button" class="btn" id="manual">Type it myself instead</button>
       <a class="btn" href="#/scan">All parchis</a></div></div>`;
     const status = body.querySelector('#readStatus');
+    bindFetchName(body);
     body.querySelector('#cust').addEventListener('input', e => save({ customer: e.target.value }));
     body.querySelector('#snap').onclick = () => body.querySelector('#photos').click();
     body.querySelector('#photos').addEventListener('change', async e => {
@@ -194,6 +219,7 @@ export function render(el, params) {
     body.innerHTML = `
       <div class="review-summary">
         <input class="review-customer" id="revCustomer" maxlength="80" value="${esc(purchase.customer)}" placeholder="Customer name" aria-label="Customer name">
+        ${!purchase.customer.trim() && purchase.pages.length ? '<button type="button" class="link-btn" data-fetch-name>Get name from photo</button>' : ''}
         <span><b>${purchase.lines.length}</b> lines</span>
         <span id="revChecked">✓ ${checked} checked</span>
         ${warned ? `<span class="warn-chip">⚠ ${warned} to verify</span>` : ''}
@@ -254,6 +280,7 @@ export function render(el, params) {
       }
     });
     body.querySelector('#revCustomer').addEventListener('input', e => save({ customer: e.target.value }));
+    bindFetchName(body);
     viewer.querySelector('[data-close-photo]').onclick = () => viewer.close();
     body.querySelector('#addLine').onclick = () => { save({ lines: [...purchase.lines, blankLine()] }); draw(); };
     body.querySelector('#toMap').onclick = () => setStage('map');
@@ -566,6 +593,7 @@ export function render(el, params) {
       </div>
       <div class="card final-card">
         <label class="field">Customer<input id="cust" maxlength="80" value="${esc(purchase.customer)}" placeholder="Customer name"></label>
+        ${!purchase.customer.trim() && purchase.pages.length ? '<p style="margin:6px 0 0"><button type="button" class="link-btn" data-fetch-name>Get customer name from photo</button></p>' : ''}
         ${billable.length ? `<div class="final-list">${billable.map((l, j) => {
           const price = linePrice(l); const qty = effectiveQty(l);
           const shortAsked = l.qtyAvailable != null && l.qty != null && l.qtyAvailable < l.qty;
@@ -595,6 +623,7 @@ export function render(el, params) {
       </div>
       <p class="muted" style="margin-top:8px">Saved on this device. “Copy” a parchi from the list to reuse the same scan with different models.</p>`;
     body.querySelector('#cust').addEventListener('input', e => save({ customer: e.target.value }));
+    bindFetchName(body);
     body.querySelector('#printFinal').onclick = () => showFinalParchi(body, lines, purchase.customer);
     body.querySelector('#openQuotes').onclick = () => {
       const items = purchase.lines.filter(l => l.productId && effectiveQty(l) > 0)
