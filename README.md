@@ -53,6 +53,26 @@ To change data after that, use the app: edits, Manage → Upload sheet. For a ba
 or `GET /api/admin/backup.json` (catalog + quotes). Keep the site set to **Private** (Netlify site protection) so only
 you can see prices.
 
+## Feature-branch deploy on Render (free) — `feature/scan-parchi` only
+
+`render.yaml` exists **only on this branch** (it is not on `main`, and Netlify ignores it there), so
+production on `main` keeps deploying to Netlify untouched. This branch deploys as a separate service,
+`price-list-scan`, on Render's free plan — the same setup `electrical-bill-app` uses. No build step:
+`server/index.js` serves `public/` and the API in one process.
+
+1. Push this branch: `git push -u origin feature/scan-parchi` (Render deploys from GitHub, not your laptop).
+2. [render.com](https://render.com) → **New → Blueprint** → select this repo. The blueprint already pins
+   `branch: feature/scan-parchi`, `plan: free`, `buildCommand: npm install`, `startCommand: node server/index.js`,
+   and `HOST=0.0.0.0` (Render provides `PORT`; locally the server defaults to `127.0.0.1`).
+3. Set the prompted secret env vars: `ADMIN_PIN`, `SARVAM_API_KEY` (from your local `.env.local`), and
+   `SESSION_SECRET` (any long random string). Never commit these.
+4. Deploy, then check `https://price-list-scan.onrender.com/api/health` → `{"ok":true}`.
+   The free service spins down after ~15 min idle; the first request after that takes ~1 min to wake.
+
+Caveat: Render's free disk is ephemeral, so `DATA_SOURCE=json` edits (price edits, saved server quotes)
+are lost on redeploy/restart — the catalog re-seeds from `data/catalog.json` in the repo. Good for testing
+the scan feature; production data remains in Netlify Blobs.
+
 ## Screens
 
 | Screen | URL | What it does |

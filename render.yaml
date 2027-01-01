@@ -1,0 +1,29 @@
+# Render Blueprint — FEATURE-BRANCH deploy only (feature/scan-parchi), separate from production.
+# master/main keeps deploying to Netlify via netlify.toml (Netlify Blobs); this file is not on
+# that branch and Netlify ignores it. The existing Node server (server/index.js) serves the
+# static site in public/ and the /api/* API in one process, so no build step is needed.
+# Deploy: push this branch, then render.com → New → Blueprint → select this repo/branch →
+# set the sync:false env vars (ADMIN_PIN, SARVAM_API_KEY, SESSION_SECRET) when prompted.
+# Free plan spins down after ~15 min idle; first request after idle takes ~1 min to wake.
+# Data note: DATA_SOURCE=json writes data/catalog.json + data/quotes.json on Render's free
+# (ephemeral) disk — edits made in the app are lost on redeploy/restart. Fine for testing
+# this branch; production data stays in Netlify Blobs.
+services:
+  - type: web
+    name: price-list-scan
+    runtime: node
+    plan: free
+    branch: feature/scan-parchi
+    buildCommand: npm install
+    startCommand: node server/index.js
+    envVars:
+      # Render requires binding 0.0.0.0 (server/config.js defaults to 127.0.0.1 for local dev);
+      # PORT is provided by Render automatically.
+      - key: HOST
+        value: 0.0.0.0
+      - key: ADMIN_PIN
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
