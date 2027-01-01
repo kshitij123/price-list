@@ -184,7 +184,7 @@ export function linesFromExtract(result, annotations) {
 
 /** Tidy a read-out customer name; '' when it is not a plausible name. */
 export function cleanCustomer(raw) {
-  const s = cleanText(raw).replace(/[|_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const s = cleanText(raw).replace(/[|_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
   if (!s || !/[\p{L}]/u.test(s)) return '';
   if (/^(estimate|quotation|authorised|name|date)\b/i.test(s)) return '';
   if (/^https?:\/\//i.test(s)) return '';

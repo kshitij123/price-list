@@ -63,6 +63,8 @@ assert(LINE_SCHEMA.properties.customer_name, 'schema asks Sarvam for the custome
 assert.strictEqual(customerFromExtract({ customer_name: '  Mukesh   Kumar ' }), 'Mukesh Kumar');
 assert.strictEqual(customerFromExtract({ customer_name: 'Estimate / Quotation' }), '', 'printed header is not a name');
 assert.strictEqual(customerFromExtract({}), '');
+assert.strictEqual(customerFromExtract({ customer_name: 'मुकेश जी शालीमार गेट 2012' }), 'मुकेश जी शालीमार गेट 2012', 'name + address words kept together');
+assert(customerFromExtract({ customer_name: 'A '.repeat(60) }).length > 80, 'long name+address not clipped at 80');
 assert.strictEqual(customerFromMarkdown('SAHI CHUNO\nMukesh Kumar\nName: ___ Date: ___\n| 1 | Holder | 18 |'), 'Mukesh Kumar');
 assert.strictEqual(customerFromMarkdown('Name: Sita Devi Date: 01/01/2027\n| 1 | Holder | 18 |'), 'Sita Devi');
 assert(!parseMarkdownText('Mukesh Kumar\nName: ___ Date: ___\n| 1 | Holder | 18 |').some(l => /Mukesh/.test(l.text)), 'name line is not a line item');

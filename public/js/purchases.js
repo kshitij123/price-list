@@ -34,7 +34,7 @@ export function blankLine(over = {}) {
 function normalize(p) {
   return {
     id: p.id || newId(),
-    customer: String(p.customer || '').slice(0, 80),
+    customer: String(p.customer || '').slice(0, 160), // name + address words from the parchi
     tier: p.tier || 'customer',
     stage: STAGES.includes(p.stage) ? p.stage : 'capture',
     pages: Array.isArray(p.pages) ? p.pages.slice(0, 3) : [], // dataUrls, in-memory order

@@ -150,7 +150,7 @@ export function render(el, params) {
 
   function drawCapture(body) {
     body.innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:12px">
-      <label class="field">Customer (optional — auto-filled from photo)<input id="cust" maxlength="80" placeholder="Name on the parchi" value="${esc(purchase.customer)}"></label>
+      <label class="field">Customer (optional — auto-filled from photo)<input id="cust" maxlength="160" placeholder="Name on the parchi" value="${esc(purchase.customer)}"></label>
       <p class="muted" style="margin:0">Photograph the handwritten list — 1 to 3 pages, in order.</p>
       <input type="file" id="photos" accept="image/*" capture="environment" multiple hidden>
       <button type="button" class="btn primary" id="snap">📷 Take / pick photos</button>
@@ -216,7 +216,7 @@ export function render(el, params) {
     const warned = purchase.lines.filter(l => l.warnings?.length || l.qty == null).length;
     body.innerHTML = `
       <div class="review-summary">
-        <input class="review-customer" id="revCustomer" maxlength="80" value="${esc(purchase.customer)}" placeholder="Customer name" aria-label="Customer name">
+        <input class="review-customer" id="revCustomer" maxlength="160" value="${esc(purchase.customer)}" placeholder="Customer name" aria-label="Customer name">
         ${!purchase.customer.trim() && purchase.pages.length ? '<button type="button" class="link-btn" data-fetch-name>Get name from photo</button>' : ''}
         <span><b>${purchase.lines.length}</b> lines</span>
         <span id="revChecked">✓ ${checked} checked</span>
@@ -590,7 +590,7 @@ export function render(el, params) {
         <span class="final-total">${money(total())}</span>
       </div>
       <div class="card final-card">
-        <label class="field">Customer<input id="cust" maxlength="80" value="${esc(purchase.customer)}" placeholder="Customer name"></label>
+        <label class="field">Customer<input id="cust" maxlength="160" value="${esc(purchase.customer)}" placeholder="Customer name"></label>
         ${!purchase.customer.trim() && purchase.pages.length ? '<p style="margin:6px 0 0"><button type="button" class="link-btn" data-fetch-name>Get customer name from photo</button></p>' : ''}
         ${billable.length ? `<div class="final-list">${billable.map((l, j) => {
           const price = linePrice(l); const qty = effectiveQty(l);

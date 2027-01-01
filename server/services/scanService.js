@@ -14,7 +14,7 @@ export const LINE_SCHEMA = {
   properties: {
     customer_name: {
       type: 'string',
-      description: 'Customer name handwritten at the top of the parchi (near the printed "Name:" field), in any script. Only the person name — not items, shop name or printed form text. Null/empty if no name is written.',
+      description: 'The FULL handwritten identification written at the top of the parchi near the printed "Name:" field, in any script, exactly as written. This is the customer name PLUS any words written right beside/around it in the same handwriting — address, place, village, shop or plot words — because together they identify which person it is. E.g. for handwriting "Mukesh ji, Shalimar Gate 2012" return the whole string "Mukesh ji Shalimar Gate 2012", never just the first name. Do not include printed form text (Estimate/Quotation, SAHI CHUNO, RR Kabel) or item lines. Null/empty if nothing is handwritten there.',
     },
     line_items: {
       type: 'array',
