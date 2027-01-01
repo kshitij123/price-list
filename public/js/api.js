@@ -53,4 +53,7 @@ export const api = {
   scanExtract: body => request('/api/scan/extract', { method: 'POST', body }),
   scanGodown: body => request('/api/scan/godown', { method: 'POST', body }),
   scanJob: (jobId, kind) => request(`/api/scan/jobs/${encodeURIComponent(jobId)}?kind=${kind || 'extract'}`),
+  // Voice-edit parchi (Sarvam proxy; key stays on the server, no PIN needed)
+  voiceConfig: () => request('/api/voice/config'),
+  voiceEdit: body => request('/api/voice/edit', { method: 'POST', body }),
 };

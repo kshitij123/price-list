@@ -39,4 +39,8 @@ export default {
   scanMode: process.env.SCAN_MODE === 'parse' ? 'parse' : 'extract',
   scanPollMs: Number(process.env.SCAN_POLL_MS) || 4000,
   scanTimeoutMs: Number(process.env.SCAN_TIMEOUT_MS) || 240000,
+  // Voice-edit agent (same Sarvam key). Server-only; never sent to the browser.
+  sarvamSttModel: process.env.SARVAM_STT_MODEL || 'saaras:v4',
+  sarvamVoiceModel: process.env.SARVAM_VOICE_MODEL || 'sarvam-105b-conversations',
+  voiceFetchImpl: undefined, // test seam, set by tests/helpers/fakes.js
 };

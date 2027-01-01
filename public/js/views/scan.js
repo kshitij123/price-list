@@ -12,6 +12,7 @@ import { localQuotes } from '../localQuotes.js';
 import { normalizeLines, scanResultDone, extractSize, rankMatches } from '../scanParse.js';
 import { api } from '../api.js';
 import { showPickingSlip, showFinalParchi } from '../receipt.js';
+import { openVoiceSheet } from './voiceSheet.js';
 
 const STEPS = [['capture', 'Photo'], ['review', 'Check'], ['map', 'Models'], ['godown', 'Godown'], ['final', 'Final']];
 
@@ -24,6 +25,20 @@ export function render(el, params) {
   }
   const save = (patch = {}) => { purchase = purchases.update(purchase.id, { ...purchase, ...patch }) || purchase; return purchase; };
   const setStage = (stage) => { save({ stage }); draw(); window.scrollTo(0, 0); };
+
+  // Voice-edit: button stays enabled until /api/voice/config says otherwise.
+  let voiceEnabled = true;
+  const applyVoiceButtons = () => el.querySelectorAll('[data-voice]').forEach((b) => {
+    b.disabled = !voiceEnabled;
+    if (!voiceEnabled) b.title = 'Voice server par set nahi hai';
+  });
+  api.voiceConfig().then((c) => { voiceEnabled = !!c.enabled; applyVoiceButtons(); })
+    .catch(() => { voiceEnabled = false; applyVoiceButtons(); });
+  const openVoice = () => openVoiceSheet({
+    purchase, stage: purchase.stage, lines: purchase.lines,
+    onApply: (lines) => { save({ lines }); draw(); },
+  });
+  const voiceButton = `<button type="button" class="btn" data-voice ${voiceEnabled ? '' : 'disabled'}>🎙 Bol kar sudharo</button>`;
 
   // Step tabs: every tab is always tappable — jump straight to any step,
   // no prerequisites. The check mark only reflects what's recorded so far.
@@ -251,6 +266,7 @@ export function render(el, params) {
       </div>`).join('')}</div>
       <div class="btn-row review-actions">
         <button type="button" class="btn" id="addLine">+ Add line</button>
+        ${voiceButton}
         <button type="button" class="btn primary" id="toMap">Looks right — choose models</button>
       </div>
       <dialog class="photo-viewer" aria-label="Customer parchi photo">
@@ -278,6 +294,7 @@ export function render(el, params) {
       save({ lines: purchase.lines });
     });
     body.addEventListener('click', e => {
+      if (e.target.closest('[data-voice]')) { openVoice(); return; }
       if (e.target.closest('[data-view-photo]')) { viewer.showModal(); return; }
       const card = e.target.closest('[data-line]');
       if (card && e.target.closest('[data-remove]')) {
@@ -407,6 +424,7 @@ export function render(el, params) {
       }).join('')}</div>
       <div class="btn-row review-actions">
         <button type="button" class="btn" id="backReview">← Check again</button>
+        ${voiceButton}
         <button type="button" class="btn primary" id="toGodown">Continue to godown</button>
       </div>`;
     // drawMapKeepFocus re-renders into this same body per keystroke — bind once.
@@ -447,6 +465,8 @@ export function render(el, params) {
     }
     body.querySelector('#backReview').onclick = () => setStage('review');
     body.querySelector('#toGodown').onclick = () => setStage('godown');
+    const voiceBtn = body.querySelector('[data-voice]');
+    if (voiceBtn) voiceBtn.onclick = openVoice;
   }
 
   // Re-render suggestions while typing without losing input focus/caret.

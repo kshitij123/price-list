@@ -718,3 +718,19 @@ body:has(.receipt[open]) { overflow:hidden; }
 .final-skipped li span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .final-skipped li span:last-child { flex: none; }
 .review-customer { flex: 1 1 140px; min-width: 0; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; padding: 6px 9px; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); }
+
+/* Voice-edit sheet: record -> transcript -> diff preview -> Apply/Undo. */
+.voice-sheet { border: 0; border-radius: 16px; padding: 14px; width: min(520px, 94vw); max-height: 92vh; overflow: auto; }
+.voice-sheet::backdrop { background: rgba(30,5,12,.55); }
+.voice-sheet textarea { width: 100%; border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px; font: inherit; }
+.voice-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.voice-record { width: 100%; min-height: 52px; font-size: 16px; }
+.voice-record.is-recording { background: #b91c1c; animation: voice-pulse 1.2s ease-in-out infinite; }
+@keyframes voice-pulse { 50% { opacity: .72; } }
+.voice-diff { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.voice-diff-row { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); font-size: 14px; font-weight: 600; }
+.voice-diff-row.kind-setQty { background: #eef6ff; border-color: #bcd8f5; }
+.voice-diff-row.kind-setText { background: #eef6ff; border-color: #bcd8f5; }
+.voice-diff-row.kind-addLine { background: #eefbf0; border-color: #b9dcc4; }
+.voice-diff-row.kind-removeLine { background: #fdf0f0; border-color: #f0c9c9; text-decoration: line-through; }
+.voice-actions { margin-top: 12px; }

@@ -32,6 +32,7 @@ import { createAdminService, ValidationError } from './services/adminService.js'
 import { createQuoteService } from './services/quoteService.js';
 import { createSheetService } from './services/sheetService.js';
 import { createScanService, ScanError } from './services/scanService.js';
+import { createVoiceService, VoiceError } from './services/voiceService.js';
 import { createDlpCheck } from './dlp.js';
 import { createAuth } from './auth.js';
 
@@ -56,6 +57,10 @@ function createApp({ repos, config }) {
     apiKey: config.sarvamApiKey, pollMs: config.scanPollMs, fetchImpl: config.scanFetchImpl,
     // Netlify Functions time out fast; return {pending, jobId} and let the client poll.
     timeoutMs: process.env.NETLIFY ? 20000 : config.scanTimeoutMs,
+  });
+  const voice = createVoiceService({
+    apiKey: config.sarvamApiKey, fetchImpl: config.voiceFetchImpl,
+    sttModel: config.sarvamSttModel, chatModel: config.sarvamVoiceModel,
   });
   const auth = createAuth({ pin: config.adminPin, secret: config.sessionSecret, ttlDays: config.sessionDays, requireSecret: !!config.requireSessionSecret });
 
@@ -200,6 +205,16 @@ function createApp({ repos, config }) {
       return json(200, { jobId: mm[1], kind, done: false, status: s }, { 'Cache-Control': 'no-store' });
     }
 
+    // ---------- voice-edit parchi (Sarvam STT + chat; key stays server-side, no PIN — shop decision) ----------
+    if (p === '/api/voice/config' && m === 'GET') {
+      return json(200, { enabled: voice.enabled() }, { 'Cache-Control': 'no-store' });
+    }
+    if (p === '/api/voice/edit' && m === 'POST') {
+      const body = readJson(req, 10 * 1024 * 1024); // 6 MB audio decodes from ~8 MB of base64
+      const result = await voice.editByVoice({ audio: body.audio, transcript: body.transcript, context: body.context });
+      return json(200, result, { 'Cache-Control': 'no-store' });
+    }
+
     mm = p.match(/^\/api\/quotes\/([a-f0-9]{16})$/);
     if (mm) {
       if (m === 'GET') { const q = await quotes.get(mm[1]); return q ? json(200, q) : json(404, { error: 'Not found' }); }
@@ -215,6 +230,7 @@ function createApp({ repos, config }) {
       return await route(req);
     } catch (err) {
       if (err instanceof ScanError) return json(err.status, { error: err.message, code: err.code });
+      if (err instanceof VoiceError) return json(err.status, { error: err.message, code: err.code });
       if (err instanceof ValidationError) return json(400, { error: err.message });
       if (err instanceof HttpError) return json(err.status, { error: err.message });
       console.error(err);

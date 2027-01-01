@@ -6,6 +6,7 @@
  * Auth header is `api-subscription-key` (402 = out of credits, 401 = bad key).
  */
 import { linesFromExtract, customerFromExtract, customerFromMarkdown, textFromSarvamResult, parseMarkdownText, normalizeLines } from '../../public/js/scanParse.js';
+import { throwIfSarvamError } from '../lib/sarvamHttp.js';
 
 const BASE = 'https://api.sarvam.ai/doc-ai/v1';
 
@@ -58,16 +59,7 @@ function createScanService({ apiKey, pollMs = 4000, timeoutMs = 240000, fetchImp
   const headers = () => ({ 'api-subscription-key': apiKey || '' });
   const enabled = () => !!apiKey;
 
-  async function sarvamFail(res, what) {
-    let body = '';
-    try { body = await res.text(); } catch { /* ignore */ }
-    let detail = body;
-    try { const j = JSON.parse(body); detail = j.message || j.detail || j.code || detail; } catch { /* keep */ }
-    if (res.status === 402) throw new ScanError(402, 'Sarvam credits finished. Photo-reading is paused — everything else still works.', 'insufficient_quota');
-    if (res.status === 401 || res.status === 403) throw new ScanError(503, 'Sarvam key is missing or invalid on the server.', 'bad_key');
-    if (res.status === 429) throw new ScanError(429, 'Sarvam is busy (rate limit). Try again in a few seconds.', 'rate_limited');
-    throw new ScanError(502, `${what} failed (${res.status}): ${String(detail).slice(0, 200)}`, 'sarvam_error');
-  }
+  const sarvamFail = (res, what) => throwIfSarvamError(res, what, ScanError, 'Photo-reading');
 
   async function submit(kind, files, extra = {}) {
     if (!enabled()) throw new ScanError(503, 'Photo-reading is not set up on the server (SARVAM_API_KEY missing).', 'not_configured');

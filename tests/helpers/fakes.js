@@ -52,7 +52,7 @@ export function fakeSarvam(script = {}) {
   const pendingTimes = () => script.pendingTimes ?? 0; // read live: tests may mutate the script
   const fetchImpl = async (url, init = {}) => {
     const u = String(url);
-    calls.push({ url: u, method: init.method || 'GET', headers: init.headers || {} });
+    calls.push({ url: u, method: init.method || 'GET', headers: init.headers || {}, body: init.body });
     if (script.networkError) throw new Error('network boom');
     let m = u.match(/\/job\/(extract|parse)$/);
     if (m && (init.method || 'GET') === 'POST') {
@@ -80,6 +80,15 @@ export function fakeSarvam(script = {}) {
       }
       if (script.bareResults) return fakeResponse(script.extractResult ?? DEFAULT_EXTRACT);
       return fakeResponse({ result: script.extractResult ?? DEFAULT_EXTRACT, annotations: script.annotations || {} });
+    }
+    if (u.includes('/speech-to-text') && (init.method || 'GET') === 'POST') {
+      if (script.sttStatus) return fakeResponse({ message: script.sttBody || 'stt error' }, script.sttStatus);
+      return fakeResponse({ transcript: script.voiceTranscript ?? 'wire 6 se 4 kar do, plate hata do, 16A switch aur add karo' });
+    }
+    if (u.includes('/v2/chat/completions') && (init.method || 'GET') === 'POST') {
+      if (script.chatStatus) return fakeResponse({ message: script.chatBody || 'chat error' }, script.chatStatus);
+      const content = script.chatText ?? JSON.stringify(script.voiceOps ?? { ops: [{ op: 'setQty', lineId: 'line-1', qty: 4 }], unmatched: [] });
+      return fakeResponse({ choices: [{ message: { content } }] });
     }
     return fakeResponse({}, 404);
   };
@@ -134,6 +143,7 @@ export function makeApp(overrides = {}) {
     scanMode: overrides.scanMode ?? 'extract',
     scanPollMs: 1, scanTimeoutMs: overrides.scanTimeoutMs ?? 50,
     scanFetchImpl: sarvam.fetchImpl,
+    voiceFetchImpl: sarvam.fetchImpl,
     dlpVerifier: overrides.dlpVerifier ?? dlpVerifierFor(),
     ...(overrides.config || {}),
   };
