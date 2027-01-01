@@ -154,6 +154,37 @@ test('saved quotes (local): save/update/save-as-new/open, changed & gone badges 
   await expect(page.getByText('No saved quotes yet')).toBeVisible();
 });
 
+test('quotes current redesign: customer head, item cards, one primary action, total band — no squeezed amounts', async ({ goto, page }) => {
+  await goto('#/');
+  await searchInput(page).fill('Alpha Basic Switch');
+  await page.getByRole('button', { name: /Add Alpha Basic Switch to quote/ }).click();
+  await goto('#/quotes');
+  await page.getByLabel('Quantity').fill('3'); await page.getByLabel('Quantity').press('Tab');
+  await expect(page.locator('.quote-sheet')).toBeVisible();
+  await expect(page.locator('.quote-eyebrow')).toContainText(/New quote|Editing saved quote/);
+  await expect(page.locator('.quote-count')).toContainText('1 item');
+  await expect(page.locator('.quote-item')).toHaveCount(1);
+  await expect(page.locator('.quote-item .nm')).toContainText('Alpha Basic Switch');
+  await expect(page.locator('.quote-item .quote-unit')).toContainText('₹600 each');
+  await expect(page.locator('.quote-item .quote-amount')).toContainText('₹1,800');
+  await expect(page.locator('.quote-total')).toContainText('Total payable');
+  await expect(page.locator('.quote-total')).toContainText('₹1,800');
+  // Exactly one primary CTA, and it comes before Save/Copy/Clear in reading order.
+  await expect(page.locator('.quote-actions .btn.primary')).toHaveCount(1);
+  await expect(page.locator('#receipt')).toBeVisible();
+  const order = await page.evaluate(() => ['receipt', 'save', 'copy', 'clear'].map(id => document.getElementById(id).compareDocumentPosition(document.body) ? document.getElementById(id).getBoundingClientRect().top : 0));
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+  // Amount sits on its own row-zone right-aligned, not squeezed beside the stepper text.
+  const boxes = await page.evaluate(() => {
+    const q = s => document.querySelector(s).getBoundingClientRect();
+    return { amount: q('.quote-amount'), name: q('.quote-item .nm'), stepper: q('.quote-stepper'), primary: q('#receipt'), total: q('.quote-total') };
+  });
+  expect(boxes.amount.width).toBeGreaterThanOrEqual(80);
+  expect(boxes.amount.right).toBeLessThanOrEqual(boxes.primary.right + 1);
+  expect(boxes.primary.top).toBeGreaterThan(boxes.total.bottom - 1); // actions below total band
+  expect(boxes.name.height).toBeGreaterThan(0);
+});
+
 test('updates screen: sheets grouped, counts/filter, >=40% check card, empty state', async ({ goto, page }) => {
   await goto('#/updates');
   await expect(page.getByRole('heading', { name: 'Price updates' })).toBeVisible();

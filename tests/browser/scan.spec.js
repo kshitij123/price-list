@@ -268,6 +268,28 @@ test('final: billable vs skipped breakdown with reasons, totals use available qt
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl.savedQuotes.v1')))).toHaveLength(1);
 });
 
+test('journey: clicking Final parchi on Godown puts the purchase in Quotes → Saved (and opens in Current)', async ({ goto, page }) => {
+  const purchase = basePurchase({
+    stage: 'godown', customer: 'Journey Customer',
+    lines: [line({ text: 'Alpha Basic Switch', qty: 10, productId: IDS.def, qtyAvailable: 4 })],
+  });
+  await seedParchi(page, goto, purchase);
+  // No saved quote exists until the Final button is actually clicked.
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl.savedQuotes.v1') || '[]'))).toHaveLength(0);
+  await page.locator('#toFinal').click();
+  await expect(page.getByText(/Final parchi saved in Quotes/)).toBeVisible();
+  // It lands in Quotes → Saved (not Current, which stays "Start a quote" until Open).
+  await goto('#/quotes/saved');
+  await expect(page.locator('.saved-row')).toContainText('Journey Customer');
+  await expect(page.locator('.saved-row')).toContainText('₹2,400'); // 4 available × ₹600
+  await page.locator('.saved-row [data-open]').click();
+  await expect(page.locator('.q-total')).toContainText('₹2,400');
+  // Re-entering Final for the same parchi updates the same quote, no duplicate.
+  await goto('#/scan/' + purchase.id);
+  await page.locator('[data-step="final"]').click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl.savedQuotes.v1')))).toHaveLength(1);
+});
+
 test('list screen: stage labels, clone independent, 2-tap delete, bottom Scan tab is the entry point (badge = in-progress count), missing parchi deep link', async ({ goto, page }) => {
   const p1 = basePurchase({ stage: 'map', customer: 'List Customer', lines: [line({ text: 'Holder', qty: 2, productId: IDS.def })] });
   await seedParchi(page, goto, p1);

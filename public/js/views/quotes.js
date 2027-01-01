@@ -58,31 +58,42 @@ function renderCurrent(body) {
     }
     const missing = lines.filter(l => l.unit == null).length;
     const pcs = lines.reduce((s, l) => s + l.qty, 0);
-    body.innerHTML = `<section class="card" style="display:flex;flex-direction:column;gap:12px">
-      ${q.savedId ? '<p class="muted">Editing a saved quote. “Save” updates it.</p>' : ''}
-      <label class="field">Quote for
-        <input id="qName" placeholder="Customer or shop name" maxlength="80" value="${esc(q.name)}">
-      </label>
-      ${tierSelect({ id: 'qTier', value: q.tier, label: 'Quote at', attr: 'data-quote-tier' })}
-      <div>${lines.map(l => `<div class="q-line" data-id="${esc(l.p.id)}">
-          <div style="flex:1;min-width:0">
-            <div class="nm">${esc(l.p.name)}</div>
-            ${l.p.attributes?.Code ? `<div class="sb">Code ${esc(l.p.attributes.Code)}</div>` : ''}
-            <div class="sb">${l.unit == null ? '<span class="warn">No price for this tier</span>' : `${money(l.unit)} each`} · <button type="button" class="link-btn" data-remove>Remove</button></div>
-          </div>
-          <div class="stepper sm"><button type="button" data-d="-1" aria-label="Decrease">−</button><input type="number" inputmode="numeric" min="0" value="${l.qty}" aria-label="Quantity"><button type="button" data-d="1" aria-label="Increase">+</button></div>
-          <div class="amt">${l.amount == null ? '—' : money(l.amount)}</div>
-        </div>`).join('')}</div>
-      ${missing ? `<p class="warn">${missing} item${missing === 1 ? ' has' : 's have'} no ${esc(tierName(q.tier).toLowerCase())} price and ${missing === 1 ? 'is' : 'are'} left out of the total.</p>` : ''}
-      <div class="q-total"><span style="font-weight:600">Total · ${pcs} ${pcs === 1 ? 'pc' : 'pcs'}</span><b>${money(quoteTotal(lines))}</b></div>
-      <button type="button" class="btn primary" id="receipt">${receiptLabel}</button>
-      <div class="btn-row">
-        <button type="button" class="btn" id="save">${esc(saveLabel(q))}</button>
+    body.innerHTML = `<section class="quote-sheet">
+      <div class="quote-head">
+        ${q.savedId ? '<span class="quote-eyebrow">✎ Editing saved quote — Save updates it</span>' : '<span class="quote-eyebrow">New quote</span>'}
+        <label class="field quote-customer">Quote for
+          <input id="qName" placeholder="Customer or shop name" maxlength="80" value="${esc(q.name)}">
+        </label>
+        <div class="quote-meta">
+          <span class="quote-count"><b>${lines.length}</b> item${lines.length === 1 ? '' : 's'} · <b>${pcs}</b> pc${pcs === 1 ? '' : 's'}</span>
+          ${tierSelect({ id: 'qTier', value: q.tier, label: 'Quote at', attr: 'data-quote-tier' })}
+        </div>
       </div>
-      <div class="btn-row">
-        <button type="button" class="btn" id="copy">Copy text</button>
-        ${q.savedId ? '<button type="button" class="btn" id="saveNew">Save as new</button>' : ''}
-        <button type="button" class="btn danger" id="clear">Clear</button>
+      <div class="quote-items">${lines.map(l => `<div class="q-line quote-item" data-id="${esc(l.p.id)}">
+          <div class="quote-item-top">
+            <div class="quote-item-name">
+              <div class="nm">${esc(l.p.name)}</div>
+              ${l.p.attributes?.Code ? `<span class="quote-code">Code ${esc(l.p.attributes.Code)}</span>` : ''}
+            </div>
+            <button type="button" class="link-btn quote-remove" data-remove aria-label="Remove ${esc(l.p.name)}">Remove</button>
+          </div>
+          <div class="quote-item-bottom">
+            <span class="quote-unit">${l.unit == null ? '<span class="warn">No price for this tier</span>' : `${money(l.unit)} each`}</span>
+            <div class="stepper quote-stepper"><button type="button" data-d="-1" aria-label="Decrease">−</button><input type="number" inputmode="numeric" min="0" value="${l.qty}" aria-label="Quantity"><button type="button" data-d="1" aria-label="Increase">+</button></div>
+            <span class="amt quote-amount">${l.amount == null ? '—' : money(l.amount)}</span>
+          </div>
+        </div>`).join('')}</div>
+      ${missing ? `<p class="warn quote-warn">⚠ ${missing} item${missing === 1 ? ' has' : 's have'} no ${esc(tierName(q.tier).toLowerCase())} price and ${missing === 1 ? 'is' : 'are'} left out of the total.</p>` : ''}
+      <div class="q-total quote-total"><span>Total payable<small>${lines.length} item${lines.length === 1 ? '' : 's'} · ${pcs} pc${pcs === 1 ? '' : 's'}</small></span><b>${money(quoteTotal(lines))}</b></div>
+      <div class="quote-actions">
+        <button type="button" class="btn primary quote-primary" id="receipt">${receiptLabel}</button>
+        <button type="button" class="btn quote-save" id="save">${esc(saveLabel(q))}</button>
+        <div class="quote-tertiary">
+          <button type="button" class="btn" id="copy">⧉ Copy text</button>
+          ${q.savedId ? '<button type="button" class="btn" id="saveNew">Save as new</button>' : ''}
+          <button type="button" class="btn danger" id="clear">Clear</button>
+        </div>
+        <p class="quote-hint">Saved on this device · Preview prints or WhatsApps the receipt</p>
       </div>
     </section>`;
   };
