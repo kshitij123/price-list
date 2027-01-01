@@ -74,7 +74,7 @@ export function render(el, params) {
   }
   function lineName(l) {
     if (l.productId) { const p = state.productById.get(l.productId); if (p) return p.name; }
-    return l.freeText || `${l.text} ${l.size || ''}`.trim();
+    return l.freeText || reviewLabel(l); // deduped: no "12 Module Light 12 Module"
   }
   function receiptLines(actual) {
     return purchase.lines.filter(l => (actual ? effectiveQty(l) : l.qty) > 0).map(l => ({
@@ -416,29 +416,50 @@ export function render(el, params) {
   // ---------- godown ----------
 
   function drawGodown(body) {
-    body.innerHTML = `<p class="muted">Print the slip (no prices), let the godown write the available quantity, then type it here — or photograph the slip.</p>
-      <div style="display:flex;flex-direction:column;gap:10px">${purchase.lines.map(l => {
-        const short = l.qtyAvailable != null && l.qty != null && l.qtyAvailable < l.qty;
-        return `<div class="card q-line" data-line="${l.id}" style="display:block">
-        <div style="font-weight:600;font-size:14px">${esc(lineName(l))}</div>
-        <div style="display:flex;gap:16px;align-items:flex-end;margin-top:8px">
-          <span class="muted">Requested <b style="color:var(--ink)">${l.qty ?? '?'}</b></span>
-          <div class="stepper sm"><button type="button" data-d="-1" aria-label="Decrease available">−</button>
-            <input type="number" inputmode="numeric" min="0" data-f="avail" value="${l.qtyAvailable ?? ''}" placeholder="avl" aria-label="Available quantity">
-            <button type="button" data-d="1" aria-label="Increase available">+</button></div>
-          <span class="muted">available</span>
-        </div>
-        ${short ? `<p class="warn" style="margin:6px 0 0">⚠ Only ${l.qtyAvailable} of ${l.qty} — final parchi will use ${l.qtyAvailable}.</p>` : ''}
-      </div>`; }).join('')}</div>
-      <input type="file" id="godownPhoto" accept="image/*" capture="environment" hidden>
-      <div class="btn-row" style="margin-top:12px">
-        <button type="button" class="btn" id="slip">Print godown slip</button>
-        <button type="button" class="btn" id="photoSlip">📷 Photo Rinku's slip</button>
+    const filledOf = () => purchase.lines.filter(l => l.qtyAvailable != null).length;
+    const shortOf = () => purchase.lines.filter(l => l.qtyAvailable != null && l.qty != null && l.qtyAvailable < l.qty).length;
+    const refreshSummary = () => {
+      const f = body.querySelector('#godFilled'); if (f) f.textContent = filledOf();
+      const s = body.querySelector('#godShort');
+      if (s) { const n = shortOf(); s.hidden = !n; s.textContent = `⚠ ${n} short`; }
+    };
+    body.innerHTML = `
+      <div class="review-summary map-summary">
+        <span><b id="godFilled">${filledOf()}</b> of ${purchase.lines.length} entered</span>
+        <span class="warn-chip" id="godShort" ${shortOf() ? '' : 'hidden'}>⚠ ${shortOf()} short</span>
+        ${purchase.lines.some(l => l.qtyAvailable == null && l.qty != null) ? '<button type="button" class="link-btn" id="markFull">Mark all full</button>' : ''}
       </div>
+      <p class="muted" style="margin:0">Print the slip (no prices) for Rinku, then type what he wrote — or photograph his slip. Blank means “not checked yet”.</p>
+      <div class="godown-list">${purchase.lines.map((l, i) => {
+        const short = l.qtyAvailable != null && l.qty != null && l.qtyAvailable < l.qty;
+        const filled = l.qtyAvailable != null;
+        const asked = reviewLabel(l);
+        const sub = l.productId && lineName(l) !== asked ? asked
+          : !l.productId && !l.freeText ? 'Model not picked yet' : '';
+        return `<div class="card godown-line${short ? ' is-short' : filled ? ' is-filled' : ''}" data-line="${l.id}">
+          <span class="review-num${filled ? ' done' : ''}${short ? ' short' : ''}" data-num>${filled ? '✓' : i + 1}</span>
+          <span class="godown-main">
+            <span class="godown-name">${esc(lineName(l))}</span>
+            ${sub ? `<span class="godown-sub">${esc(sub)}</span>` : ''}
+          </span>
+          <span class="qty-badge" title="Requested quantity">req ${l.qty ?? '?'}</span>
+          <div class="stepper sm"><button type="button" data-d="-1" aria-label="Decrease available">−</button>
+            <input type="number" inputmode="numeric" min="0" data-f="avail" value="${l.qtyAvailable ?? ''}" placeholder="Avl" aria-label="Available quantity for ${esc(lineName(l))}">
+            <button type="button" data-d="1" aria-label="Increase available">+</button></div>
+          ${!filled && l.qty != null ? '<button type="button" class="link-btn godown-full" data-full>Full</button>' : ''}
+          ${short ? `<p class="warn-chip godown-warn">⚠ Only ${l.qtyAvailable} of ${l.qty} — final parchi will use ${l.qtyAvailable}</p>` : ''}
+        </div>`; }).join('')}</div>
+      <input type="file" id="godownPhoto" accept="image/*" capture="environment" hidden>
       <p class="muted" role="status" id="godownStatus"></p>
-      <div class="btn-row">
-        <button type="button" class="btn" id="backMap">← Models</button>
-        <button type="button" class="btn primary" id="toFinal">Final parchi</button>
+      <div class="godown-actions">
+        <div class="btn-row">
+          <button type="button" class="btn" id="slip">🖨 Print godown slip</button>
+          <button type="button" class="btn" id="photoSlip">📷 Photo Rinku's slip</button>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="backMap">← Models</button>
+          <button type="button" class="btn primary" id="toFinal">Final parchi</button>
+        </div>
       </div>`;
     body.addEventListener('input', e => {
       const card = e.target.closest('[data-line]');
@@ -447,6 +468,18 @@ export function render(el, params) {
       if (!line) return;
       line.qtyAvailable = e.target.value === '' ? null : Math.max(0, parseInt(e.target.value, 10) || 0);
       save({ lines: purchase.lines });
+      // Update the row in place (no redraw, so typing/focus is untouched);
+      // the short warning itself appears on the next redraw (stepper/blur).
+      const filled = line.qtyAvailable != null;
+      const short = filled && line.qty != null && line.qtyAvailable < line.qty;
+      card.classList.toggle('is-filled', filled && !short);
+      card.classList.toggle('is-short', short);
+      const num = card.querySelector('[data-num]');
+      if (num) { num.classList.toggle('done', filled); num.classList.toggle('short', short); if (filled) num.textContent = '✓'; }
+      refreshSummary();
+    });
+    body.addEventListener('change', e => {
+      if (e.target.matches('[data-f=avail]')) draw();
     });
     body.addEventListener('click', e => {
       const card = e.target.closest('[data-line]');
@@ -456,7 +489,17 @@ export function render(el, params) {
         input.value = Math.max(0, (parseInt(input.value, 10) || 0) + Number(step.dataset.d));
         input.dispatchEvent(new Event('input', { bubbles: true }));
         drawGodown(body);
+        return;
       }
+      const full = e.target.closest('[data-full]');
+      if (card && full) {
+        const line = purchase.lines.find(l => l.id === card.dataset.line);
+        if (line && line.qty != null) { line.qtyAvailable = line.qty; save({ lines: purchase.lines }); draw(); }
+      }
+    });
+    body.querySelector('#markFull')?.addEventListener('click', () => {
+      purchase.lines.forEach(l => { if (l.qtyAvailable == null && l.qty != null) l.qtyAvailable = l.qty; });
+      save({ lines: purchase.lines }); draw();
     });
     body.querySelector('#slip').onclick = () => showPickingSlip(body, receiptLines(false), purchase.customer);
     body.querySelector('#photoSlip').onclick = () => body.querySelector('#godownPhoto').click();
