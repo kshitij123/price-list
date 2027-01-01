@@ -1,0 +1,12 @@
+{
+  "baselineRupees": 958.43,
+  "anchorBaselineRupees": 958.43,
+  "totals": {
+    "scanParsePages": 0,
+    "scanExtractPages": 0,
+    "sttSeconds": 0,
+    "chatInputTokens": 0,
+    "chatOutputTokens": 0
+  },
+  "updatedAt": null
+}
