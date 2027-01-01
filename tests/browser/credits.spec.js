@@ -19,6 +19,20 @@ test('ticker shows estimated balance and stays visible across page navigation', 
   const box = await ticker.boundingBox();
   expect(box.height).toBeLessThanOrEqual(22);
   await expect(ticker).not.toHaveClass(/is-low/);
+  // Hard-blink alert symbol: red dot + strip animation run even at healthy balance,
+  // so the eye catches it without reading the figure. steps(1) = abrupt on/off blink.
+  const dot = ticker.locator('.credits-alert-dot');
+  await expect(dot).toBeVisible();
+  await expect(dot).toContainText('●');
+  const blink = await dot.evaluate((el) => {
+    const s = getComputedStyle(el);
+    const strip = getComputedStyle(el.closest('.credits-ticker'));
+    return { color: s.color, dotAnim: s.animationName, stripAnim: strip.animationName, timing: s.animationTimingFunction };
+  });
+  expect(blink.color).toBe('rgb(255, 34, 34)');
+  expect(blink.dotAnim).toBe('credits-dot-blink');
+  expect(blink.stripAnim).toBe('credits-strip-blink');
+  expect(blink.timing).toBe('steps(1)');
 
   // Navigate to another page — ticker (outside #view) is still there.
   await page.getByRole('link', { name: /Quotes/ }).first().click();
