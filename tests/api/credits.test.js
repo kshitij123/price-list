@@ -22,6 +22,7 @@ test('fresh app: baseline 500 configured, nothing used, estimated 500, not low',
   const a = makeApp();
   const r = await a.api.get('/api/credits');
   assert.equal(r.status, 200);
+  assert.equal(r.json.enabled, true);
   assert.equal(r.json.configured, true);
   assert.equal(r.json.baselineRupees, 500);
   assert.equal(r.json.usedRupees, 0);
@@ -41,6 +42,12 @@ test('tracking: 1 extract page (₹1) + 30s STT (₹0.245) + chat 1000in/100out 
     { p: 0, e: 1, s: 30, i: 1000, o: 100 });
   assert.ok(Math.abs(c.estimatedRupees - (500 - 1 - 0.245 - 0.0125)) < 0.02, `estimated ${c.estimatedRupees}`);
   assert.equal(c.low, false);
+});
+
+test('enabled reflects Sarvam key presence: no key -> enabled false (ticker hides)', async () => {
+  const a = makeApp({ sarvamApiKey: '' });
+  const r = await a.api.get('/api/credits');
+  assert.equal(r.json.enabled, false);
 });
 
 test('transcript re-parse records chat tokens but no STT seconds', async () => {

@@ -8,6 +8,8 @@
  * Cost discipline: snapshot() is served from an in-memory cache after the
  * first load — ticker polls cost no disk/Blob reads and never call Sarvam
  * (₹0 tokens). Records still persist through the repo and refresh the cache.
+ * `enabled` = Sarvam key present on this server; the ticker shows whenever it
+ * is true (even at ₹0 tracked) and hides only when Sarvam is not set up.
  * (On multi-instance hosts another instance's spend appears here on this
  * instance's next record/restart — it is an estimate by design.)
  */
@@ -30,7 +32,7 @@ function applyEvent(totals, event) {
   return t;
 }
 
-function createCreditsService({ repo, baselineRupees = null } = {}) {
+function createCreditsService({ repo, baselineRupees = null, enabled = true } = {}) {
   const baseline = baselineRupees > 0 ? Number(baselineRupees) : null;
   let cached = null;
   let loading = null;
@@ -69,6 +71,7 @@ function createCreditsService({ repo, baselineRupees = null } = {}) {
     const state = await load();
     const effective = { ...state, baselineRupees: baseline ?? state.baselineRupees };
     return {
+      enabled,
       ...estimateCredits(effective),
       totals: effective.totals,
       updatedAt: state.updatedAt,

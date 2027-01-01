@@ -22,7 +22,7 @@ export function initCreditsTicker() {
     inflight ||= (async () => {
       try {
         const c = await api.credits();
-        if (!c || (!c.configured && !(c.usedRupees > 0))) { hide(); return; }
+        if (!c || c.enabled === false) { hide(); return; }
         el.hidden = false;
         document.documentElement.style.setProperty('--credits-ticker-h', `${el.offsetHeight}px`);
         el.classList.toggle('is-low', !!c.low && !c.exhausted);
@@ -36,7 +36,7 @@ export function initCreditsTicker() {
               : `Sarvam ≈ ${fmt(c.estimatedRupees)}`;
         el.title = c.configured
           ? `Andaaza: baseline ${fmt(c.baselineRupees)} − tracked kharch ${fmt(c.usedRupees)} (scan/STT/chat, GST extra). Asal balance Sarvam dashboard par.`
-          : 'Andaaza kharch is server ka tracked usage hai. SARVAM_CREDITS_BASELINE_RUPEES set karne se remaining dikhega.';
+          : 'Tracked kharch (andaaza). SARVAM_CREDITS_BASELINE_RUPEES set karne se remaining balance dikhega.';
       } catch {
         hide();
       } finally {

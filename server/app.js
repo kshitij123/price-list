@@ -55,7 +55,7 @@ function createApp({ repos, config }) {
   const quotes = createQuoteService(repos.quotes, catalog);
   const checkDlp = createDlpCheck(config.dlpVerifier);
   const credits = repos.usage
-    ? createCreditsService({ repo: repos.usage, baselineRupees: config.creditsBaselineRupees })
+    ? createCreditsService({ repo: repos.usage, baselineRupees: config.creditsBaselineRupees, enabled: !!config.sarvamApiKey })
     : null;
   const onUsage = (e) => { credits?.record(e); };
   const scan = createScanService({
@@ -222,7 +222,7 @@ function createApp({ repos, config }) {
 
     // ---------- Sarvam credits estimate for the ticker (no balance API exists; tracked spend) ----------
     if (p === '/api/credits' && m === 'GET') {
-      const snap = credits ? await credits.snapshot() : { configured: false, baselineRupees: null, usedRupees: 0, estimatedRupees: null, exhausted: false, low: false, totals: null, updatedAt: null };
+      const snap = credits ? await credits.snapshot() : { enabled: false, configured: false, baselineRupees: null, usedRupees: 0, estimatedRupees: null, exhausted: false, low: false, totals: null, updatedAt: null };
       return json(200, snap, { 'Cache-Control': 'no-store' });
     }
 

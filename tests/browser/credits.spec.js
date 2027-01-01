@@ -8,7 +8,7 @@ const fulfill = (route, body) => route.fulfill({ status: 200, contentType: 'appl
 
 test('ticker shows estimated balance and stays visible across page navigation', async ({ goto, page }) => {
   await page.route('**/api/credits', (route) => fulfill(route, {
-    configured: true, baselineRupees: 500, usedRupees: 12.5, estimatedRupees: 487.5,
+    enabled: true, configured: true, baselineRupees: 500, usedRupees: 12.5, estimatedRupees: 487.5,
     low: false, exhausted: false, totals: {}, updatedAt: null,
   }));
   await goto('#/');
@@ -29,7 +29,7 @@ test('ticker shows estimated balance and stays visible across page navigation', 
 
 test('low balance: amber ticker warns "kam ho raha hai"', async ({ goto, page }) => {
   await page.route('**/api/credits', (route) => fulfill(route, {
-    configured: true, baselineRupees: 500, usedRupees: 460, estimatedRupees: 40,
+    enabled: true, configured: true, baselineRupees: 500, usedRupees: 460, estimatedRupees: 40,
     low: true, exhausted: false, totals: {}, updatedAt: null,
   }));
   await goto('#/');
@@ -42,7 +42,7 @@ test('low balance: amber ticker warns "kam ho raha hai"', async ({ goto, page })
 
 test('exhausted estimate: red ticker says credits khatam', async ({ goto, page }) => {
   await page.route('**/api/credits', (route) => fulfill(route, {
-    configured: true, baselineRupees: 500, usedRupees: 500, estimatedRupees: 0,
+    enabled: true, configured: true, baselineRupees: 500, usedRupees: 500, estimatedRupees: 0,
     low: true, exhausted: true, totals: {}, updatedAt: null,
   }));
   await goto('#/');
@@ -51,9 +51,20 @@ test('exhausted estimate: red ticker says credits khatam', async ({ goto, page }
   await expect(ticker).toContainText('Sarvam khatam');
 });
 
-test('no baseline and no spend yet: ticker hidden (nothing to warn about)', async ({ goto, page }) => {
+test('no baseline yet but Sarvam enabled: ticker visible showing tracked spend ₹0', async ({ goto, page }) => {
   await page.route('**/api/credits', (route) => fulfill(route, {
-    configured: false, baselineRupees: null, usedRupees: 0, estimatedRupees: null,
+    enabled: true, configured: false, baselineRupees: null, usedRupees: 0, estimatedRupees: null,
+    low: false, exhausted: false, totals: {}, updatedAt: null,
+  }));
+  await goto('#/');
+  const ticker = page.locator('#creditsTicker');
+  await expect(ticker).toBeVisible();
+  await expect(ticker).toContainText('Sarvam kharch ≈ ₹0');
+});
+
+test('Sarvam not enabled on server: ticker hidden', async ({ goto, page }) => {
+  await page.route('**/api/credits', (route) => fulfill(route, {
+    enabled: false, configured: false, baselineRupees: null, usedRupees: 0, estimatedRupees: null,
     low: false, exhausted: false, totals: {}, updatedAt: null,
   }));
   await goto('#/');
