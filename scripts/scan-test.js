@@ -2,7 +2,7 @@
 // Checks for the scan-to-parchi helpers (no network, no photos).
 //   node scripts/scan-test.js   (also run by `npm test`)
 import assert from 'node:assert';
-import { parseQty, extractSize, normalizeLines, parseMarkdownText, linesFromExtract, scoreLines, scanResultDone, rankMatches } from '../public/js/scanParse.js';
+import { parseQty, extractSize, normalizeLines, parseMarkdownText, linesFromExtract, customerFromExtract, customerFromMarkdown, scoreLines, scanResultDone, rankMatches } from '../public/js/scanParse.js';
 
 // scan completion check: direct success has lines but no `done` (regression: wizard discarded it)
 assert.strictEqual(scanResultDone({ jobId: 'j1', kind: 'extract', lines: [{ text: 'Holder', qty: 18 }] }), true);
@@ -58,6 +58,14 @@ const fromExtract = linesFromExtract(
 assert.strictEqual(fromExtract[0].confidence, 0.87);
 assert.strictEqual(normalizeLines(fromExtract)[0].qty, 5);
 assert(LINE_SCHEMA.properties.line_items.items.properties.quantity, 'schema shape');
+assert(LINE_SCHEMA.properties.customer_name, 'schema asks Sarvam for the customer name');
+// customer name from the parchi: extract field, and parse-mode Name: row
+assert.strictEqual(customerFromExtract({ customer_name: '  Mukesh   Kumar ' }), 'Mukesh Kumar');
+assert.strictEqual(customerFromExtract({ customer_name: 'Estimate / Quotation' }), '', 'printed header is not a name');
+assert.strictEqual(customerFromExtract({}), '');
+assert.strictEqual(customerFromMarkdown('SAHI CHUNO\nMukesh Kumar\nName: ___ Date: ___\n| 1 | Holder | 18 |'), 'Mukesh Kumar');
+assert.strictEqual(customerFromMarkdown('Name: Sita Devi Date: 01/01/2027\n| 1 | Holder | 18 |'), 'Sita Devi');
+assert(!parseMarkdownText('Mukesh Kumar\nName: ___ Date: ___\n| 1 | Holder | 18 |').some(l => /Mukesh/.test(l.text)), 'name line is not a line item');
 
 // catalog match scoring: vocabulary gaps and wrong sizes
 const catEntries = [
@@ -104,7 +112,7 @@ const fakeFetch = async (url, init) => {
   const json = (obj, status = 200) => ({ ok: status < 400, status, json: async () => obj, text: async () => JSON.stringify(obj) });
   if (url.endsWith('/job/extract')) return json({ job_id: 'job1', status: 'pending' }, 201);
   if (url.endsWith('/job/job1/status')) return json({ status: 'completed' });
-  if (url.endsWith('/job/job1/results')) return json({ result: { line_items: [{ description: 'Holder', quantity: 18 }] }, annotations: {} });
+  if (url.endsWith('/job/job1/results')) return json({ result: { customer_name: 'Mukesh Kumar', line_items: [{ description: 'Holder', quantity: 18 }] }, annotations: {} });
   if (url.endsWith('/job/parse')) return json({ error: 'no credits' }, 402);
   return json({}, 404);
 };
@@ -112,6 +120,7 @@ const svc = createScanService({ apiKey: 'test-key', pollMs: 1, fetchImpl: fakeFe
 const res = await svc.extract([{ name: 'p.jpg', buffer: Buffer.from('x'), type: 'image/jpeg' }]);
 assert.strictEqual(res.lines[0].text, 'Holder');
 assert.strictEqual(res.lines[0].qty, 18);
+assert.strictEqual(res.customer, 'Mukesh Kumar', 'extract returns the customer name');
 await assert.rejects(() => svc.parse([{ name: 'p.jpg', buffer: Buffer.from('x') }]),
   (e) => e instanceof ScanError && e.status === 402 && /credits finished/.test(e.message));
 assert(!svc.enabled() === false);

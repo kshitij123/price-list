@@ -5,13 +5,17 @@
  *   Extract POST /doc-ai/v1/job/extract (schema below, basic mode)
  * Auth header is `api-subscription-key` (402 = out of credits, 401 = bad key).
  */
-import { linesFromExtract, textFromSarvamResult, parseMarkdownText, normalizeLines } from '../../public/js/scanParse.js';
+import { linesFromExtract, customerFromExtract, customerFromMarkdown, textFromSarvamResult, parseMarkdownText, normalizeLines } from '../../public/js/scanParse.js';
 
 const BASE = 'https://api.sarvam.ai/doc-ai/v1';
 
 export const LINE_SCHEMA = {
   type: 'object',
   properties: {
+    customer_name: {
+      type: 'string',
+      description: 'Customer name handwritten at the top of the parchi (near the printed "Name:" field), in any script. Only the person name — not items, shop name or printed form text. Null/empty if no name is written.',
+    },
     line_items: {
       type: 'array',
       description: 'One entry per handwritten line of the list, in order. Include every line, even ones with ditto marks.',
@@ -103,14 +107,14 @@ function createScanService({ apiKey, pollMs = 4000, timeoutMs = 240000, fetchImp
     const payload = await getJson(`/job/${jobId}/results`);
     if (kind === 'extract') {
       const result = payload.result ?? payload;
-      return { lines: normalizeLines(linesFromExtract(result, payload.annotations)), raw: Boolean(payload.result) };
+      return { lines: normalizeLines(linesFromExtract(result, payload.annotations)), customer: customerFromExtract(result), raw: Boolean(payload.result) };
     }
     // Parse: results JSON carries text blocks; flatten to markdown-ish text, then lines.
     const md = textFromSarvamResult(payload);
     const perPage = [];
     // textFromSarvamResult joins pages with \n; page index unknown -> 0, wizard shows thumb hint only.
     const lines = normalizeLines(parseMarkdownText(md, 0));
-    return { lines, markdown: md.slice(0, 20000), pages: perPage };
+    return { lines, customer: customerFromMarkdown(md), markdown: md.slice(0, 20000), pages: perPage };
   }
 
   async function run(kind, files, extra) {

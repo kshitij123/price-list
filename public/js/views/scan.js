@@ -109,7 +109,7 @@ export function render(el, params) {
       res = await api.scanJob(res.jobId, jobKind);
     }
     if (!scanResultDone(res)) throw new Error('Still reading at Sarvam — try again in a minute.');
-    return res.lines || [];
+    return { lines: res.lines || [], customer: res.customer || '' };
   }
 
   async function fileToDataUrl(file) {
@@ -163,9 +163,12 @@ export function render(el, params) {
       try {
         const read = await readPhotos(purchase.pages, null);
         if (!read) return; // PIN prompt cancelled
-        const lines = normalizeLines(read);
+        const lines = normalizeLines(read.lines);
         if (!lines.length) throw new Error('Nothing readable on those photos. Try clearer, closer photos.');
-        save({ lines: lines.map(l => ({ ...blankLine(), ...l })), stage: 'review' });
+        // Name from the parchi fills the customer automatically — unless
+        // the shopkeeper already typed one themselves.
+        const customer = purchase.customer.trim() ? purchase.customer : read.customer;
+        save({ customer, lines: lines.map(l => ({ ...blankLine(), ...l })), stage: 'review' });
         draw();
       } catch (err) {
         status.textContent = '';
@@ -190,6 +193,7 @@ export function render(el, params) {
     const warned = purchase.lines.filter(l => l.warnings?.length || l.qty == null).length;
     body.innerHTML = `
       <div class="review-summary">
+        <input class="review-customer" id="revCustomer" maxlength="80" value="${esc(purchase.customer)}" placeholder="Customer name" aria-label="Customer name">
         <span><b>${purchase.lines.length}</b> lines</span>
         <span id="revChecked">✓ ${checked} checked</span>
         ${warned ? `<span class="warn-chip">⚠ ${warned} to verify</span>` : ''}
@@ -249,6 +253,7 @@ export function render(el, params) {
         input.dispatchEvent(new Event('input', { bubbles: true }));
       }
     });
+    body.querySelector('#revCustomer').addEventListener('input', e => save({ customer: e.target.value }));
     viewer.querySelector('[data-close-photo]').onclick = () => viewer.close();
     body.querySelector('#addLine').onclick = () => { save({ lines: [...purchase.lines, blankLine()] }); draw(); };
     body.querySelector('#toMap').onclick = () => setStage('map');
@@ -529,7 +534,7 @@ export function render(el, params) {
       const status = body.querySelector('#godownStatus');
       status.textContent = 'Reading Rinku’s slip…';
       try {
-        const lines = await readPhotos([await fileToDataUrl(file)], 'godown');
+        const lines = (await readPhotos([await fileToDataUrl(file)], 'godown')).lines;
         if (!lines.length) throw new Error('Could not read that slip.');
         // Match by order first, then by item text similarity.
         purchase.lines.forEach((l, i) => {

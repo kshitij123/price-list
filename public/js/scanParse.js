@@ -127,7 +127,12 @@ export function normalizeLines(rawLines) {
 export function parseMarkdownText(md, pageIndex = 0) {
   const lines = [];
   const seen = new Set();
-  for (const rawLine of String(md || '').replace(/<[^>]+>/g, '\n').split(/\r?\n/)) {
+  const rawArr = String(md || '').replace(/<[^>]+>/g, '\n').split(/\r?\n/);
+  for (let ri = 0; ri < rawArr.length; ri++) {
+    const rawLine = rawArr[ri];
+    // Handwritten customer name sits above the printed "Name:" row — it is
+    // the customer (see customerFromMarkdown), not a line item.
+    if (!/[0-9]/.test(rawLine) && /Name\s*:/i.test(rawArr[ri + 1] || '')) continue;
     let s = rawLine.trim();
     if (!s || /^[-=:\s|]+$/.test(s)) continue;
     if (/^\|?[\s:-]+(\|[\s:-]+)+\|?$/.test(s)) continue; // md separator
@@ -152,7 +157,7 @@ export function parseMarkdownText(md, pageIndex = 0) {
     if (/estimate|quotation|authorised dealer|sahi chuno|superex|rr kabel/i.test(text) && !DIGIT.test(text)) continue;
     // Sarvam Parse boilerplate/metadata that rides along in the results payload.
     if (/^(https?:\/\/|[0-9a-f]{8}-[0-9a-f-]{27,}|completed|partially_completed|failed|digitise|paragraph|p\d+-b\d+|[\w-]+\.(jpg|jpeg|png|pdf)$|en-IN|hi-IN|indic|total\s*:?\s*\d*$)/i.test(text)) continue;
-    if (/^TRULY GREEN|^WITH HEAT GUARD|^INDIA'S NO|^OF WIRES|^Name:\s*_+\s*Date:/i.test(text)) continue;
+    if (/^TRULY GREEN|^WITH HEAT GUARD|^INDIA'S NO|^OF WIRES|^Name\s*:/i.test(text)) continue;
     const key = `${pageIndex}|${text.toLowerCase()}|${qtyRaw}`;
     if (seen.has(key)) continue; // Parse results repeat the page in several formats
     seen.add(key);
@@ -175,6 +180,42 @@ export function linesFromExtract(result, annotations) {
       pageIndex: 0,
     };
   }).filter((l) => l.text);
+}
+
+/** Tidy a read-out customer name; '' when it is not a plausible name. */
+export function cleanCustomer(raw) {
+  const s = cleanText(raw).replace(/[|_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (!s || !/[\p{L}]/u.test(s)) return '';
+  if (/^(estimate|quotation|authorised|name|date)\b/i.test(s)) return '';
+  if (/^https?:\/\//i.test(s)) return '';
+  return s;
+}
+
+/** Customer name from a Sarvam Extract result ({customer_name}). */
+export function customerFromExtract(result) {
+  return cleanCustomer(result?.customer_name ?? result?.customer ?? '');
+}
+
+/**
+ * Customer name from Parse markdown: text after "Name:" on its line, or —
+ * when the handwriting sits above the printed Name row (as in the sample
+ * parchis) — the line just before it.
+ */
+export function customerFromMarkdown(md) {
+  const lines = String(md || '').replace(/<[^>]+>/g, '\n').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  for (let i = 0; i < lines.length; i++) {
+    const flat = lines[i].replace(/\|/g, ' ');
+    const m = flat.match(/Name\s*:\s*(.+?)(?:\bDate\s*:.*)?$/i);
+    if (!m) continue;
+    const after = cleanCustomer(m[1]);
+    if (after) return after;
+    for (let j = i - 1; j >= 0 && j >= i - 2; j--) {
+      const prev = cleanCustomer(lines[j]);
+      if (prev && !/estimate|quotation|sahi chuno|superex|rr kabel|india's no|of wires/i.test(prev)) return prev;
+    }
+    return '';
+  }
+  return '';
 }
 
 /** Recursively collect human text from a Sarvam Parse `results` payload. */
