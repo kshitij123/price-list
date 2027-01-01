@@ -3,7 +3,7 @@
 // record available quantities, then print the final parchi.
 // Drafts live on this device via purchases.js; reading happens server-side (Sarvam).
 
-import { state, search, loadQuote } from '../store.js';
+import { state, search, loadQuote, brandOf } from '../store.js';
 import { tierSelect } from './common.js';
 import { esc, money, shortDate } from '../format.js';
 import { settingsButton, toast, requirePin, copyText } from '../ui.js';
@@ -259,6 +259,20 @@ export function render(el, params) {
   // Scored fuzzy matching over the whole catalog (incl. sheet-fed aliases in
   // tags): "12 Module Light" finds "12 modular sheet", and a conflicting
   // size (16A for a 6A line) is buried instead of ranked first.
+  // Several models share one name ("12 modular sheet" in Black Line, Flat
+  // Silver, Cromo…) — the series/category line is what tells them apart.
+  function productSub(p) {
+    const { brand } = brandOf(p);
+    const parts = [];
+    for (const x of [brand?.name, p.category, p.spec]) {
+      if (!x) continue;
+      const v = String(x).trim();
+      if (v && !parts.some(y => y.toLowerCase() === v.toLowerCase())
+        && !p.name.toLowerCase().includes(v.toLowerCase())) parts.push(v);
+    }
+    return parts.join(' · ');
+  }
+
   let matchCache = null;
   function matchEntries() {
     if (matchCache && matchCache.cat === state.catalog) return matchCache.entries;
@@ -285,27 +299,70 @@ export function render(el, params) {
     return out;
   }
 
+  const mapExpanded = new Set();
+
   function drawMap(body) {
-    body.innerHTML = `<p class="muted">Tap the right brand/model for each line. Your picks are remembered for next time.</p>
-      ${tierSelect({ id: 'purTier', value: purchase.tier, label: 'Rates', attr: 'data-pur-tier' })}
-      <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">${purchase.lines.map(l => {
+    const pickedCount = purchase.lines.filter(l => l.productId || l.freeText).length;
+    body.innerHTML = `
+      <div class="review-summary map-summary">
+        <span><b>${pickedCount}</b> of ${purchase.lines.length} picked</span>
+        <span class="muted">Tap a model — your pick is remembered for next time.</span>
+        ${tierSelect({ id: 'purTier', value: purchase.tier, label: 'Rates', attr: 'data-pur-tier' })}
+      </div>
+      <div class="map-list">${purchase.lines.map((l, i) => {
         const sel = l.productId ? state.productById.get(l.productId) : null;
-        return `<div class="card" data-line="${l.id}" style="display:block">
-        <div style="font-weight:600;font-size:14px">${esc(l.text)} ${l.size ? `· ${esc(l.size)}` : ''} <span class="muted">× ${l.qty ?? '?'}</span></div>
-        ${sel ? `<div style="margin-top:6px">${esc(sel.name)} <span class="muted">${linePrice(l) == null ? 'no price at this rate' : money(linePrice(l)) + ' each'}</span>
-          <button type="button" class="link-btn" data-change>Change</button></div>`
-        : `<label class="field" style="margin-top:8px">Search models<input data-f="q" value="${esc(l.searchText || `${l.text} ${l.size || ''}`.trim())}" placeholder="Brand or model…" autocomplete="off"></label>
-           <div data-sugg style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
-             ${suggestions({ ...l, text: l.searchText || l.text }).map(p => `
-               <button type="button" class="btn" data-pick="${esc(p.id)}" style="text-align:left;min-height:44px">${esc(p.name)}
-                 <span class="muted">${p.price[purchase.tier] == null ? 'no price' : money(p.price[purchase.tier])}</span></button>`).join('') || '<span class="muted">No matches — try different words, or “Not in catalog” below.</span>'}
-           </div>
-           <details style="margin-top:8px"><summary>Not in catalog</summary>
-             <label class="field">Free text<input data-f="freeText" value="${esc(l.freeText || '')}" maxlength="120" placeholder="What the customer asked for"></label>
-             <label class="field">Your rate (₹, optional)<input data-f="freePrice" type="number" inputmode="decimal" min="0" value="${l.freePrice ?? ''}"></label>
-           </details>`}
-      </div>`; }).join('')}</div>
-      <div class="btn-row" style="margin-top:12px">
+        const picked = Boolean(sel || l.freeText);
+        const head = `<div class="map-head">
+          <span class="review-num${picked ? ' done' : ''}">${picked ? '✓' : i + 1}</span>
+          <span class="map-title">${esc(reviewLabel(l))}</span>
+          <span class="qty-badge">× ${l.qty ?? '?'}</span></div>`;
+        if (sel) {
+          const sub = productSub(sel); const price = linePrice(l);
+          return `<div class="card map-card is-picked" data-line="${l.id}">${head}
+            <div class="map-picked">
+              <div class="map-pick-main">
+                <div class="map-pick-name">${esc(sel.name)}</div>
+                ${sub ? `<div class="map-pick-sub">${esc(sub)}</div>` : ''}
+                <div class="map-pick-meta">${price == null ? 'No price at this rate'
+                  : `${money(price)} each${l.qty ? ` · ${money(price * l.qty)} for ${l.qty}` : ''}`}</div>
+              </div>
+              <button type="button" class="link-btn" data-change>Change</button>
+            </div></div>`;
+        }
+        if (l.freeText) {
+          return `<div class="card map-card is-picked" data-line="${l.id}">${head}
+            <div class="map-picked">
+              <div class="map-pick-main">
+                <div class="map-pick-name">${esc(l.freeText)}</div>
+                <div class="map-pick-meta">Not in catalog${l.freePrice != null ? ` · ${money(l.freePrice)}${l.qty ? ` · ${money(l.freePrice * l.qty)} for ${l.qty}` : ''}` : ''}</div>
+              </div>
+              <button type="button" class="link-btn" data-change>Change</button>
+            </div></div>`;
+        }
+        const all = suggestions({ ...l, text: l.searchText || l.text });
+        const expanded = mapExpanded.has(l.id);
+        const shown = expanded ? all : all.slice(0, 5);
+        return `<div class="card map-card" data-line="${l.id}">${head}
+          <input class="map-search" data-f="q" value="${esc(l.searchText || '')}" maxlength="80"
+            placeholder="Search brand or model…" autocomplete="off" aria-label="Search models for ${esc(reviewLabel(l))}">
+          <div class="map-sugg" data-sugg>
+            ${shown.map((p, j) => { const sub = productSub(p); const price = p.price[purchase.tier]; return `
+              <button type="button" class="map-option" data-pick="${esc(p.id)}">
+                <span class="map-option-main">
+                  <span class="map-option-name">${esc(p.name)}${j === 0 ? ' <span class="best-chip">Best match</span>' : ''}</span>
+                  ${sub ? `<span class="map-option-sub">${esc(sub)}</span>` : ''}
+                </span>
+                <span class="map-option-price">${price == null ? '<span class="no-price">no price</span>' : money(price)}</span>
+              </button>`; }).join('') || '<p class="muted map-empty">No matches — try different words, or “Not in catalog” below.</p>'}
+            ${!expanded && all.length > shown.length ? `<button type="button" class="map-more" data-more>+ ${all.length - shown.length} more match${all.length - shown.length === 1 ? '' : 'es'}</button>` : ''}
+            ${expanded && all.length > 5 ? `<button type="button" class="map-more" data-less>Show less</button>` : ''}
+          </div>
+          <details class="map-free"><summary>Not in catalog</summary>
+            <label class="field">Free text<input data-f="freeText" value="${esc(l.freeText || '')}" maxlength="120" placeholder="What the customer asked for"></label>
+            <label class="field">Your rate (₹, optional)<input data-f="freePrice" type="number" inputmode="decimal" min="0" value="${l.freePrice ?? ''}"></label>
+          </details></div>`;
+      }).join('')}</div>
+      <div class="btn-row review-actions">
         <button type="button" class="btn" id="backReview">← Check again</button>
         <button type="button" class="btn primary" id="toGodown">Continue to godown</button>
       </div>`;
@@ -335,8 +392,11 @@ export function render(el, params) {
         save({ lines: purchase.lines }); draw(); return;
       }
       if (e.target.closest('[data-change]') && line) {
-        line.productId = null; save({ lines: purchase.lines }); draw();
+        line.productId = null; line.freeText = null; line.freePrice = null;
+        save({ lines: purchase.lines }); draw(); return;
       }
+      if (e.target.closest('[data-more]') && line) { mapExpanded.add(line.id); draw(); return; }
+      if (e.target.closest('[data-less]') && line) { mapExpanded.delete(line.id); draw(); }
     });
     body.querySelector('#backReview').onclick = () => setStage('review');
     body.querySelector('#toGodown').onclick = () => setStage('godown');

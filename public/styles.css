@@ -656,3 +656,36 @@ body:has(.receipt[open]) { overflow:hidden; }
 .photo-pages figure { margin: 0 0 14px; }
 .photo-pages figcaption { font-weight: 600; margin-bottom: 6px; }
 .photo-pages img { width: 100%; border-radius: 8px; border: 1px solid var(--line); }
+
+/* Models step: one compact card per line — header (no./item/qty), then either
+   the picked model or a divided suggestion list (name + series + price right). */
+.map-summary { margin-bottom: 8px; }
+.map-summary .tier-pick { margin-left: auto; }
+.map-list { display: flex; flex-direction: column; gap: 8px; }
+.map-card { padding: 10px 12px; }
+.map-card.is-picked { border-color: #b9dcc4; }
+.map-head { display: flex; align-items: center; gap: 8px; }
+.map-title { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
+.qty-badge { flex: none; background: var(--blush); color: var(--accent); border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 700; }
+.map-search { width: 100%; margin-top: 8px; border: 1px solid var(--line-strong); border-radius: 10px; height: 42px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--ink); background: #fff; }
+.map-sugg { margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+.map-option { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 8px 12px; border: 0; border-top: 1px solid var(--line); background: #fff; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.map-option:first-child { border-top: 0; box-shadow: inset 3px 0 0 var(--accent); }
+.map-option:active { background: var(--blush); }
+.map-option-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.map-option-name { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+.map-option-sub { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.map-option-price { flex: none; font-weight: 700; font-size: 14px; }
+.no-price { color: var(--muted); font-size: 12px; font-weight: 600; }
+.best-chip { display: inline-block; vertical-align: 1px; background: var(--blush); color: var(--accent); border-radius: 999px; padding: 1px 7px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; }
+.map-more { width: 100%; min-height: 40px; border: 0; border-top: 1px solid var(--line); background: #faf7f8; color: var(--accent); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.map-empty { padding: 12px; margin: 0; }
+.map-free { margin-top: 8px; }
+.map-free summary { font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; padding: 4px 0; }
+.map-free .field { margin-top: 6px; }
+.map-picked { display: flex; align-items: center; gap: 10px; margin-top: 8px; background: #f2f9f4; border: 1px solid #d9ecdE; border-radius: 10px; padding: 9px 12px; }
+.map-picked .link-btn { flex: none; }
+.map-pick-main { flex: 1; min-width: 0; }
+.map-pick-name { font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
+.map-pick-sub { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.map-pick-meta { font-size: 13px; font-weight: 600; color: var(--accent); margin-top: 2px; }
