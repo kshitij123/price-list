@@ -629,4 +629,3 @@ body:has(.receipt[open]) { overflow:hidden; }
 .tabs.scan-steps { grid-template-columns: repeat(5, 1fr); max-width: none; }
 .tabs.scan-steps .step-tab { display: grid; place-items: center; min-height: 38px; padding: 0 2px; border: 0; border-radius: 9px; background: none; font: inherit; font-size: 12px; font-weight: 600; text-align: center; line-height: 1.1; color: var(--muted); cursor: pointer; }
 .tabs.scan-steps .step-tab[aria-current="page"] { background: var(--ink); color: #fff; font-weight: 700; cursor: default; }
-.tabs.scan-steps .step-tab.locked { opacity: .45; }

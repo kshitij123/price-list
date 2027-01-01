@@ -25,41 +25,31 @@ export function render(el, params) {
   const save = (patch = {}) => { purchase = purchases.update(purchase.id, { ...purchase, ...patch }) || purchase; return purchase; };
   const setStage = (stage) => { save({ stage }); draw(); window.scrollTo(0, 0); };
 
-  // Step-tab state, derived from what's actually recorded on the purchase:
-  // visited/prerequisite-met steps are tappable (jump straight there);
-  // locked steps say why in one line. Done steps get a check.
-  function stepState() {
+  // Step tabs: every tab is always tappable — jump straight to any step,
+  // no prerequisites. The check mark only reflects what's recorded so far.
+  function stepDone(s) {
     const lines = purchase.lines;
-    const hasLines = lines.length > 0;
-    const hasModels = hasLines && lines.every(l => l.productId || l.freeText);
-    const hasGodown = lines.some(l => l.qtyAvailable != null);
-    return {
-      capture: { ok: true, done: purchase.pages.length > 0 },
-      review: { ok: hasLines, done: hasLines, reason: 'Photograph or type the parchi first' },
-      map: { ok: hasLines, done: hasModels, reason: 'Check the lines first' },
-      godown: { ok: hasModels, done: hasGodown, reason: 'Pick a model for every line first' },
-      final: { ok: hasModels, done: purchase.stage === 'final', reason: 'Pick a model for every line first' },
-    };
+    switch (s) {
+      case 'capture': return purchase.pages.length > 0;
+      case 'review': return lines.length > 0;
+      case 'map': return lines.length > 0 && lines.every(l => l.productId || l.freeText);
+      case 'godown': return lines.some(l => l.qtyAvailable != null);
+      case 'final': return purchase.stage === 'final';
+      default: return false;
+    }
   }
 
   function header() {
-    const steps = stepState();
     return `<header class="hdr"><div class="hdr-row">${settingsButton}<h1>Scan parchi</h1></div>
-      <nav class="tabs scan-steps" aria-label="Scan steps">${STEPS.map(([s, label]) => {
-        const st = steps[s];
-        return `<button type="button" class="step-tab${st.ok ? '' : ' locked'}" data-step="${s}"
-          ${s === purchase.stage ? 'aria-current="page"' : ''} ${st.ok ? '' : `aria-disabled="true" title="${esc(st.reason)}"`}>${esc(label)}${st.done && s !== purchase.stage ? ' ✓' : ''}</button>`;
-      }).join('')}</nav></header>`;
+      <nav class="tabs scan-steps" aria-label="Scan steps">${STEPS.map(([s, label]) =>
+        `<button type="button" class="step-tab" data-step="${s}"
+          ${s === purchase.stage ? 'aria-current="page"' : ''}>${esc(label)}${stepDone(s) && s !== purchase.stage ? ' ✓' : ''}</button>`).join('')}</nav></header>`;
   }
 
   function bindStepTabs() {
-    const steps = stepState();
     el.querySelectorAll('[data-step]').forEach(tab => {
       tab.onclick = () => {
-        const s = tab.dataset.step;
-        if (s === purchase.stage) return;
-        if (!steps[s].ok) { toast(steps[s].reason); return; }
-        setStage(s);
+        if (tab.dataset.step !== purchase.stage) setStage(tab.dataset.step);
       };
     });
   }
