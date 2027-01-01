@@ -27,6 +27,7 @@ export function blankLine(over = {}) {
     id: newId(), text: '', size: null, qty: null, qtyRaw: '',
     confidence: null, warnings: [], pageIndex: 0,
     productId: null, freeText: null, freePrice: null,
+    hierarchy: {}, // cascade picks { brand, l0, l1, l2, series, colour } in the map step
     qtyAvailable: null, reviewed: false, ...over,
   };
 }

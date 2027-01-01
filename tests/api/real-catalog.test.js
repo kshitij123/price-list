@@ -21,6 +21,11 @@ test('real catalog loads via API, price maths for every product, no leak, export
   const subById = new Map(r.json.subBrands.map(s => [s.id, s]));
   for (const p of r.json.products) {
     assert.ok(subById.has(p.subBrandId), `${p.sku} sub-brand exists`);
+    // Cascade hierarchy attributes: every level labelled, blanks read
+    // Unbranded / No Series / No Colour (catalogHierarchy.js dropdowns).
+    for (const k of ['brand', 'l0', 'l1', 'l2', 'series', 'colour']) {
+      assert.ok(p.attributes?.[k], `${p.sku} hierarchy attribute ${k} present`);
+    }
     if (p.price.customer == null) continue;
     for (const t of ['retailer', 'distributor', 'premium']) {
       const expected = p.fixedRates[t] ?? Math.round((p.price.customer * (1 - p.discounts[t] / 100) + Number.EPSILON) * 100) / 100;

@@ -13,6 +13,9 @@ import { normalizeLines, scanResultDone, extractSize, rankMatches } from '../sca
 import { api } from '../api.js';
 import { showPickingSlip, showFinalParchi } from '../receipt.js';
 import { createVoicePanel } from './voicePanel.js';
+import {
+  HIERARCHY_LEVELS, buildHierarchy, hierarchyChildren, filterByHierarchy, normalizeSelection,
+} from '../catalogHierarchy.js';
 
 const STEPS = [['capture', 'Photo'], ['review', 'Check'], ['map', 'Models'], ['godown', 'Godown'], ['final', 'Final']];
 
@@ -383,6 +386,54 @@ export function render(el, params) {
     return out;
   }
 
+  // ---- cascade dropdowns: Brand -> L0 -> L1 -> L2 -> Series -> Colour ----
+  // Each level only appears once the level above is picked, and narrows both
+  // the next dropdown and the model suggestions below. Built once per catalog
+  // from the in-memory hierarchy tree (catalogHierarchy.js).
+  let hierCache = null;
+  function hierarchyRoot() {
+    if (hierCache && hierCache.cat === state.catalog) return hierCache.root;
+    const root = buildHierarchy(state.catalog.products, p => brandOf(p));
+    hierCache = { cat: state.catalog, root };
+    return root;
+  }
+
+  function hierarchySelects(l) {
+    const sel = normalizeSelection(l.hierarchy || {});
+    const root = hierarchyRoot();
+    let html = '<div class="map-hier">';
+    let prefix = {};
+    for (const level of HIERARCHY_LEVELS) {
+      const options = hierarchyChildren(root, prefix);
+      if (!options.length) break;
+      const current = sel[level.key] || '';
+      html += `<label class="field map-hier-field"><span>${esc(level.label)}</span>
+        <select data-hier="${esc(level.key)}" aria-label="${esc(level.label)}">
+          <option value="">Select ${esc(level.label.split(' ')[0].toLowerCase())}…</option>
+          ${options.map(o => `<option value="${esc(o.value)}"${o.value === current ? ' selected' : ''}>${esc(o.label)} (${o.count})</option>`).join('')}
+        </select></label>`;
+      if (!current) break; // deeper dropdowns appear only after this pick
+      prefix = { ...prefix, [level.key]: current };
+    }
+    return html + '</div>';
+  }
+
+  // Suggestions for a line: with a hierarchy pick, the pool is narrowed to
+  // that branch first (then ranked by the handwriting when text is present);
+  // without one, the scored fuzzy matching above runs unchanged.
+  function lineSuggestions(l) {
+    const sel = normalizeSelection(l.hierarchy || {});
+    if (!Object.keys(sel).length) return suggestions({ ...l, text: l.searchText || l.text });
+    const pool = filterByHierarchy(state.catalog.products, sel, p => brandOf(p));
+    const text = (l.searchText || l.text || '').trim();
+    if (!text) return pool;
+    const byId = new Map(pool.map(p => [p.id, p]));
+    const entries = matchEntries().filter(e => byId.has(e.id));
+    const ranked = rankMatches({ ...l, text }, entries, pool.length)
+      .map(e => byId.get(e.id)).filter(Boolean);
+    return ranked.length ? ranked : pool;
+  }
+
   const mapExpanded = new Set();
 
   function drawMap(body) {
@@ -423,12 +474,13 @@ export function render(el, params) {
               <button type="button" class="link-btn" data-change>Change</button>
             </div></div>`;
         }
-        const all = suggestions({ ...l, text: l.searchText || l.text });
+        const all = lineSuggestions(l);
         const expanded = mapExpanded.has(l.id);
-        const shown = expanded ? all : all.slice(0, 5);
+        const shown = expanded ? all.slice(0, 50) : all.slice(0, 5);
         return `<div class="card map-card" data-line="${l.id}">${head}
           <input class="map-search" data-f="q" value="${esc(l.searchText || '')}" maxlength="80"
             placeholder="Search brand or model…" autocomplete="off" aria-label="Search models for ${esc(reviewLabel(l))}">
+          ${hierarchySelects(l)}
           <div class="map-sugg" data-sugg>
             ${shown.map((p, j) => { const sub = productSub(p); const price = p.price[purchase.tier]; return `
               <button type="button" class="map-option" data-pick="${esc(p.id)}">
@@ -466,6 +518,25 @@ export function render(el, params) {
       save({ lines: purchase.lines });
     });
     body.addEventListener('change', e => {
+      const card = e.target.closest('[data-line]');
+      if (card && e.target.matches('[data-hier]')) {
+        const line = purchase.lines.find(l => l.id === card.dataset.line);
+        if (!line) return;
+        // Picking a level resets every level below it (prefix rule).
+        const prev = normalizeSelection(line.hierarchy || {});
+        let next = {};
+        for (const level of HIERARCHY_LEVELS) {
+          if (level.key === e.target.dataset.hier) {
+            if (e.target.value) next[level.key] = e.target.value;
+            break;
+          }
+          if (prev[level.key]) next[level.key] = prev[level.key];
+          else break;
+        }
+        line.hierarchy = next;
+        line.productId = null;
+        save({ lines: purchase.lines }); draw(); return;
+      }
       if (!e.target.matches('[data-pur-tier]')) return;
       save({ tier: e.target.value }); draw();
     });
@@ -480,7 +551,7 @@ export function render(el, params) {
         save({ lines: purchase.lines }); draw(); return;
       }
       if (e.target.closest('[data-change]') && line) {
-        line.productId = null; line.freeText = null; line.freePrice = null;
+        line.productId = null; line.freeText = null; line.freePrice = null; line.hierarchy = {};
         save({ lines: purchase.lines }); draw(); return;
       }
       if (e.target.closest('[data-more]') && line) { mapExpanded.add(line.id); draw(); return; }

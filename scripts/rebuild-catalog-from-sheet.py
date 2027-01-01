@@ -56,6 +56,28 @@ def num(v):
     return v if isinstance(v, (int, float)) and v > 0 else None
 
 
+COLOUR_WORDS = {'RED', 'GREEN', 'BLUE', 'BLACK', 'YELLOW', 'WHITE', 'BROWN', 'ORANGE', 'GREY', 'GRAY'}
+
+
+def colour_of(name):
+    """Colour/finish words literally in the BUSY name (same rule as the
+    inventory-with-attributes sheet), '; '-joined, '' when absent."""
+    seen, out = [], set()
+    for w in re.findall(r'[A-Za-z]+', name or ''):
+        u = w.upper()
+        if u in COLOUR_WORDS and u not in out:
+            out.add(u)
+            seen.append('Grey' if u == 'GRAY' else u.title())
+    return '; '.join(seen)
+
+
+def level_label(v, blank='Unbranded'):
+    """Cascade label: blank/'Unidentified' hierarchy values get a choosable
+    label (Unbranded; No Series for Series) instead of an empty cell."""
+    v = clean(v)
+    return blank if (not v or v.lower() == 'unidentified') else v
+
+
 def brand_key(raw):
     raw = raw or 'Unidentified'
     return 'unbranded' if norm(raw) in ('', 'unidentified') else re.sub(r'[^a-z0-9]', '', norm(raw))
@@ -216,7 +238,20 @@ def main():
             'name': name, 'spec': spec or None,
             'unit': units.get(item) or None,
             'mrp': None, 'imageUrl': image_for(name, tags, clean(t['l2'] or t['l0']), sub_name), 'note': None,
-            'tags': tags, 'attributes': {}, 'active': True,
+            'tags': tags,
+            # Full cascade hierarchy for the in-memory Brand->L0->L1->L2->
+            # Series->Colour dropdowns (public/js/catalogHierarchy.js).
+            # Blanks keep a choosable label: Unbranded / No Series / No Colour.
+            'attributes': {
+                'brand': level_label(t['brand']),
+                'l0': level_label(t['l0']),
+                'l1': level_label(t['l1'] or sub_name),
+                'l2': level_label(t['l2'] or t['l0']),
+                'series': level_label(t['series'], 'No Series'),
+                'colour': colour_of(item) or 'No Colour',
+                'variant': clean(t['variant']),
+            },
+            'active': True,
             'prices': [price_row],
         })
     products.sort(key=lambda p: (brand_order[sub_brand_of[p['subBrandId']]],
