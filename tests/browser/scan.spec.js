@@ -277,6 +277,24 @@ test('list screen: stage labels, clone independent, 2-tap delete, bottom Scan ta
   // right after Quotes; the in-progress count moved onto its badge.
   await expect(page.locator('.scan-card')).toHaveCount(0);
   await expect(page.locator('[data-scan-count]')).toHaveText('1');
+  // Regression: nav grid must fit all four tabs (Home/Compare/Quotes/Scan) in
+  // ONE row — a 3-column grid wrapped Scan onto a second row over Home.
+  const boxes = await page.evaluate(() => {
+    const nav = document.getElementById('nav').getBoundingClientRect();
+    return [...document.querySelectorAll('#nav a')].map(a => {
+      const b = a.getBoundingClientRect();
+      return { tab: a.dataset.tab, x: b.x, y: b.y, w: b.width, bottom: b.bottom, navBottom: nav.bottom };
+    });
+  });
+  expect(boxes.map(b => b.tab)).toEqual(['home', 'compare', 'quotes', 'scan']);
+  for (const b of boxes) {
+    expect(b.y).toBe(boxes[0].y);
+    expect(b.bottom).toBeLessThanOrEqual(b.navBottom);
+    expect(b.w).toBeGreaterThan(0);
+  }
+  expect(boxes[1].x).toBeGreaterThan(boxes[0].x);
+  expect(boxes[2].x).toBeGreaterThan(boxes[1].x);
+  expect(boxes[3].x).toBeGreaterThan(boxes[2].x);
   await page.locator('#nav [data-tab="scan"]').click();
   await expect(page.locator('.saved-row')).toContainText('Choosing models');
   // Quotes no longer carries its own Scan-parchi button.
