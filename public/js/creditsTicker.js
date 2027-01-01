@@ -28,12 +28,12 @@ export function initCreditsTicker() {
         el.classList.toggle('is-low', !!c.low && !c.exhausted);
         el.classList.toggle('is-exhausted', !!c.exhausted);
         text.textContent = !c.configured
-          ? `Sarvam kharch ≈ ${fmt(c.usedRupees)}`
+          ? `Sarvam AI credits used ≈ ${fmt(c.usedRupees)}`
           : c.exhausted
-            ? `Sarvam khatam (andaaza)`
+            ? `Sarvam AI credits khatam (andaaza)`
             : c.low
-              ? `Sarvam ≈ ${fmt(c.estimatedRupees)} — kam!`
-              : `Sarvam ≈ ${fmt(c.estimatedRupees)}`;
+              ? `Sarvam AI credits remaining ≈ ${fmt(c.estimatedRupees)} — kam!`
+              : `Sarvam AI credits remaining ≈ ${fmt(c.estimatedRupees)}`;
         el.title = c.configured
           ? `Andaaza: baseline ${fmt(c.baselineRupees)} − tracked kharch ${fmt(c.usedRupees)} (scan/STT/chat, GST extra). Asal balance Sarvam dashboard par.`
           : 'Tracked kharch (andaaza). SARVAM_CREDITS_BASELINE_RUPEES set karne se remaining balance dikhega.';

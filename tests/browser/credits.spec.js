@@ -14,7 +14,7 @@ test('ticker shows estimated balance and stays visible across page navigation', 
   await goto('#/');
   const ticker = page.locator('#creditsTicker');
   await expect(ticker).toBeVisible();
-  await expect(ticker).toContainText('Sarvam ≈ ₹487.5');
+  await expect(ticker).toContainText('Sarvam AI credits remaining ≈ ₹487.5');
   // Very slim strip: measured height stays tiny even when visible.
   const box = await ticker.boundingBox();
   expect(box.height).toBeLessThanOrEqual(22);
@@ -62,7 +62,7 @@ test('exhausted estimate: red ticker says credits khatam', async ({ goto, page }
   await goto('#/');
   const ticker = page.locator('#creditsTicker');
   await expect(ticker).toHaveClass(/is-exhausted/);
-  await expect(ticker).toContainText('Sarvam khatam');
+  await expect(ticker).toContainText('Sarvam AI credits khatam');
 });
 
 test('no baseline yet but Sarvam enabled: ticker visible showing tracked spend ₹0', async ({ goto, page }) => {
@@ -73,7 +73,7 @@ test('no baseline yet but Sarvam enabled: ticker visible showing tracked spend �
   await goto('#/');
   const ticker = page.locator('#creditsTicker');
   await expect(ticker).toBeVisible();
-  await expect(ticker).toContainText('Sarvam kharch ≈ ₹0');
+  await expect(ticker).toContainText('Sarvam AI credits used ≈ ₹0');
 });
 
 test('Sarvam not enabled on server: ticker hidden', async ({ goto, page }) => {
