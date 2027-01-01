@@ -1,0 +1,84 @@
+---
+description: STRICT — tests must be added, updated, or removed in the same change as any code change; never finish with red or stale tests
+alwaysApply: true
+---
+
+# Testing Discipline (STRICT — applies to EVERY task in this repo)
+
+This rule is `alwaysApply: true` on purpose: it binds every change, every
+session, every agent. There are no "small fix, tests later" exceptions.
+Whenever you add a feature, change behaviour, or remove/rename code,
+automatically add/update/remove the matching tests in the SAME change —
+before reporting the task done. Do not wait to be asked for tests.
+
+## The non-negotiable loop
+
+For **any** change under `server/`, `public/js/`, `scripts/`, or
+behaviour-affecting config (`package.json` scripts/deps, `playwright.config.js`,
+`netlify.toml`, `render.yaml`):
+
+1. **Write/update tests in the SAME change:**
+   - New behaviour / new endpoint / new service function / new UI flow
+     → **add** tests covering the happy path **and** at least one
+     edge/error path.
+   - Changed behaviour → **update** the affected tests to the new expected
+     behaviour (assert the *intended* behaviour, never just make it green).
+     If an existing test expectation changes, that is a deliberate behaviour
+     decision — say why in one sentence in your final summary.
+   - Removed/renamed code → **delete or rewrite every test that referenced
+     it** in the same change. Grep `tests/` for the symbol first
+     (`rg "symbolName" tests/`) — no stale, skipped, or orphaned tests remain.
+   - Bug fix → **add a regression test** that reproduces the bug first
+     (name it `regression: …` or keep the bug report's exact input in the test).
+2. **Run the full gate before finishing, every time:**
+   ```bash
+   npm test            # node --test: tests/api/ tests/cli/ tests/hosts/ — must be green
+   npm run test:all    # npm test + Playwright (tests/browser/) — must pass for UI/flow changes
+   ```
+   CI (`.github/workflows/test.yml`) runs `npm run test:all` on every push/PR,
+   so a change that only passes locally-but-not-e2e (or vice versa) is not done.
+   A red suite means the task is **not done**. Fix the code or the test —
+   whichever is actually wrong. Never delete/skip/weaken a failing test to
+   hide a regression.
+3. **No skipped/only/todo tests** (`.skip`, `.only`, `test.todo`, `xit`) may be
+   introduced or left behind. Dead test = delete it in the same change.
+4. **No useless tests.** Every test must assert observable behaviour with
+   concrete expected values (prices, ids, strings, status codes, stored JSON,
+   printed lines, call arguments). Delete tautologies ("renders without
+   crashing" alone, re-asserting the mock, duplicate coverage) when found.
+5. **Final summary must state the test delta**: tests added / updated / removed
+   and the `npm test` (and `test:e2e`/`test:all` when relevant) result. If a
+   change touched no behaviour (docs, comments, pure CSS), say so explicitly —
+   silence on tests reads as "forgot".
+
+## Where tests live (mirror the source tree)
+
+| Code under | Tests |
+|---|---|
+| `server/app.js`, `server/services/*.js`, `server/lib/*.js` | `tests/api/*.test.js` (node:test, black-box over HTTP) |
+| `server/auth.js`, `server/dlp*.js`, `server/config.js` | `tests/api/dlp.test.js`, `tests/api/admin.test.js`, `tests/api/errors.test.js` |
+| `server/index.js`, Netlify host (`netlify/`) | `tests/hosts/node-server.test.js`, `tests/hosts/netlify.test.js` |
+| `scripts/import-csv.js`, `scripts/export-csv.js` | `tests/cli/import-export.test.js` |
+| `public/js/*.js`, `public/js/views/*.js` (catalog, scan, print, purchases, journeys) | `tests/browser/*.spec.js` (Playwright, fixtures in `tests/browser/fixtures.js`, `tests/fixtures/`) |
+| `tests/PARITY.md` | Update in the same change whenever a user-visible surface moves between suites |
+
+Browser tests are Playwright (`tests/browser/*.spec.js`, run via
+`npm run test:e2e`); unit/API/CLI/host tests are `node --test`
+(`tests/api/`, `tests/cli/`, `tests/hosts/`, run via `npm test`).
+Shared fakes/helpers live in `tests/helpers/` and `tests/fixtures/` —extend
+them instead of duplicating setup in a new test file.
+
+## Hard rules (violations = task failed, redo them)
+
+- ❌ "I'll add tests later" / finishing a feature with untouched tests.
+- ❌ Deleting or `.skip`-ing a red test without removing the behaviour it covered.
+- ❌ Loosening an assertion (`toBe` → `toBeTruthy`, exact price → "any price")
+  just to pass.
+- ❌ Leaving tests that reference deleted/renamed symbols or stale fixtures.
+- ❌ Mocking away the very behaviour under test (mock only external edges:
+  Sarvam/scan provider, Netlify Blobs, Sheets, `window.print`/thermal picker).
+- ✅ Red-green for bugs: regression test first, then fix, both in the same change.
+- ✅ When behaviour intentionally changes, update the test *and* say why in the summary.
+- ✅ Keep `sahiljain98/price-list` and `kshitij123/price-list` exact mirrors:
+  never change the dual-push config (`remote.origin.pushurl` ×2,
+  `scripts/setup-dual-push.sh`) without updating both accounts together.
