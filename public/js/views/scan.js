@@ -12,7 +12,7 @@ import { localQuotes } from '../localQuotes.js';
 import { normalizeLines, scanResultDone, extractSize, rankMatches } from '../scanParse.js';
 import { api } from '../api.js';
 import { showPickingSlip, showFinalParchi } from '../receipt.js';
-import { openVoiceSheet } from './voiceSheet.js';
+import { createVoicePanel } from './voicePanel.js';
 
 const STEPS = [['capture', 'Photo'], ['review', 'Check'], ['map', 'Models'], ['godown', 'Godown'], ['final', 'Final']];
 
@@ -34,10 +34,13 @@ export function render(el, params) {
   });
   api.voiceConfig().then((c) => { voiceEnabled = !!c.enabled; applyVoiceButtons(); })
     .catch(() => { voiceEnabled = false; applyVoiceButtons(); });
-  const openVoice = () => openVoiceSheet({
-    purchase, stage: purchase.stage, lines: purchase.lines,
+  // Inline panel docked at the bottom of Review/Models (never a popup — the
+  // parchi above stays visible; Apply edits the lines right in the wizard).
+  const voicePanel = createVoicePanel({
+    context: () => ({ purchaseId: purchase.id, stage: purchase.stage, lines: purchase.lines }),
     onApply: (lines) => { save({ lines }); draw(); },
   });
+  const openVoice = () => voicePanel.show();
   const voiceButton = `<button type="button" class="btn" data-voice ${voiceEnabled ? '' : 'disabled'}>🎙 Bol kar sudharo</button>`;
 
   // Step tabs: every tab is always tappable — jump straight to any step,
@@ -312,6 +315,7 @@ export function render(el, params) {
     viewer.querySelector('[data-close-photo]').onclick = () => viewer.close();
     body.querySelector('#addLine').onclick = () => { save({ lines: [...purchase.lines, blankLine()] }); draw(); };
     body.querySelector('#toMap').onclick = () => setStage('map');
+    body.append(voicePanel.element);
   }
 
   // ---------- map models ----------
@@ -467,6 +471,7 @@ export function render(el, params) {
     body.querySelector('#toGodown').onclick = () => setStage('godown');
     const voiceBtn = body.querySelector('[data-voice]');
     if (voiceBtn) voiceBtn.onclick = openVoice;
+    body.append(voicePanel.element);
   }
 
   // Re-render suggestions while typing without losing input focus/caret.

@@ -719,18 +719,27 @@ body:has(.receipt[open]) { overflow:hidden; }
 .final-skipped li span:last-child { flex: none; }
 .review-customer { flex: 1 1 140px; min-width: 0; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; padding: 6px 9px; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); }
 
-/* Voice-edit sheet: record -> transcript -> diff preview -> Apply/Undo. */
-.voice-sheet { border: 0; border-radius: 16px; padding: 14px; width: min(520px, 94vw); max-height: 92vh; overflow: auto; }
-.voice-sheet::backdrop { background: rgba(30,5,12,.55); }
-.voice-sheet textarea { width: 100%; border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px; font: inherit; }
-.voice-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
-.voice-record { width: 100%; min-height: 52px; font-size: 16px; }
-.voice-record.is-recording { background: #b91c1c; animation: voice-pulse 1.2s ease-in-out infinite; }
+/* Voice-edit inline panel: docked at the bottom of the Scan wizard steps —
+   the parchi above stays visible; progress bar inline, proposed changes
+   (suggestions) listed in the panel, Apply edits the lines above. */
+.voice-inline { position: sticky; bottom: 8px; z-index: 6; margin-top: 10px; background: #fff; border: 1px solid var(--line-strong); border-radius: 14px; padding: 10px 12px; box-shadow: 0 6px 20px rgba(60,10,20,.14); display: flex; flex-direction: column; gap: 8px; }
+.voice-inline[hidden] { display: none; }
+.voice-head { display: flex; align-items: center; justify-content: space-between; }
+.voice-close { border: 0; background: transparent; width: 36px; height: 36px; font-size: 22px; }
+.voice-inline textarea { width: 100%; border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px; font: inherit; }
+.voice-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0; }
+.voice-status { margin: 0; }
+.voice-record { width: 100%; min-height: 48px; font-size: 16px; }
+.voice-record[aria-pressed="true"] { background: #b91c1c; animation: voice-pulse 1.2s ease-in-out infinite; }
 @keyframes voice-pulse { 50% { opacity: .72; } }
-.voice-diff { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.voice-progress { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.voice-progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width .2s linear; }
+.voice-progress.is-sending .voice-progress-fill { width: 45%; animation: voice-slide 1s ease-in-out infinite alternate; }
+@keyframes voice-slide { from { margin-left: 0; } to { margin-left: 55%; } }
+.voice-diff { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .voice-diff-row { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); font-size: 14px; font-weight: 600; }
 .voice-diff-row.kind-setQty { background: #eef6ff; border-color: #bcd8f5; }
 .voice-diff-row.kind-setText { background: #eef6ff; border-color: #bcd8f5; }
 .voice-diff-row.kind-addLine { background: #eefbf0; border-color: #b9dcc4; }
 .voice-diff-row.kind-removeLine { background: #fdf0f0; border-color: #f0c9c9; text-decoration: line-through; }
-.voice-actions { margin-top: 12px; }
+.voice-actions { margin-top: 10px; }
