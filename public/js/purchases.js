@@ -27,7 +27,7 @@ export function blankLine(over = {}) {
     id: newId(), text: '', size: null, qty: null, qtyRaw: '',
     confidence: null, warnings: [], pageIndex: 0,
     productId: null, freeText: null, freePrice: null,
-    qtyAvailable: null, ...over,
+    qtyAvailable: null, reviewed: false, ...over,
   };
 }
 

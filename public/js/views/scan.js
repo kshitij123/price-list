@@ -178,26 +178,44 @@ export function render(el, params) {
   // ---------- review (mandatory check) ----------
 
   function drawReview(body) {
-    body.innerHTML = `<p class="muted">Check every line against the photo. Fix mistakes, remove crossed-out lines — nothing moves ahead without your check.</p>
-      <div style="display:flex;flex-direction:column;gap:10px">${purchase.lines.map((l, i) => `
-      <div class="card q-line" data-line="${l.id}" style="display:block">
-        <div style="display:flex;gap:8px;align-items:flex-start">
-          ${purchase.pages[l.pageIndex] ? `<img src="${purchase.pages[l.pageIndex]}" alt="" style="width:44px;height:58px;object-fit:cover;border-radius:6px">` : ''}
-          <label class="field" style="flex:1">Item<input data-f="text" value="${esc(l.text)}" maxlength="120"></label>
+    const checked = purchase.lines.filter(l => l.reviewed).length;
+    const warned = purchase.lines.filter(l => l.warnings?.length || l.qty == null).length;
+    body.innerHTML = `
+      <div class="review-summary">
+        <span><b>${purchase.lines.length}</b> lines</span>
+        <span id="revChecked">✓ ${checked} checked</span>
+        ${warned ? `<span class="warn-chip">⚠ ${warned} to verify</span>` : ''}
+        ${purchase.pages.length ? `<button type="button" class="link-btn" data-view-photo>View photo</button>` : ''}
+      </div>
+      <p class="muted" style="margin:0">Tap a line, fix anything wrong. Tap the photo to see it big. Nothing is locked — jump to Models any time.</p>
+      <div class="review-list">${purchase.lines.map((l, i) => `
+      <div class="card review-line${l.reviewed ? ' is-checked' : ''}" data-line="${l.id}">
+        <div class="review-row">
+          <span class="review-num${l.reviewed ? ' done' : ''}" data-num>${l.reviewed ? '✓' : i + 1}</span>
+          ${purchase.pages[l.pageIndex] ? `<button type="button" class="review-thumb" data-view-photo aria-label="View photo page ${l.pageIndex + 1}"><img src="${purchase.pages[l.pageIndex]}" alt=""></button>` : ''}
+          <label class="field review-item">Item<input data-f="text" value="${esc(l.text)}" maxlength="120" placeholder="Item name"></label>
+          <button type="button" class="review-remove" data-remove aria-label="Remove line ${i + 1}">×</button>
         </div>
-        <div style="display:flex;gap:8px;margin-top:8px">
-          <label class="field" style="flex:1">Size<input data-f="size" value="${esc(l.size || '')}" maxlength="20" placeholder="6A, 12-way…"></label>
-          <div class="stepper sm" style="align-self:flex-end"><button type="button" data-d="-1" aria-label="Decrease quantity">−</button>
+        <div class="review-row review-row2">
+          <label class="field review-size">Size<input data-f="size" value="${esc(l.size || '')}" maxlength="20" placeholder="6A, 12-way…"></label>
+          <span class="review-qty-label">Qty</span>
+          <div class="stepper sm"><button type="button" data-d="-1" aria-label="Decrease quantity">−</button>
             <input type="number" inputmode="numeric" min="0" data-f="qty" value="${l.qty ?? ''}" aria-label="Quantity">
             <button type="button" data-d="1" aria-label="Increase quantity">+</button></div>
+          <span class="review-page">p.${l.pageIndex + 1}</span>
         </div>
-        ${l.warnings?.length ? `<p class="warn" style="margin:6px 0 0">⚠ ${esc(l.warnings.join('; '))}</p>` : ''}
-        <button type="button" class="link-btn" data-remove style="margin-top:6px">Remove line</button>
+        ${l.warnings?.length ? `<p class="warn-chip" style="margin-top:8px">⚠ ${esc(l.warnings.join('; '))}</p>` : ''}
+        ${l.qty == null ? `<p class="warn-chip" style="margin-top:8px">⚠ quantity unclear — type it</p>` : ''}
       </div>`).join('')}</div>
-      <div class="btn-row" style="margin-top:12px">
+      <div class="btn-row review-actions">
         <button type="button" class="btn" id="addLine">+ Add line</button>
         <button type="button" class="btn primary" id="toMap">Looks right — choose models</button>
-      </div>`;
+      </div>
+      <dialog class="photo-viewer" aria-label="Customer parchi photo">
+        <div class="sheet-top"><h2>Customer's parchi</h2><button type="button" data-close-photo aria-label="Close">×</button></div>
+        <div class="photo-pages">${purchase.pages.map((src, i) => `<figure><figcaption>Page ${i + 1}</figcaption><img src="${src}" alt="Parchi page ${i + 1}"></figure>`).join('')}</div>
+      </dialog>`;
+    const viewer = body.querySelector('.photo-viewer');
     body.addEventListener('input', e => {
       const card = e.target.closest('[data-line]'); const f = e.target.dataset.f;
       if (!card || !f) return;
@@ -206,9 +224,18 @@ export function render(el, params) {
       if (f === 'qty') line.qty = e.target.value === '' ? null : Math.max(0, parseInt(e.target.value, 10) || 0);
       else line[f] = e.target.value || null;
       if (f === 'qty') line.qtyRaw = e.target.value;
+      if (!line.reviewed) {
+        line.reviewed = true;
+        card.classList.add('is-checked');
+        const num = card.querySelector('[data-num]');
+        if (num) { num.classList.add('done'); num.textContent = '✓'; }
+        const span = body.querySelector('#revChecked');
+        if (span) span.textContent = `✓ ${purchase.lines.filter(x => x.reviewed).length} checked`;
+      }
       save({ lines: purchase.lines });
     });
     body.addEventListener('click', e => {
+      if (e.target.closest('[data-view-photo]')) { viewer.showModal(); return; }
       const card = e.target.closest('[data-line]');
       if (card && e.target.closest('[data-remove]')) {
         save({ lines: purchase.lines.filter(l => l.id !== card.dataset.line) }); draw(); return;
@@ -220,6 +247,7 @@ export function render(el, params) {
         input.dispatchEvent(new Event('input', { bubbles: true }));
       }
     });
+    viewer.querySelector('[data-close-photo]').onclick = () => viewer.close();
     body.querySelector('#addLine').onclick = () => { save({ lines: [...purchase.lines, blankLine()] }); draw(); };
     body.querySelector('#toMap').onclick = () => setStage('map');
   }
