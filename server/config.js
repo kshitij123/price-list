@@ -32,6 +32,11 @@ export default {
   // remaining = baseline − tracked spend. Unset = ticker shows spend only.
   creditsBaselineRupees: Number(process.env.SARVAM_CREDITS_BASELINE_RUPEES) > 0
     ? Number(process.env.SARVAM_CREDITS_BASELINE_RUPEES) : null,
+  // Optional free persistence for tracked spend on ephemeral-disk hosts
+  // (Render free): keep sarvam-usage.json in a GitHub Gist instead of a local
+  // file. Set both to use it (see GistSarvamUsageRepository); unset = local file.
+  usageGistId: process.env.USAGE_GIST_ID || '',
+  githubToken: process.env.GITHUB_TOKEN || '',
   publicDir: path.join(__dirname, '..', 'public'),
   // Stale-uploads dir swept hourly (files older than 1h deleted); see lib/uploadRetention.js.
   uploadDir: process.env.UPLOAD_DIR || path.join(DATA, 'uploads'),

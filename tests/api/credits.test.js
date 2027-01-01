@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeApp } from '../helpers/fakes.js';
+import { GistSarvamUsageRepository } from '../../server/repositories/GistSarvamUsageRepository.js';
+import { createRepositories } from '../../server/repositories/index.js';
+import { createCreditsService } from '../../server/services/creditsService.js';
+import { emptyUsageTotals } from '../../server/lib/creditEstimate.js';
 
 const page = () => ({ dataUrl: `data:image/jpeg;base64,${Buffer.from('fake-image').toString('base64')}` });
 const audio = () => ({ dataUrl: `data:audio/webm;base64,${Buffer.from('fake-audio').toString('base64')}` });
@@ -75,17 +79,105 @@ test('low + exhausted flags: baseline ₹1 spent by one extract page -> estimate
   assert.equal(c.exhausted, true);
 });
 
-test('changing the baseline env (top-up) resets tracked totals on next use', async () => {
+// Behaviour change (was: reset totals): env is an anchor reading, applied once.
+// Same env after a restart/redeploy must not resurrect spent credits; a NEW env
+// reading re-anchors (baseline lifted by spend-so-far) with totals preserved.
+test('regression: redeploy with SAME baseline env does not reset tracked spend', async () => {
+  const first = makeApp({ creditsBaselineRupees: 500 });
+  await first.api.post('/api/scan/extract', { pages: [page()] });
+  await creditsWhen(first, (x) => x.totals?.scanExtractPages === 1);
+  assert.equal((await first.api.get('/api/credits')).json.estimatedRupees, 499);
+
+  // New process instance, same usage file, same env baseline (a redeploy):
+  const second = makeApp({ tmpDir: first.tmpDir, creditsBaselineRupees: 500 });
+  const c = await second.api.get('/api/credits');
+  assert.equal(c.json.totals.scanExtractPages, 1);
+  assert.equal(c.json.estimatedRupees, 499);
+});
+
+test('changing the baseline env re-anchors to the new reading, totals preserved', async () => {
   const first = makeApp({ creditsBaselineRupees: 500 });
   await first.api.post('/api/scan/extract', { pages: [page()] });
   await creditsWhen(first, (x) => x.totals?.scanExtractPages === 1);
 
-  // Same usage file, new baseline (as after a dashboard top-up + env update):
+  // Same usage file, NEW baseline = fresh dashboard reading after top-up:
   const second = makeApp({ tmpDir: first.tmpDir, creditsBaselineRupees: 1000 });
   const c = await second.api.get('/api/credits');
-  assert.equal(c.json.baselineRupees, 1000);
-  assert.equal(c.json.totals.scanExtractPages, 0);
+  assert.equal(c.json.totals.scanExtractPages, 1);
+  assert.equal(c.json.baselineRupees, 1001); // 1000 reading + ₹1 already spent
   assert.equal(c.json.estimatedRupees, 1000);
+
+  // And that new anchor is itself stable across the next restart:
+  const third = makeApp({ tmpDir: first.tmpDir, creditsBaselineRupees: 1000 });
+  const c3 = await third.api.get('/api/credits');
+  assert.equal(c3.json.estimatedRupees, 1000);
+  assert.equal(c3.json.totals.scanExtractPages, 1);
+});
+
+// In-memory fake of the GitHub Gist API (GET/PATCH one file) — the persistent
+// store that survives an ephemeral-disk redeploy.
+function fakeGist(initial = {}) {
+  const store = { content: JSON.stringify(initial) };
+  const calls = [];
+  const fetchImpl = async (url, opts = {}) => {
+    calls.push({ url, method: opts.method || 'GET', auth: opts.headers?.Authorization, body: opts.body });
+    assert.equal(url, 'https://api.github.com/gists/test-gist-id');
+    return {
+      ok: true,
+      json: async () => opts.method === 'PATCH'
+        ? {}
+        : { files: { 'sarvam-usage.json': { content: store.content } } },
+    };
+  };
+  // PATCH mutates on call (fetchImpl above returns lazily-read json for GET only)
+  const wrapped = async (url, opts = {}) => {
+    if (opts.method === 'PATCH') store.content = JSON.parse(opts.body).files['sarvam-usage.json'].content;
+    return fetchImpl(url, opts);
+  };
+  return { store, calls, fetchImpl: wrapped };
+}
+
+test('regression: gist-backed spend survives redeploy (new service instance, same env)', async () => {
+  const gist = fakeGist();
+  const repo = () => new GistSarvamUsageRepository({ gistId: 'test-gist-id', token: 'test-token', fetchImpl: gist.fetchImpl });
+  const first = createCreditsService({ repo: repo(), baselineRupees: 960 });
+  await first.snapshot(); // seeds anchor 960 in the gist
+  await first.record({ type: 'scanExtract', pages: 40 }); // ₹40 spent
+  assert.equal((await first.snapshot()).estimatedRupees, 920);
+  const gistWritesAfterSpend = gist.calls.filter((c) => c.method === 'PATCH').length;
+
+  // Redeploy: brand-new service instance (fresh cache), same env 960, gist intact.
+  const second = createCreditsService({ repo: repo(), baselineRupees: 960 });
+  const snap = await second.snapshot();
+  assert.equal(snap.baselineRupees, 960);
+  assert.equal(snap.usedRupees, 40);
+  assert.equal(snap.estimatedRupees, 920);
+  assert.equal(snap.totals.scanExtractPages, 40);
+  // Snapshot/resolve made no gist writes beyond the seed+spend ones:
+  assert.equal(gist.calls.filter((c) => c.method === 'PATCH').length, gistWritesAfterSpend);
+  assert.ok(gist.calls.every((c) => c.auth === 'Bearer test-token'));
+});
+
+test('gist repo: empty/missing file -> empty state; bad API response degrades to empty (ticker still answers)', async () => {
+  const empty = new GistSarvamUsageRepository({
+    gistId: 'test-gist-id', token: 't',
+    fetchImpl: async () => ({ ok: true, json: async () => ({ files: {} }) }),
+  });
+  assert.deepEqual(await empty.getState(), { baselineRupees: null, anchorBaselineRupees: null, totals: emptyUsageTotals(), updatedAt: null });
+
+  const down = new GistSarvamUsageRepository({
+    gistId: 'test-gist-id', token: 't',
+    fetchImpl: async () => { throw new Error('network down'); },
+  });
+  assert.equal((await down.getState()).baselineRupees, null);
+});
+
+test('wiring: USAGE_GIST_ID+GITHUB_TOKEN selects gist repo, unset falls back to JSON file repo', async () => {
+  const base = { dataSource: 'json', catalogPath: '/tmp/c.json', quotesPath: '/tmp/q.json', usagePath: '/tmp/u.json' };
+  const gist = createRepositories({ ...base, usageGistId: 'test-gist-id', githubToken: 'tok' });
+  assert.ok(gist.usage instanceof GistSarvamUsageRepository);
+  const file = createRepositories({ ...base, usageGistId: '', githubToken: '' });
+  assert.ok(!(file.usage instanceof GistSarvamUsageRepository));
 });
 
 test('failed Sarvam calls are not tracked (402 scan submits nothing)', async () => {
