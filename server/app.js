@@ -127,7 +127,7 @@ function createApp({ repos, config }) {
     }
 
     // ---------- everything below needs a login ----------
-    if (p.startsWith('/api/admin/') || p.startsWith('/api/quotes') || p.startsWith('/api/scan')) {
+    if (p.startsWith('/api/admin/') || p.startsWith('/api/quotes')) {
       if (!auth.enabled) return json(503, { error: `Editing is turned off. ${auth.disabledReason}` });
       if (!auth.verify(req)) return json(401, { error: 'Please unlock with your PIN' });
     }
@@ -175,7 +175,7 @@ function createApp({ repos, config }) {
       if (m === 'POST') return json(201, await quotes.create(readJson(req)));
     }
 
-    // ---------- scan-to-parchi (Sarvam proxy; PIN login required, key stays server-side) ----------
+    // ---------- scan-to-parchi (Sarvam proxy; key stays server-side, no PIN — shop decision) ----------
     if (p === '/api/scan/config' && m === 'GET') {
       return json(200, { enabled: scan.enabled(), mode: config.scanMode }, { 'Cache-Control': 'no-store' });
     }

@@ -6,7 +6,7 @@
 import { state, search, loadQuote, brandOf } from '../store.js';
 import { tierSelect } from './common.js';
 import { esc, money, shortDate } from '../format.js';
-import { settingsButton, toast, requirePin, copyText } from '../ui.js';
+import { settingsButton, toast, copyText } from '../ui.js';
 import { purchases, aliases, blankLine, effectiveQty, stageLabel } from '../purchases.js';
 import { localQuotes } from '../localQuotes.js';
 import { normalizeLines, scanResultDone, extractSize, rankMatches } from '../scanParse.js';
@@ -93,7 +93,6 @@ export function render(el, params) {
 
   async function readPhotos(pages, kind) {
     // kind: 'parse' | 'extract' | 'godown' (extract with the availability schema); null = server default
-    if (!(await requirePin('Unlock with your PIN to photograph-read a parchi (protects the Sarvam key).'))) return null;
     const payload = { pages: pages.map(dataUrl => ({ dataUrl })) };
     let res;
     try {
@@ -187,7 +186,6 @@ export function render(el, params) {
       btn.disabled = true; status.textContent = 'Reading handwriting… this can take up to a minute.';
       try {
         const read = await readPhotos(purchase.pages, null);
-        if (!read) return; // PIN prompt cancelled
         const lines = normalizeLines(read.lines);
         if (!lines.length) throw new Error('Nothing readable on those photos. Try clearer, closer photos.');
         // Name from the parchi fills the customer automatically — unless
@@ -671,7 +669,7 @@ function renderList(el) {
         <p class="muted">Photograph the handwritten list once. The app reads it, you check it, pick the model for each line, print a slip for the godown, and print the final bill — no re-scanning.</p>
       </div>`}
     <p style="margin:14px 0"><button type="button" class="btn primary" id="newScan" style="width:100%">📷 Scan parchi</button></p>
-    <p class="muted" style="font-size:12px">Parchis stay on this device only. Photo-reading needs the shop PIN and sends photos to Sarvam only for reading.</p>
+    <p class="muted" style="font-size:12px">Parchis stay on this device only. Photo-reading sends photos to Sarvam only for reading.</p>
     </div>`;
   const body = el.querySelector('#body');
   body.querySelector('#newScan').onclick = () => {
