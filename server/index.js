@@ -10,6 +10,7 @@ import zlib from 'node:zlib';
 import config from './config.js';
 import { createRepositories } from './repositories/index.js';
 import { createApp, SECURITY_HEADERS } from './app.js';
+import { startUploadRetention } from './lib/uploadRetention.js';
 
 const app = createApp({ repos: createRepositories(config), config });
 const MAX_BODY = 8 * 1024 * 1024;
@@ -90,6 +91,16 @@ function serveStatic(req, res, pathname) {
     fs.createReadStream(file).pipe(res);
   });
 }
+
+// 1-hour upload retention: sweep at startup, then hourly (no-op today —
+// parchi photos/voice clips are in-memory only and never written to disk).
+startUploadRetention({
+  dir: config.uploadDir,
+  onSweep: (err, r) => {
+    if (err) console.error('upload retention sweep failed:', err.message);
+    else if (r.deleted) console.log(`upload retention: deleted ${r.deleted} stale file(s) from ${config.uploadDir}`);
+  },
+});
 
 server.listen(config.port, config.host, () => {
   console.log(`Price list running at http://${config.host}:${config.port} (data: ${config.dataSource}, editing: ${app.auth.enabled ? 'on' : 'off - set ADMIN_PIN'})`);

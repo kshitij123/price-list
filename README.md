@@ -378,3 +378,12 @@ Server endpoints (all behind the PIN login): `GET /api/scan/config`,
 polling when a job outlives the HTTP request (Netlify Functions return `202 {pending, jobId}` and the
 browser polls). Helpers live in `public/js/scanParse.js` (shared client/server), tests in
 `scripts/scan-test.js` (run by `npm test`).
+
+**Photo retention:** our server never writes parchi photos (or voice clips) to disk or Blobs — they are
+held in memory, forwarded to Sarvam, and discarded when the request ends. As a safeguard, the Node server
+sweeps its uploads dir (`data/uploads`, `UPLOAD_DIR` to override) at startup and hourly, deleting files
+older than 1 hour (`server/lib/uploadRetention.js`). On Sarvam's side, Document AI keeps uploaded documents
+and results for **45 days by default** with no delete API; a workspace Owner can shorten this in
+Sarvam → Settings → Workspace → Data policy (shortest offered non-zero period is 1 day), or ask
+support@sarvam.ai about zero-retention enterprise terms. The only long-lived photo copy is the draft on
+the shopkeeper's own phone (`pl.purchases.v1`).

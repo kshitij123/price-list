@@ -28,6 +28,8 @@ export default {
   catalogPath: process.env.CATALOG_PATH || path.join(DATA, 'catalog.json'),
   quotesPath: process.env.QUOTES_PATH || path.join(DATA, 'quotes.json'),
   publicDir: path.join(__dirname, '..', 'public'),
+  // Stale-uploads dir swept hourly (files older than 1h deleted); see lib/uploadRetention.js.
+  uploadDir: process.env.UPLOAD_DIR || path.join(DATA, 'uploads'),
   // Editing and saved quotes need a PIN (4+ characters). Not set = read-only site.
   adminPin: process.env.ADMIN_PIN || '',
   // Keeps logins valid across restarts. If unset, a random one is used (log in again after a restart).
