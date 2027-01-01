@@ -644,7 +644,6 @@ body:has(.receipt[open]) { overflow:hidden; }
 .review-input { min-width: 0; border: 1px solid var(--line); border-radius: 9px; background: #fff; padding: 9px 10px; font: inherit; font-size: 14px; color: var(--ink); }
 .review-input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
 .review-item { flex: 1 1 90px; }
-.review-size { flex: 0 0 76px; }
 .review-qty { flex: none; }
 .review-remove { flex: none; width: 30px; height: 36px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 19px; line-height: 1; cursor: pointer; }
 .review-remove:active { background: var(--blush); color: var(--accent); }

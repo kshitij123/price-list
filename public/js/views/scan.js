@@ -9,7 +9,7 @@ import { esc, money, shortDate } from '../format.js';
 import { settingsButton, toast, requirePin, copyText } from '../ui.js';
 import { purchases, aliases, blankLine, effectiveQty, stageLabel } from '../purchases.js';
 import { localQuotes } from '../localQuotes.js';
-import { normalizeLines, scanResultDone } from '../scanParse.js';
+import { normalizeLines, scanResultDone, extractSize } from '../scanParse.js';
 import { api } from '../api.js';
 import { showPickingSlip, showFinalParchi } from '../receipt.js';
 
@@ -177,6 +177,14 @@ export function render(el, params) {
 
   // ---------- review (mandatory check) ----------
 
+  // One visible field per line: the item text, with the size appended only
+  // when it isn't already part of the text (no duplicated "12 Module · 12 Module").
+  function reviewLabel(l) {
+    const text = l.text || '';
+    if (l.size && !text.toLowerCase().includes(String(l.size).toLowerCase())) return `${text} · ${l.size}`.trim();
+    return text;
+  }
+
   function drawReview(body) {
     const checked = purchase.lines.filter(l => l.reviewed).length;
     const warned = purchase.lines.filter(l => l.warnings?.length || l.qty == null).length;
@@ -187,13 +195,12 @@ export function render(el, params) {
         ${warned ? `<span class="warn-chip">⚠ ${warned} to verify</span>` : ''}
         ${purchase.pages.length ? `<button type="button" class="link-btn" data-view-photo>View photo</button>` : ''}
       </div>
-      <p class="muted" style="margin:0">One row per item: photo · item · size · qty. Tap the photo to see it big.</p>
+      <p class="muted" style="margin:0">One row per item: photo · item (with size) · qty. Tap the photo to see it big.</p>
       <div class="review-list">${purchase.lines.map((l, i) => `
       <div class="card review-line${l.reviewed ? ' is-checked' : ''}" data-line="${l.id}">
         <span class="review-num${l.reviewed ? ' done' : ''}" data-num>${l.reviewed ? '✓' : i + 1}</span>
         ${purchase.pages[l.pageIndex] ? `<button type="button" class="review-thumb" data-view-photo aria-label="View photo page ${l.pageIndex + 1}"><img src="${purchase.pages[l.pageIndex]}" alt=""></button>` : '<span class="review-thumb review-thumb-empty"></span>'}
-        <input class="review-input review-item" data-f="text" value="${esc(l.text)}" maxlength="120" placeholder="Item" aria-label="Item ${i + 1}">
-        <input class="review-input review-size" data-f="size" value="${esc(l.size || '')}" maxlength="20" placeholder="Size" aria-label="Size for item ${i + 1}">
+        <input class="review-input review-item" data-f="text" value="${esc(reviewLabel(l))}" maxlength="120" placeholder="Item — e.g. 6 Amp Switch" aria-label="Item ${i + 1}">
         <div class="stepper sm review-qty"><button type="button" data-d="-1" aria-label="Decrease quantity">−</button>
           <input type="number" inputmode="numeric" min="0" data-f="qty" value="${l.qty ?? ''}" aria-label="Quantity for item ${i + 1}" placeholder="Qty">
           <button type="button" data-d="1" aria-label="Increase quantity">+</button></div>
@@ -217,6 +224,7 @@ export function render(el, params) {
       if (!line) return;
       if (f === 'qty') line.qty = e.target.value === '' ? null : Math.max(0, parseInt(e.target.value, 10) || 0);
       else line[f] = e.target.value || null;
+      if (f === 'text') line.size = extractSize(line.text || '').size; // keep size in sync for model matching
       if (f === 'qty') line.qtyRaw = e.target.value;
       if (!line.reviewed) {
         line.reviewed = true;
