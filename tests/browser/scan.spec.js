@@ -402,3 +402,54 @@ test.describe('pending scan polling (own server, fake stays pending)', () => {
     await expect(page.getByText(/Reading handwriting/)).toBeVisible();
   });
 });
+
+test('models UX: guided cascade highlights next step, progress + next-unpicked, clear filters resets, best-match line total', async ({ goto, page }) => {
+  const purchase = basePurchase({
+    stage: 'map',
+    lines: [
+      line({ text: '6 Amp Switch', size: '6A', qty: 2 }),
+      line({ text: '12 Module Light', size: '12 module', qty: 1 }),
+    ],
+  });
+  await seedParchi(page, goto, purchase);
+  const card = page.locator('.map-card').first();
+
+  // Progress summary tells the story at a glance.
+  await expect(page.locator('.map-progress')).toHaveAttribute('aria-valuenow', '0');
+  await expect(page.getByText('🎯 2 to pick')).toBeVisible();
+  await expect(page.getByText('0 of 2 picked')).toBeVisible();
+
+  // Only the first unpicked line is "start here"; cascade is a guided funnel.
+  await expect(page.locator('.map-card.is-next')).toHaveCount(1);
+  await expect(card).toContainText('Start here');
+  await expect(card.locator('.map-hier-title')).toContainText('Narrow it down');
+  await expect(card.locator('.map-hier-field.is-next')).toContainText('Brand');
+  await expect(card.locator('.map-hier-field.is-next')).toContainText('pick this next');
+  await expect(card.locator('[data-hier="brand"]')).toContainText('Choose brand…');
+
+  // Best match is a hero row with the line total (2 × ₹180).
+  await expect(card.locator('.map-option.is-best')).toContainText('Best match');
+  await expect(card.locator('.map-option.is-best')).toContainText('₹360 for 2');
+
+  // Next-unpicked button focuses the first pending line's search.
+  await page.getByRole('button', { name: /Next unpicked/ }).click();
+  await expect.poll(async () => card.locator('.map-search').evaluate(e => document.activeElement === e)).toBe(true);
+
+  // Picking Brand advances the highlight and offers Clear.
+  await card.locator('[data-hier="brand"]').selectOption('Alpha');
+  await expect(card.locator('.map-hier-field.is-done')).toContainText('Brand');
+  await expect(card.locator('.map-hier-field.is-next')).toContainText('Category');
+  await expect(card.locator('[data-clear-hier]')).toBeVisible();
+  await card.locator('[data-clear-hier]').click();
+  await expect(card.locator('[data-hier="l0"]')).toHaveCount(0);
+  await expect(card.locator('[data-hier="brand"]')).toBeVisible();
+  await expect(card.locator('[data-clear-hier]')).toHaveCount(0);
+
+  // Pick both models -> progress completes and the CTA copy flips.
+  await card.locator('[data-pick]').first().click();
+  await expect(page.locator('.map-progress')).toHaveAttribute('aria-valuenow', '50');
+  await page.locator('.map-card').nth(1).locator('[data-pick]').first().click();
+  await expect(page.locator('.map-progress')).toHaveAttribute('aria-valuenow', '100');
+  await expect(page.getByText('✅ All models picked!')).toBeVisible();
+  await expect(page.locator('[data-next-pending]')).toHaveCount(0);
+});

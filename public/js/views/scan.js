@@ -398,24 +398,34 @@ export function render(el, params) {
     return root;
   }
 
+  const FRIENDLY_LEVELS = { brand: 'Brand', l0: 'Category', l1: 'Family', l2: 'Type', series: 'Series', colour: 'Colour / Finish' };
   function hierarchySelects(l) {
     const sel = normalizeSelection(l.hierarchy || {});
+    const depth = Object.keys(sel).length;
     const root = hierarchyRoot();
-    let html = '<div class="map-hier">';
+    let fields = '';
     let prefix = {};
+    let step = 0;
     for (const level of HIERARCHY_LEVELS) {
       const options = hierarchyChildren(root, prefix);
       if (!options.length) break;
+      step += 1;
       const current = sel[level.key] || '';
-      html += `<label class="field map-hier-field"><span>${esc(level.label)}</span>
+      const friendly = FRIENDLY_LEVELS[level.key] || level.label;
+      const state = current ? 'is-done' : step === depth + 1 ? 'is-next' : '';
+      fields += `<label class="field map-hier-field ${state}"><span class="map-hier-label"><span class="map-hier-step">${current ? '✓' : step}</span>${esc(friendly)}${current ? '' : step === depth + 1 ? ' <em class="map-hier-now">— pick this next</em>' : ''}</span>
         <select data-hier="${esc(level.key)}" aria-label="${esc(level.label)}">
-          <option value="">Select ${esc(level.label.split(' ')[0].toLowerCase())}…</option>
+          <option value="">${current ? 'Change…' : `Choose ${esc(friendly.toLowerCase())}…`}</option>
           ${options.map(o => `<option value="${esc(o.value)}"${o.value === current ? ' selected' : ''}>${esc(o.label)} (${o.count})</option>`).join('')}
         </select></label>`;
       if (!current) break; // deeper dropdowns appear only after this pick
       prefix = { ...prefix, [level.key]: current };
     }
-    return html + '</div>';
+    const hint = depth ? `${depth} filter${depth === 1 ? '' : 's'} on — models below are narrowed.` : 'Optional. Pick brand first, then one step at a time — or just tap a suggested model above.';
+    return `<section class="map-hier-box" aria-label="Narrow models by brand and category">
+      <div class="map-hier-head"><span class="map-hier-title">🔎 Narrow it down</span>
+      ${depth ? '<button type="button" class="link-btn map-hier-clear" data-clear-hier>Clear filters</button>' : ''}</div>
+      <p class="map-hier-hint">${esc(hint)}</p><div class="map-hier">${fields}</div></section>`;
   }
 
   // Suggestions for a line: with a hierarchy pick, the pool is narrowed to
@@ -438,11 +448,19 @@ export function render(el, params) {
 
   function drawMap(body) {
     const pickedCount = purchase.lines.filter(l => l.productId || l.freeText).length;
+    const totalLines = purchase.lines.length;
+    const left = totalLines - pickedCount;
+    const pct = totalLines ? Math.round(pickedCount / totalLines * 100) : 0;
     body.innerHTML = `
-      <div class="review-summary map-summary">
-        <span><b>${pickedCount}</b> of ${purchase.lines.length} picked</span>
-        <span class="muted">Tap a model — your pick is remembered for next time.</span>
-        ${tierSelect({ id: 'purTier', value: purchase.tier, label: 'Rates', attr: 'data-pur-tier' })}
+      <div class="review-summary map-summary map-progress-card">
+        <div class="map-progress-top">
+          <span class="map-progress-title">${left ? `🎯 ${left} to pick` : '✅ All models picked!'}</span>
+          <span><b>${pickedCount}</b> of ${totalLines} picked</span>
+          ${tierSelect({ id: 'purTier', value: purchase.tier, label: 'Rates', attr: 'data-pur-tier' })}
+        </div>
+        <div class="map-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${pickedCount} of ${totalLines} picked"><span style="width:${pct}%"></span></div>
+        <div class="map-progress-sub"><span class="muted">${left ? 'Tap a model — your pick is remembered for next time.' : 'Nothing left here — continue to godown below.'}</span>
+        ${left ? '<button type="button" class="link-btn map-next-btn" data-next-pending>Next unpicked ↓</button>' : ''}</div>
       </div>
       <div class="map-list">${purchase.lines.map((l, i) => {
         const sel = l.productId ? state.productById.get(l.productId) : null;
@@ -475,20 +493,23 @@ export function render(el, params) {
             </div></div>`;
         }
         const all = lineSuggestions(l);
+        const isNext = !purchase.lines.slice(0, i).some(x => !(x.productId || x.freeText));
         const expanded = mapExpanded.has(l.id);
         const shown = expanded ? all.slice(0, 50) : all.slice(0, 5);
-        return `<div class="card map-card" data-line="${l.id}">${head}
-          <input class="map-search" data-f="q" value="${esc(l.searchText || '')}" maxlength="80"
-            placeholder="Search brand or model…" autocomplete="off" aria-label="Search models for ${esc(reviewLabel(l))}">
+        return `<div class="card map-card${isNext ? ' is-next' : ''}" data-line="${l.id}">${head}
+          ${isNext ? '<p class="map-next-hint">👇 Start here — pick a model for this line</p>' : ''}
+          <label class="map-search-wrap"><span aria-hidden="true">🔍</span><input class="map-search" data-f="q" value="${esc(l.searchText || '')}" maxlength="80"
+            placeholder="Search brand or model… e.g. Nishad switch" autocomplete="off" aria-label="Search models for ${esc(reviewLabel(l))}"></label>
           ${hierarchySelects(l)}
           <div class="map-sugg" data-sugg>
+            ${shown.length ? '<p class="map-sugg-title">✨ Suggested for you — tap one to pick it</p>' : ''}
             ${shown.map((p, j) => { const sub = productSub(p); const price = p.price[purchase.tier]; return `
-              <button type="button" class="map-option" data-pick="${esc(p.id)}">
+              <button type="button" class="map-option${j === 0 ? ' is-best' : ''}" data-pick="${esc(p.id)}">
                 <span class="map-option-main">
                   <span class="map-option-name">${esc(p.name)}${j === 0 ? ' <span class="best-chip">Best match</span>' : ''}</span>
                   ${sub ? `<span class="map-option-sub">${esc(sub)}</span>` : ''}
                 </span>
-                <span class="map-option-price">${price == null ? '<span class="no-price">no price</span>' : money(price)}</span>
+                <span class="map-option-price">${price == null ? '<span class="no-price">no price</span>' : `${money(price)}${j === 0 && l.qty ? `<small class="map-option-total">${money(price * l.qty)} for ${l.qty}</small>` : ''}`}</span>
               </button>`; }).join('') || '<p class="muted map-empty">No matches — try different words, or “Not in catalog” below.</p>'}
             ${!expanded && all.length > shown.length ? `<button type="button" class="map-more" data-more>+ ${all.length - shown.length} more match${all.length - shown.length === 1 ? '' : 'es'}</button>` : ''}
             ${expanded && all.length > 5 ? `<button type="button" class="map-more" data-less>Show less</button>` : ''}
@@ -554,10 +575,20 @@ export function render(el, params) {
         line.productId = null; line.freeText = null; line.freePrice = null; line.hierarchy = {};
         save({ lines: purchase.lines }); draw(); return;
       }
+      if (e.target.closest('[data-clear-hier]') && line) {
+        line.hierarchy = {}; save({ lines: purchase.lines }); draw(); return;
+      }
       if (e.target.closest('[data-more]') && line) { mapExpanded.add(line.id); draw(); return; }
       if (e.target.closest('[data-less]') && line) { mapExpanded.delete(line.id); draw(); }
     });
     }
+    const nextPending = body.querySelector('[data-next-pending]');
+    if (nextPending) nextPending.onclick = () => {
+      const card = body.querySelector('.map-card.is-next');
+      if (!card) return;
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.querySelector('[data-f=q]')?.focus({ preventScroll: true });
+    };
     body.querySelector('#backReview').onclick = () => setStage('review');
     body.querySelector('#toGodown').onclick = () => setStage('godown');
     const voiceBtn = body.querySelector('[data-voice]');

@@ -669,8 +669,38 @@ body:has(.receipt[open]) { overflow:hidden; }
 .map-title { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
 .qty-badge { flex: none; background: var(--blush); color: var(--accent); border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 700; }
 .map-search { width: 100%; margin-top: 8px; border: 1px solid var(--line-strong); border-radius: 10px; height: 42px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--ink); background: #fff; }
-.map-hier { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-.map-hier-field select { height: 42px; font-size: 14px; }
+/* Guided cascade: one numbered step at a time, next step highlighted */
+.map-hier-box { margin-top:10px; border:1px dashed var(--line-strong); border-radius:14px; padding:10px 12px; background:linear-gradient(180deg,#fffafb,#fff); }
+.map-hier-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.map-hier-title { font-weight:800; font-size:13px; color:var(--accent); letter-spacing:.2px; }
+.map-hier-clear { font-weight:700; }
+.map-hier-hint { margin:4px 0 0; font-size:12px; color:var(--muted); line-height:1.35; }
+.map-hier { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+.map-hier-field { margin:0; padding:9px 10px; border:1px solid var(--line); border-radius:12px; background:#fff; opacity:.75; }
+.map-hier-field.is-next { opacity:1; border-color:var(--accent); box-shadow:0 0 0 3px var(--blush), 0 4px 14px rgba(60,10,20,.10); }
+.map-hier-field.is-done { opacity:1; border-color:#b9dcc4; background:#f7fcf8; }
+.map-hier-label { display:flex; align-items:center; gap:7px; font-weight:700; font-size:13px; }
+.map-hier-step { flex:none; width:22px; height:22px; border-radius:50%; display:grid; place-items:center; background:var(--blush); color:var(--accent); font-size:12px; font-weight:800; }
+.map-hier-field.is-done .map-hier-step { background:#1c7a3f; color:#fff; }
+.map-hier-field.is-next .map-hier-step { background:var(--accent); color:#fff; }
+.map-hier-now { font-style:normal; font-weight:600; font-size:11px; color:var(--accent); background:var(--blush); border-radius:999px; padding:1px 8px; }
+.map-hier-field select { height:44px; font-size:15px; margin-top:6px; border-radius:10px; }
+.map-progress-card { flex-direction:column; align-items:stretch; gap:7px; border-color:#f3c6d0; background:linear-gradient(120deg,#fff5f7,#fff); }
+.map-progress-top, .map-progress-sub { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.map-progress-title { font-weight:800; font-size:14px; color:var(--accent); }
+.map-progress { height:10px; border-radius:999px; background:#f6e3e8; overflow:hidden; }
+.map-progress > span { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,var(--accent),#e85d7a); transition:width .35s ease; }
+.map-next-btn { margin-left:auto; font-weight:800; }
+.map-card.is-next { border-color:var(--accent); box-shadow:0 6px 20px rgba(60,10,20,.13); }
+.map-next-hint { margin:7px 0 0; font-size:12px; font-weight:700; color:var(--accent); }
+.map-search-wrap { display:flex; align-items:center; gap:8px; margin-top:8px; border:1px solid var(--line-strong); border-radius:12px; padding:0 12px; background:#fff; }
+.map-search-wrap:focus-within { outline:2px solid var(--accent); outline-offset:1px; }
+.map-search-wrap .map-search { border:0; margin-top:0; padding-left:0; }
+.map-search-wrap .map-search:focus { outline:none; }
+.map-sugg-title { margin:0; padding:9px 12px; font-size:12px; font-weight:800; color:var(--accent); background:#fff5f7; border-bottom:1px solid var(--line); }
+.map-option.is-best { background:linear-gradient(120deg,#fff5f7,#fff); }
+.map-option.is-best .map-option-name { font-size:15px; }
+.map-option-price small { display:block; font-size:11px; color:var(--muted); font-weight:600; text-align:right; margin-top:2px; }
 .map-sugg { margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
 .map-option { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 8px 12px; border: 0; border-top: 1px solid var(--line); background: #fff; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
 .map-option:first-child { border-top: 0; box-shadow: inset 3px 0 0 var(--accent); }
