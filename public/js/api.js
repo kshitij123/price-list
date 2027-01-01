@@ -47,4 +47,10 @@ export const api = {
   createQuote: q => request('/api/quotes', { method: 'POST', body: q }),
   updateQuote: (id, q) => request(`/api/quotes/${id}`, { method: 'PUT', body: q }),
   deleteQuote: id => request(`/api/quotes/${id}`, { method: 'DELETE' }),
+  // Scan-to-parchi (Sarvam proxy; needs PIN login, key stays on the server)
+  scanConfig: () => request('/api/scan/config'),
+  scanParse: body => request('/api/scan/parse', { method: 'POST', body }),
+  scanExtract: body => request('/api/scan/extract', { method: 'POST', body }),
+  scanGodown: body => request('/api/scan/godown', { method: 'POST', body }),
+  scanJob: (jobId, kind) => request(`/api/scan/jobs/${encodeURIComponent(jobId)}?kind=${kind || 'extract'}`),
 };

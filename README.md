@@ -304,6 +304,8 @@ Each product comes back with `price: { customer, retailer, distributor, premium 
 | `ADMIN_PIN` | *(none)* | turns on price editing |
 | `SESSION_SECRET` | *(random per start)* | keeps logins valid across restarts |
 | `SESSION_DAYS` | `30` | how long an unlock lasts |
+| `SARVAM_API_KEY` | *(none)* | Scan-to-parchi photo-reading (`SCAN_MODE=extract` default). Server-only — never commit it, never put it in the browser. Locally it can live in gitignored `.env.local` (see hint in `server/config.js`). On Netlify set it in the dashboard/site env vars. |
+| `SCAN_MODE` | `extract` | `extract` (structured lines, ₹1.00/page basic) or `parse` (Markdown, ₹0.50/page). Extract won the sample spike (see below). |
 
 ## Things to know before you deploy
 
@@ -315,3 +317,31 @@ Each product comes back with `price: { customer, retailer, distributor, premium 
   throw-away filesystem), and back up `data/` now and then.
 - The current quote and the last-loaded catalog are saved in your phone's browser.
 - Use **Add to Home Screen** on your phone to get an app-like icon.
+
+## Scan-to-parchi (`#/scan`, branch `feature/scan-parchi`)
+
+Photograph a customer's handwritten list (1–3 pages) → Sarvam reads it → you **check every line** → pick a
+brand/model per line (suggestions from the catalog; your picks are remembered) → print a **godown slip**
+(no prices, dotted line to write the available quantity) → type the available quantities (or photograph
+Rinku's slip) → print the **final parchi** (58/80 mm Bluetooth thermal or WhatsApp PDF). One scan can be
+**copied** and re-mapped for another customer without re-photographing; a finished parchi can open in Quotes.
+
+Entry points: Home dashboard card ("Scan parchi", shows *n in progress*), Quotes → Saved button, and the
+Settings (☰) menu. The journey lives under the Quotes tab (no new bottom-nav tab). Parchis are saved **on
+this device only** (`pl.purchases.v1`, like saved quotes); photos are sent to Sarvam only for reading and
+are downscaled in the browser first. Reading requires the shop PIN login, which also protects the key.
+If Sarvam credits run out (HTTP 402) the app says so and everything except photo-reading keeps working.
+
+**Reader choice (spike, `npm run scan:spike`):** Parse vs Extract were both run on the three sample
+parchis (`scripts/scan-ground-truth.json` is the hand-checked answer list; the photos themselves stay
+local and uncommitted). Extract returned all 28 lines structured — including ditto expansion
+(`" = same as above`), `4+1=5` corrections and sizes like `6A` / `12-way` — so it is the default
+(`SCAN_MODE=extract`, ₹1.00/page basic = ~₹3 per 3-page parchi; Parse at ₹0.50/page remains as a
+fallback). Known limits: crossed-out numbers (e.g. a scribbled `20`) are read as written and flagged for
+the mandatory Check step; catalog has prices only, no stock, so godown availability is per-parchi.
+
+Server endpoints (all behind the PIN login): `GET /api/scan/config`,
+`POST /api/scan/extract|parse|godown` `{pages:[{dataUrl}]}`, `GET /api/scan/jobs/:jobId?kind=…` for
+polling when a job outlives the HTTP request (Netlify Functions return `202 {pending, jobId}` and the
+browser polls). Helpers live in `public/js/scanParse.js` (shared client/server), tests in
+`scripts/scan-test.js` (run by `npm test`).

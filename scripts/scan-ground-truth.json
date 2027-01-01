@@ -1,0 +1,33 @@
+{
+  "note": "Hand-checked from receipt1.jpg..receipt3.jpg (customer handwriting, NOT committed as photos). '11'/'\"' after a leading number = ditto above. Qty column is the right-hand number (written under Rate). Lines 16, 22 names are partly illegible even by eye — flagged uncertain.",
+  "lines": [
+    { "text": "12 module plate", "size": "12 module", "qty": 6 },
+    { "text": "12 module plate", "size": "8 module", "qty": 11 },
+    { "text": "12 module plate", "size": "6 module", "qty": 11 },
+    { "text": "12 module plate", "size": "4 module", "qty": 5 },
+    { "text": "12 module plate", "size": "3 module", "qty": 8 },
+    { "text": "12 module plate", "size": "2 module", "qty": 5 },
+    { "text": "6A switch", "size": "6A", "qty": 160 },
+    { "text": "6A socket", "size": "6A", "qty": 50 },
+    { "text": "16A switch", "size": "16A", "qty": 20 },
+    { "text": "16A socket", "size": "16A", "qty": 20 },
+    { "text": "bell switch", "size": null, "qty": 20 },
+    { "text": "2-way switch", "size": "2-way", "qty": 4 },
+    { "text": "LED unit", "size": null, "qty": 35 },
+    { "text": "fan kit", "size": null, "qty": 10 },
+    { "text": "regulator", "size": null, "qty": 8 },
+    { "text": "all purpose?", "size": null, "qty": 10, "uncertain": true },
+    { "text": "round kit", "size": null, "qty": 40 },
+    { "text": "holder", "size": null, "qty": 18 },
+    { "text": "hanging rod", "size": null, "qty": 15 },
+    { "text": "MCB box 12-way", "size": "12-way", "qty": 2 },
+    { "text": "MCB 10A", "size": "10A", "qty": 4 },
+    { "text": "MCB 20A", "size": "20A", "qty": 5 },
+    { "text": "MCB 25A", "size": "25A", "qty": 5 },
+    { "text": "2 pole 40A", "size": "40A", "qty": 2 },
+    { "text": "black plate 2 inch", "size": "2 inch", "qty": 100 },
+    { "text": "black plate 2.5 inch", "size": "2.5 inch", "qty": 20 },
+    { "text": "black plate 1.5 inch", "size": "1.5 inch", "qty": 30 },
+    { "text": "teptol", "size": null, "qty": 15, "uncertain": true }
+  ]
+}

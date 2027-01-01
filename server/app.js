@@ -31,6 +31,7 @@ import { createCatalogService } from './services/catalogService.js';
 import { createAdminService, ValidationError } from './services/adminService.js';
 import { createQuoteService } from './services/quoteService.js';
 import { createSheetService } from './services/sheetService.js';
+import { createScanService, ScanError } from './services/scanService.js';
 import { createDlpCheck } from './dlp.js';
 import { createAuth } from './auth.js';
 
@@ -51,6 +52,11 @@ function createApp({ repos, config }) {
   const sheets = createSheetService(repos.products);
   const quotes = createQuoteService(repos.quotes, catalog);
   const checkDlp = createDlpCheck();
+  const scan = createScanService({
+    apiKey: config.sarvamApiKey, pollMs: config.scanPollMs,
+    // Netlify Functions time out fast; return {pending, jobId} and let the client poll.
+    timeoutMs: process.env.NETLIFY ? 20000 : config.scanTimeoutMs,
+  });
   const auth = createAuth({ pin: config.adminPin, secret: config.sessionSecret, ttlDays: config.sessionDays, requireSecret: !!config.requireSessionSecret });
 
   const json = (status, body, headers = {}) => ({
@@ -121,7 +127,7 @@ function createApp({ repos, config }) {
     }
 
     // ---------- everything below needs a login ----------
-    if (p.startsWith('/api/admin/') || p.startsWith('/api/quotes')) {
+    if (p.startsWith('/api/admin/') || p.startsWith('/api/quotes') || p.startsWith('/api/scan')) {
       if (!auth.enabled) return json(503, { error: `Editing is turned off. ${auth.disabledReason}` });
       if (!auth.verify(req)) return json(401, { error: 'Please unlock with your PIN' });
     }
@@ -169,6 +175,31 @@ function createApp({ repos, config }) {
       if (m === 'POST') return json(201, await quotes.create(readJson(req)));
     }
 
+    // ---------- scan-to-parchi (Sarvam proxy; PIN login required, key stays server-side) ----------
+    if (p === '/api/scan/config' && m === 'GET') {
+      return json(200, { enabled: scan.enabled(), mode: config.scanMode }, { 'Cache-Control': 'no-store' });
+    }
+    if (m === 'POST' && (p === '/api/scan/parse' || p === '/api/scan/extract' || p === '/api/scan/godown')) {
+      const body = readJson(req, 8 * 1024 * 1024);
+      const files = decodePages(body.pages);
+      const kind = p === '/api/scan/parse' ? 'parse' : 'extract';
+      const result = p === '/api/scan/parse' ? await scan.parse(files)
+        : p === '/api/scan/godown' ? await scan.extractAvailable(files)
+        : await scan.extract(files);
+      return json(result.pending ? 202 : 200, result, { 'Cache-Control': 'no-store' });
+    }
+    mm = p.match(/^\/api\/scan\/jobs\/([\w-]+)$/);
+    if (m === 'GET' && mm) {
+      const kind = req.url.searchParams.get('kind') === 'parse' ? 'parse' : 'extract';
+      const st = await scan.getStatus(mm[1]);
+      const s = String(st.status || '').toLowerCase();
+      if (s === 'completed' || s === 'partially_completed') {
+        return json(200, { jobId: mm[1], kind, done: true, ...(await scan.resultsFor(kind, mm[1])) }, { 'Cache-Control': 'no-store' });
+      }
+      if (s === 'failed' || s === 'rejected') return json(502, { error: 'Sarvam could not read that photo. Try a clearer one.' });
+      return json(200, { jobId: mm[1], kind, done: false, status: s }, { 'Cache-Control': 'no-store' });
+    }
+
     mm = p.match(/^\/api\/quotes\/([a-f0-9]{16})$/);
     if (mm) {
       if (m === 'GET') { const q = await quotes.get(mm[1]); return q ? json(200, q) : json(404, { error: 'Not found' }); }
@@ -183,6 +214,7 @@ function createApp({ repos, config }) {
     try {
       return await route(req);
     } catch (err) {
+      if (err instanceof ScanError) return json(err.status, { error: err.message, code: err.code });
       if (err instanceof ValidationError) return json(400, { error: err.message });
       if (err instanceof HttpError) return json(err.status, { error: err.message });
       console.error(err);
@@ -191,6 +223,17 @@ function createApp({ repos, config }) {
   }
 
   return { handle, auth };
+}
+
+function decodePages(pages) {
+  if (!Array.isArray(pages) || !pages.length || pages.length > 10) throw new HttpError(400, 'Send 1–10 page photos');
+  return pages.map((p, i) => {
+    const m = /^data:image\/(jpeg|png|webp);base64,(.+)$/s.exec(String(p.dataUrl || p.data || ''));
+    if (!m) throw new HttpError(400, `Page ${i + 1} is not a JPEG/PNG photo`);
+    const buffer = Buffer.from(m[2], 'base64');
+    if (!buffer.length || buffer.length > 5 * 1024 * 1024) throw new HttpError(413, `Page ${i + 1} photo is too large`);
+    return { name: p.name || `page${i + 1}.jpg`, buffer, type: `image/${m[1]}` };
+  });
 }
 
 function clampInt(v, min, max, dflt) {

@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+// Checks for the scan-to-parchi helpers (no network, no photos).
+//   node scripts/scan-test.js   (also run by `npm test`)
+import assert from 'node:assert';
+import { parseQty, extractSize, normalizeLines, parseMarkdownText, linesFromExtract, scoreLines } from '../public/js/scanParse.js';
+import { createScanService, ScanError, LINE_SCHEMA } from '../server/services/scanService.js';
+
+// quantities: corrections, plain numbers
+assert.deepStrictEqual(parseQty('4+1=5'), { qty: 5, corrected: true });
+assert.strictEqual(parseQty('160').qty, 160);
+assert.strictEqual(parseQty('').qty, null);
+assert.strictEqual(parseQty(20).qty, 20);
+
+// sizes hidden inside names
+assert.strictEqual(extractSize('6Amp switch').size, '6A');
+assert.strictEqual(extractSize('16 A socket').size, '16A');
+assert.strictEqual(extractSize('MCB Box 12 way').size, '12-way');
+assert.strictEqual(extractSize('12 module plate').size, '12 module');
+assert.strictEqual(extractSize('Black Pearl 2½').size, '2.5 inch');
+assert.strictEqual(extractSize('holder').size, null);
+
+// ditto marks: `8 "` and `6 ___ 11` under "12 module plate"
+const dittoed = normalizeLines([
+  { text: '12 module plate', qtyRaw: '6' },
+  { text: '8 "', qtyRaw: '11' },
+  { text: '6 ___ 11', qtyRaw: '11' },
+  { text: '6Amp switch', qtyRaw: '160' },
+]);
+assert.strictEqual(dittoed[1].text, '8 module plate');
+assert.strictEqual(dittoed[1].size, '8 module');
+assert.strictEqual(dittoed[1].qty, 11);
+assert.strictEqual(dittoed[2].size, '6 module');
+assert.strictEqual(dittoed[3].size, '6A');
+assert.strictEqual(dittoed[3].qty, 160);
+
+// markdown: table rows, `desc = qty` lines, boilerplate filtered, dupes removed
+const md = [
+  '| Sr. No. | Description | Rate |', '|---|---|---|', '| 1 | Bell switch | 20 |',
+  'Fan kit = 10', 'receipt1.jpg', 'https://example.com/x?X-Amz=1', 'Bell switch = 20',
+].join('\n');
+const fromMd = parseMarkdownText(md);
+assert(fromMd.some(l => l.text === 'Bell switch' && l.qtyRaw === '20'), 'table row parsed');
+assert.strictEqual(fromMd.filter(l => l.text === 'Bell switch').length, 1, 'duplicate parse lines removed');
+assert(!fromMd.some(l => /receipt1|http/.test(l.text)), 'boilerplate filtered');
+
+// extract payload -> lines with confidence
+const fromExtract = linesFromExtract(
+  { line_items: [{ description: 'MCB 20 Amp', quantity: 5 }, { description: 'Holder', quantity: 18 }] },
+  { 'line_items.0': { confidence: 0.87 } },
+);
+assert.strictEqual(fromExtract[0].confidence, 0.87);
+assert.strictEqual(normalizeLines(fromExtract)[0].qty, 5);
+assert(LINE_SCHEMA.properties.line_items.items.properties.quantity, 'schema shape');
+
+// scoring (spike helper)
+const score = scoreLines([{ text: 'Holder', qty: 18 }], [{ text: 'Holder', qty: 18 }, { text: 'Fan kit', qty: 10 }]);
+assert.strictEqual(score.qtyMatch, 1);
+assert.strictEqual(score.pct, 50);
+
+// purchases store: CRUD, clone independence, alias learning (in-memory localStorage)
+const mem = new Map();
+globalThis.localStorage = {
+  getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+  setItem: (k, v) => mem.set(k, String(v)),
+  removeItem: (k) => mem.delete(k),
+};
+const { purchases, aliases, blankLine } = await import('../public/js/purchases.js');
+const p = purchases.create({ customer: 'Mukesh', lines: [blankLine({ text: 'Holder', qty: 18, productId: 'prod1' })] });
+assert.strictEqual(purchases.get(p.id).customer, 'Mukesh');
+const copy = purchases.clone(p.id);
+assert.strictEqual(copy.stage, 'map');
+copy.lines[0].productId = 'prod2';
+purchases.update(copy.id, { lines: copy.lines });
+assert.strictEqual(purchases.get(p.id).lines[0].productId, 'prod1', 'clone is independent');
+aliases.learn('12 module plate', '8 module', 'prodX');
+assert.strictEqual(aliases.get('12 Module Plate', '8 module'), 'prodX', 'alias remembered (case-insensitive)');
+assert.strictEqual(purchases.inProgressCount(), 2);
+purchases.delete(p.id);
+assert.strictEqual(purchases.get(p.id), null);
+
+// scanService with a fake Sarvam: submit -> poll -> results, and 402 mapping
+const calls = [];
+const fakeFetch = async (url, init) => {
+  calls.push(url);
+  const json = (obj, status = 200) => ({ ok: status < 400, status, json: async () => obj, text: async () => JSON.stringify(obj) });
+  if (url.endsWith('/job/extract')) return json({ job_id: 'job1', status: 'pending' }, 201);
+  if (url.endsWith('/job/job1/status')) return json({ status: 'completed' });
+  if (url.endsWith('/job/job1/results')) return json({ result: { line_items: [{ description: 'Holder', quantity: 18 }] }, annotations: {} });
+  if (url.endsWith('/job/parse')) return json({ error: 'no credits' }, 402);
+  return json({}, 404);
+};
+const svc = createScanService({ apiKey: 'test-key', pollMs: 1, fetchImpl: fakeFetch });
+const res = await svc.extract([{ name: 'p.jpg', buffer: Buffer.from('x'), type: 'image/jpeg' }]);
+assert.strictEqual(res.lines[0].text, 'Holder');
+assert.strictEqual(res.lines[0].qty, 18);
+await assert.rejects(() => svc.parse([{ name: 'p.jpg', buffer: Buffer.from('x') }]),
+  (e) => e instanceof ScanError && e.status === 402 && /credits finished/.test(e.message));
+assert(!svc.enabled() === false);
+
+console.log('OK: scanParse (ditto/size/qty), purchases store, scanService fake-Sarvam flow');

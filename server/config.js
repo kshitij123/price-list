@@ -1,8 +1,21 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA = path.join(__dirname, '..', 'data');
+
+// Local dev: pick up .env.local (gitignored) if the key isn't in the real env.
+// On Netlify the file doesn't exist; SARVAM_API_KEY is set in the dashboard.
+try {
+  const envLocal = path.join(__dirname, '..', '.env.local');
+  if (!process.env.SARVAM_API_KEY && fs.existsSync(envLocal)) {
+    for (const line of fs.readFileSync(envLocal, 'utf8').split(/\r?\n/)) {
+      const m = line.match(/^([A-Z_]+)=(.*)$/);
+      if (m && !process.env[m[1]]) process.env[m[1]] = m[2].trim();
+    }
+  }
+} catch { /* env vars still win */ }
 
 // All settings come from environment variables, with safe defaults.
 export default {
@@ -20,4 +33,10 @@ export default {
   // Keeps logins valid across restarts. If unset, a random one is used (log in again after a restart).
   sessionSecret: process.env.SESSION_SECRET || '',
   sessionDays: Number(process.env.SESSION_DAYS) || 30,
+  // Sarvam Document AI (Scan-to-Parchi). Server-only; never sent to the browser.
+  // SCAN_MODE: 'extract' (structured, ₹1/page) or 'parse' (markdown, ₹0.50/page) — see spike notes.
+  sarvamApiKey: process.env.SARVAM_API_KEY || '',
+  scanMode: process.env.SCAN_MODE === 'parse' ? 'parse' : 'extract',
+  scanPollMs: Number(process.env.SCAN_POLL_MS) || 4000,
+  scanTimeoutMs: Number(process.env.SCAN_TIMEOUT_MS) || 240000,
 };

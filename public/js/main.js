@@ -10,6 +10,7 @@ import * as quotes from './views/quotes.js';
 import * as updates from './views/updates.js';
 import * as manage from './views/manage.js';
 import * as edit from './views/edit.js';
+import * as scan from './views/scan.js';
 
 const ROUTES = [
   [/^\/wires$/, wires, () => ({}), 'compare'],
@@ -19,6 +20,7 @@ const ROUTES = [
   [/^\/updates$/, updates, () => ({}), 'updates'],
   [/^\/manage$/, manage, () => ({}), 'manage'],
   [/^\/edit\/([^/]+)$/, edit, m => ({ id: decodeURIComponent(m[1]) }), 'manage'],
+  [/^\/scan(?:\/([^/]+))?$/, scan, m => ({ id: m[1] && decodeURIComponent(m[1]) }), 'quotes'],
 ];
 
 const viewEl = document.getElementById('view');

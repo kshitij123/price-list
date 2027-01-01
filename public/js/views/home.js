@@ -5,6 +5,7 @@ import { state, search, recentProducts } from '../store.js';
 import { esc, shortDate } from '../format.js';
 import { settingsButton, icon, renderList, brandMark } from '../ui.js';
 import { bindAdd, rateButton, bindRateSheet } from './common.js';
+import { purchases } from '../purchases.js';
 
 const BRAND_LIMIT = 12;
 const QUICK = [['MCB', 'mcb'], ['Switches', 'switch'], ['Modular sheets', 'sheet'], ['LED lamps', 'led lamp'], ['Boxes', 'box'], ['Fans', 'fan'], ['Iron press', 'iron'], ['Immersion rod', 'immersion rod']];
@@ -96,7 +97,14 @@ export function render(el, params, signal) {
       seen.add(p.subBrandId);
       return true;
     }).slice(0, 4);
-    body.innerHTML = `<div class="page dashboard">${brandTiles(expanded)}
+    const inProgress = purchases.inProgressCount();
+    body.innerHTML = `<div class="page dashboard">
+      <section class="compare-card scan-card">
+        <h2 class="h2">Scan parchi 📷${inProgress ? ` <span class="muted" style="font-size:12px">· ${inProgress} in progress</span>` : ''}</h2>
+        <p class="muted" style="margin:4px 0 8px">Photograph a handwritten list — check it, pick models, print the godown slip and final bill.</p>
+        <a class="btn primary" href="#/scan">Scan a parchi ${icon.chevron}</a>
+      </section>
+      ${brandTiles(expanded)}
       ${categoryTiles()}
       <section class="compare-card">
         <h2 class="h2">Compare prices</h2>

@@ -10,3 +10,6 @@ data/quotes.json
 
 # Locally generated DLP access code
 .dlp-pin.txt
+
+.env.local
+receipt*.jpg

@@ -10,7 +10,7 @@ const logo = new Image();
 logo.src = '/images/rse-logo.png?v=2';
 
 // Keep an item together across page breaks and use the full width for names.
-function receiptPages(items, width, summary) {
+function receiptPages(items, width, summary, { picking = false } = {}) {
   const { issued, customer, total, note, contact, mobile, terms } = summary;
   const pages = [];
   const canvas = document.createElement('canvas');
@@ -93,7 +93,7 @@ function receiptPages(items, width, summary) {
   centered(customer, 'bold 28px sans-serif', 35);
   if (mobile) centered('Tel ' + mobile, '20px sans-serif', 32);
   y += 20;
-  pair('Items', 'Unit price', '20px sans-serif', 42);
+  pair('Items', picking ? 'Req qty · write avl qty' : 'Unit price', '20px sans-serif', 42);
   ctx.fillRect(12, y + 4, space, 2);
   y += 18;
 
@@ -161,7 +161,7 @@ function receiptPages(items, width, summary) {
   }
   ctx.font = 'bold 34px sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('Total', 12, y + 36);
+  ctx.fillText(picking ? 'Write avl qty on dots above' : 'Total', 12, y + 36);
   grandTotal.draw(width - 12 - grandTotal.span, y + (stackedTotal ? 78 : 36));
   y += stackedTotal ? 96 : 54;
   ctx.fillRect(12, y, space, 2);
@@ -189,17 +189,22 @@ function receiptPages(items, width, summary) {
 const canPrint = () => !!navigator.bluetooth?.requestDevice && window.isSecureContext;
 export const receiptLabel = 'Preview receipt';
 
-export function showReceipt(body, lines, customer = '') {
+export function showReceipt(body, lines, customer = '', opts = {}) {
+  // opts.mode: 'quote' (default) | 'picking' (godown slip: no prices, dotted "New qty" line
+  // to write available qty in pen) | 'final' (final parchi with actual quantities)
+  const picking = opts.mode === 'picking';
+  const title = opts.title || (picking ? 'Godown slip' : opts.mode === 'final' ? 'Final parchi' : receiptLabel);
   const now = new Date();
   const summary = {
     issued: date(now.toISOString()),
     customer: customer.trim(),
-    total: money(quoteTotal(lines)),
-    note: lines.some(line => line.unit == null) ? 'Unpriced items excluded' : '',
+    total: picking ? '' : money(quoteTotal(lines)),
+    note: picking ? '' : lines.some(line => line.unit == null) ? 'Unpriced items excluded' : '',
   };
   const content = lines.map(({ p, qty, unit }) => ({
-    name: p.name, qty, price: unit == null ? 'On request' : money(unit),
-    savings: unit != null && p.mrp > unit
+    name: p.name, qty,
+    price: picking ? 'Avl ______' : unit == null ? 'On request' : money(unit),
+    savings: !picking && unit != null && p.mrp > unit
       ? { mrp: money(p.mrp), discount: money((p.mrp - unit) * qty) } : null,
   }));
   let text, header;
@@ -208,7 +213,7 @@ export function showReceipt(body, lines, customer = '') {
   dialog.setAttribute('aria-labelledby', 'receipt-title');
   dialog.innerHTML = `
     <div class="sheet-top">
-      <h2 id="receipt-title">${receiptLabel}</h2>
+      <h2 id="receipt-title">${title}</h2>
       <button type="button" data-options aria-label="Edit receipt details" aria-expanded="false">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
           <path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/>
@@ -308,7 +313,7 @@ export function showReceipt(body, lines, customer = '') {
         const trigger = body.querySelector('#receipt');
         if (trigger) {
           trigger.disabled = false;
-          trigger.textContent = receiptLabel;
+          trigger.textContent = title;
         }
         if (dialog.isConnected && !dialog.open) dialog.showModal();
       }
@@ -351,7 +356,7 @@ export function showReceipt(body, lines, customer = '') {
     draw();
   };
   let pages;
-  const pdfName = () => width.value === '384' ? 'quotation-58mm.pdf' : 'quotation-80mm.pdf';
+  const pdfName = () => width.value === '384' ? `${picking ? 'godown-slip' : 'quotation'}-58mm.pdf` : `${picking ? 'godown-slip' : 'quotation'}-80mm.pdf`;
   // Web Share needs a user gesture. Pass only the file, with no text or URL.
   shareButton.onclick = async () => {
     const fallback = 'File sharing is unavailable here. Try WhatsApp PDF in a browser that supports sharing files.';
@@ -380,7 +385,7 @@ export function showReceipt(body, lines, customer = '') {
     const dots = Number(width.value);
     header = null;
     text = supported && logo.naturalWidth ? receiptText(content, dots, summary) : null;
-    pages = receiptPages(content, dots, summary);
+    pages = receiptPages(content, dots, summary, { picking });
     if (text && logo.naturalWidth) {
       header = pages[0].getContext('2d').getImageData(0, headerTop, dots, headerHeight);
     }
@@ -402,4 +407,14 @@ export function showReceipt(body, lines, customer = '') {
       else update();
     });
   }
+}
+
+/** Godown picking slip: item + requested qty, no prices, dotted line for available qty. */
+export function showPickingSlip(body, lines, customer = '') {
+  return showReceipt(body, lines, customer, { mode: 'picking' });
+}
+
+/** Final parchi: real model, actual qty, rate, amount and total. */
+export function showFinalParchi(body, lines, customer = '') {
+  return showReceipt(body, lines, customer, { mode: 'final' });
 }

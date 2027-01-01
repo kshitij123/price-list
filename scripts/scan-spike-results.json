@@ -1,0 +1,1274 @@
+{
+  "at": "2027-01-01T04:42:29.915Z",
+  "modes": {
+    "parse": {
+      "lines": [
+        {
+          "text": "01a2cf8e-77b8-7cae-a956-4bc3ee1501b8",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "digitise",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "completed",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "receipt1.jpg",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "completed",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "en-IN",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "2027-01-01T06:04:30Z",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "completed",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "Name: _______________ Date: _______________",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "12 Module Light =",
+          "size": "12 module",
+          "qty": 6,
+          "qtyRaw": "6",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "8 \" =",
+          "size": "8 inch",
+          "qty": 11,
+          "qtyRaw": "11",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "6 \" =",
+          "size": "6 inch",
+          "qty": 11,
+          "qtyRaw": "11",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "4 \" =",
+          "size": "4 inch",
+          "qty": 5,
+          "qtyRaw": "5",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "3 \" =",
+          "size": "3 inch",
+          "qty": 8,
+          "qtyRaw": "8",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "2 \" =",
+          "size": "2 inch",
+          "qty": 5,
+          "qtyRaw": "5",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "6 Amp Switch =",
+          "size": "6A",
+          "qty": 160,
+          "qtyRaw": "160",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "6 Amp Socket =",
+          "size": "6A",
+          "qty": 50,
+          "qtyRaw": "50",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "16 Amp Switch =",
+          "size": "16A",
+          "qty": 20,
+          "qtyRaw": "20",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "16 Amp Socket =",
+          "size": "16A",
+          "qty": 20,
+          "qtyRaw": "20",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "KABEL",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "p1-b1",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "Name: _______________ Date: _______________",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "12 Module Light =",
+          "size": "12 module",
+          "qty": 6,
+          "qtyRaw": "6",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "8 \" =",
+          "size": "8 inch",
+          "qty": 11,
+          "qtyRaw": "11",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "6 \" =",
+          "size": "6 inch",
+          "qty": 11,
+          "qtyRaw": "11",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "4 \" =",
+          "size": "4 inch",
+          "qty": 5,
+          "qtyRaw": "5",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "3 \" =",
+          "size": "3 inch",
+          "qty": 8,
+          "qtyRaw": "8",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "2 \" =",
+          "size": "2 inch",
+          "qty": 5,
+          "qtyRaw": "5",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "6 Amp Switch =",
+          "size": "6A",
+          "qty": 160,
+          "qtyRaw": "160",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "6 Amp Socket =",
+          "size": "6A",
+          "qty": 50,
+          "qtyRaw": "50",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "16 Amp Switch =",
+          "size": "16A",
+          "qty": 20,
+          "qtyRaw": "20",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "16 Amp Socket =",
+          "size": "16A",
+          "qty": 20,
+          "qtyRaw": "20",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "KABEL",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "paragraph",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "receipt2.jpg",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "completed",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "en-IN",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "2027-01-01T06:04:30Z",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "completed",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "TRULY GREEN WIRE",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "WITH HEAT GUARD TECHNOLOGY",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "Name: _______________ Date: _______________",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "Bell switch",
+          "size": null,
+          "qty": 90,
+          "qtyRaw": "= 90",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "2 Way switch",
+          "size": "2-way",
+          "qty": 4,
+          "qtyRaw": "= 4",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "LED light",
+          "size": null,
+          "qty": 35,
+          "qtyRaw": "= 35",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Fan kit",
+          "size": null,
+          "qty": 10,
+          "qtyRaw": "= 10",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Regulator",
+          "size": null,
+          "qty": 8,
+          "qtyRaw": "= 8",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Airgull",
+          "size": null,
+          "qty": 10,
+          "qtyRaw": "= 10",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Round kit",
+          "size": null,
+          "qty": 40,
+          "qtyRaw": "= 40",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Holder",
+          "size": null,
+          "qty": 18,
+          "qtyRaw": "= 18",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Minging rod",
+          "size": null,
+          "qty": 15,
+          "qtyRaw": "= 15",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "MCB Box 12 way",
+          "size": "12-way",
+          "qty": 2,
+          "qtyRaw": "= 2",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Total: 2",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "Download RR Connect App",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "p1-b1",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "TRULY GREEN WIRE",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "WITH HEAT GUARD TECHNOLOGY",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "Name: _______________ Date: _______________",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "Bell switch",
+          "size": null,
+          "qty": 90,
+          "qtyRaw": "= 90",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "2 Way switch",
+          "size": "2-way",
+          "qty": 4,
+          "qtyRaw": "= 4",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "LED light",
+          "size": null,
+          "qty": 35,
+          "qtyRaw": "= 35",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Fan kit",
+          "size": null,
+          "qty": 10,
+          "qtyRaw": "= 10",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Regulator",
+          "size": null,
+          "qty": 8,
+          "qtyRaw": "= 8",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Airgull",
+          "size": null,
+          "qty": 10,
+          "qtyRaw": "= 10",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Round kit",
+          "size": null,
+          "qty": 40,
+          "qtyRaw": "= 40",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Holder",
+          "size": null,
+          "qty": 18,
+          "qtyRaw": "= 18",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Minging rod",
+          "size": null,
+          "qty": 15,
+          "qtyRaw": "= 15",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "MCB Box 12 way",
+          "size": "12-way",
+          "qty": 2,
+          "qtyRaw": "= 2",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Total: 2",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "Download RR Connect App",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "paragraph",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "receipt3.jpg",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "completed",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "en-IN",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "2027-01-01T06:04:30Z",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "completed",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "INDIA'S NO. 1 EXPORTER OF WIRES & CABLES",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "Name: _______________ Date: _______________",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "MCB 10 Amp",
+          "size": "10A",
+          "qty": 4,
+          "qtyRaw": "= 4",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "MCB 20 Amp",
+          "size": "20A",
+          "qty": 5,
+          "qtyRaw": "= 4 + 1 = 5",
+          "confidence": 0.6,
+          "warnings": [
+            "corrected quantity (e.g. 4+1=5)"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "MCB 25 Amp",
+          "size": "25A",
+          "qty": 5,
+          "qtyRaw": "= 4 + 1 = 5",
+          "confidence": 0.6,
+          "warnings": [
+            "corrected quantity (e.g. 4+1=5)"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "2 Pole MCB/Key 40 Amp",
+          "size": "40A",
+          "qty": 2,
+          "qtyRaw": "= 2",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Black Pea 2\"",
+          "size": "2 inch",
+          "qty": 100,
+          "qtyRaw": "= 100",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "2 1/2",
+          "size": null,
+          "qty": 20,
+          "qtyRaw": "= 20",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "1 1/2",
+          "size": null,
+          "qty": 30,
+          "qtyRaw": "= 30",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Topol",
+          "size": null,
+          "qty": 15,
+          "qtyRaw": "= 15",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Download RR Connect App",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "p1-b1",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "INDIA'S NO. 1 EXPORTER OF WIRES & CABLES",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "Name: _______________ Date: _______________",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "MCB 10 Amp",
+          "size": "10A",
+          "qty": 4,
+          "qtyRaw": "= 4",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "MCB 20 Amp",
+          "size": "20A",
+          "qty": 5,
+          "qtyRaw": "= 4 + 1 = 5",
+          "confidence": 0.6,
+          "warnings": [
+            "corrected quantity (e.g. 4+1=5)"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "MCB 25 Amp",
+          "size": "25A",
+          "qty": 5,
+          "qtyRaw": "= 4 + 1 = 5",
+          "confidence": 0.6,
+          "warnings": [
+            "corrected quantity (e.g. 4+1=5)"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "2 Pole MCB/Key 40 Amp",
+          "size": "40A",
+          "qty": 2,
+          "qtyRaw": "= 2",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Black Pea 2\"",
+          "size": "2 inch",
+          "qty": 100,
+          "qtyRaw": "= 100",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "2 1/2",
+          "size": null,
+          "qty": 20,
+          "qtyRaw": "= 20",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "1 1/2",
+          "size": null,
+          "qty": 30,
+          "qtyRaw": "= 30",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Topol",
+          "size": null,
+          "qty": 15,
+          "qtyRaw": "= 15",
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Download RR Connect App",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        },
+        {
+          "text": "paragraph",
+          "size": null,
+          "qty": null,
+          "qtyRaw": "",
+          "confidence": 0.6,
+          "warnings": [
+            "quantity not read"
+          ],
+          "pageIndex": 0
+        }
+      ],
+      "score": {
+        "nameMatch": 12,
+        "qtyMatch": 2,
+        "pct": 25,
+        "predicted": 103
+      }
+    },
+    "extract": {
+      "lines": [
+        {
+          "text": "12 Module Light",
+          "size": "12 Module",
+          "qty": 6,
+          "qtyRaw": 6,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "8 Module Light",
+          "size": "8 Module",
+          "qty": 11,
+          "qtyRaw": 11,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "6 Module Light",
+          "size": "6 Module",
+          "qty": 11,
+          "qtyRaw": 11,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "4 Module Light",
+          "size": "4 Module",
+          "qty": 5,
+          "qtyRaw": 5,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "3 Module Light",
+          "size": "3 Module",
+          "qty": 8,
+          "qtyRaw": 8,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "2 Module Light",
+          "size": "2 Module",
+          "qty": 5,
+          "qtyRaw": 5,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "6 Amp Switch",
+          "size": "6 Amp",
+          "qty": 160,
+          "qtyRaw": 160,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "6 Amp Socket",
+          "size": "6 Amp",
+          "qty": 50,
+          "qtyRaw": 50,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "16 Amp Switch",
+          "size": "16 Amp",
+          "qty": 20,
+          "qtyRaw": 20,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "16 Amp Socket",
+          "size": "16 Amp",
+          "qty": 40,
+          "qtyRaw": 40,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Bell switch",
+          "size": null,
+          "qty": 2,
+          "qtyRaw": 2,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "2 Way switch",
+          "size": "2-way",
+          "qty": 4,
+          "qtyRaw": 4,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "LED light",
+          "size": null,
+          "qty": 35,
+          "qtyRaw": 35,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "fan kit",
+          "size": null,
+          "qty": 10,
+          "qtyRaw": 10,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Regulter",
+          "size": null,
+          "qty": 8,
+          "qtyRaw": 8,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Air gull",
+          "size": null,
+          "qty": 10,
+          "qtyRaw": 10,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Round kit",
+          "size": null,
+          "qty": 40,
+          "qtyRaw": 40,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Holdar",
+          "size": null,
+          "qty": 18,
+          "qtyRaw": 18,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "milling rod",
+          "size": null,
+          "qty": 15,
+          "qtyRaw": 15,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "MCB Box",
+          "size": "12 way",
+          "qty": 2,
+          "qtyRaw": 2,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "MCB",
+          "size": "10 Amp",
+          "qty": 4,
+          "qtyRaw": 4,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "MCB",
+          "size": "20 Amp",
+          "qty": 5,
+          "qtyRaw": 5,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "MCB",
+          "size": "25 Amp",
+          "qty": 5,
+          "qtyRaw": 5,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "2 Pole MCB",
+          "size": "40 Amp",
+          "qty": 2,
+          "qtyRaw": 2,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Black Pedal",
+          "size": "2\"",
+          "qty": 100,
+          "qtyRaw": 100,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Black Pedal",
+          "size": "2\u00bd",
+          "qty": 20,
+          "qtyRaw": 20,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Black Pedal",
+          "size": "1\u00bd",
+          "qty": 30,
+          "qtyRaw": 30,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        },
+        {
+          "text": "Tephol",
+          "size": null,
+          "qty": 15,
+          "qtyRaw": 15,
+          "confidence": 0.9,
+          "warnings": [],
+          "pageIndex": 0
+        }
+      ],
+      "score": {
+        "nameMatch": 14,
+        "qtyMatch": 3,
+        "pct": 30,
+        "predicted": 28
+      }
+    }
+  },
+  "winner": "extract"
+}
