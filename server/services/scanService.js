@@ -22,9 +22,9 @@ export const LINE_SCHEMA = {
       items: {
         type: 'object',
         properties: {
-          description: { type: 'string', description: 'Item as written, expanding ditto marks (", 11) to the item above but keeping the new size. E.g. "8 module plate" for a ditto line under "12 module plate".' },
+          description: { type: 'string',       description: 'Item as written, expanding ditto marks (", 11) to the item above but keeping the new size. E.g. "8 module plate" for a ditto line under "12 module plate". On printed quotation tables use the Item column plus the Specification column (e.g. "Wire 2.5 MM"); ignore Brand/Rate/Remark columns. If the quantity has a parenthetical colour breakdown like "6 Bundle (3 Red+ 3 Black)", emit ONE line per colour segment with the colour in the description: "Wire 2.5 MM Red" and "Wire 2.5 MM Black".' },
           size: { type: 'string', description: 'Size/amperage if written, e.g. "6A", "16A", "12-way", "2.5 inch"; null if none' },
-          quantity: { type: 'number', description: 'Quantity written on that line (the right-hand number). For corrections like 4+1=5 use the final 5.' },
+          quantity: { type: 'number', description: 'Quantity for THIS entry only. Take it from the Required quantity column (printed tables) or the right-hand number (handwritten lists). For corrections like 4+1=5 use the final 5. NEVER concatenate the numbers of a breakdown into one quantity: "6 Bundle (3 Red+ 3 Black)" is NOT 633 — either emit per-colour entries of 3 and 3, or one entry with quantity 6 and the breakdown kept verbatim in the description. The numbers in a parenthetical breakdown are colour splits of the leading total, not extra digits of it.' },
         },
       },
     },
@@ -41,7 +41,7 @@ export const AVAIL_SCHEMA = {
         type: 'object',
         properties: {
           description: { type: 'string', description: 'Item text as written on the slip' },
-          quantity: { type: 'number', description: 'Available quantity written against that line' },
+          quantity: { type: 'number', description: 'Available quantity written against that line. If it is a total with a parenthetical breakdown like "6 Bundle (3 Red+ 3 Black)", use the leading total 6 — never concatenate the breakdown numbers (not 633).' },
         },
       },
     },

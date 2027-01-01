@@ -158,6 +158,56 @@ test('extract normalization edges: size variants from text, bare-result payload,
   assert.ok(!pr.json.lines.some(l => /https|Estimate/.test(l.text)), 'boilerplate filtered');
 });
 
+test('regression: formatted quotation "6 Bundle (3 Red+ 3 Black)" is never 633 — parse path splits per colour with spec kept', async () => {
+  const sarvam = fakeSarvam({
+    parseMarkdown: [
+      '| S. No | Item | Specification | Brand/ Company | Rate per Bundle | Required quantity | Remark |',
+      '| 1 | Wire | 2.5 MM | | | 6 Bundle (3 Red+ 3 Black) | |',
+      '| 2 | Wire | 1.5 MM | | | 14 Bundle (4 White+ 4Red+ 6 Black) | |',
+      '| 3 | Wire | 1 MM | | | 20 Bundle (10 Yellow+ 2 Blue+4 Green+ 4 Black) | |',
+      '| 4 | Spring wire | 1 pc | | | 1 pc | |',
+      '| 5 | TAPE | 20 Pc | | | 20 Pc | |',
+    ].join('\n'),
+  });
+  const a = makeApp({ sarvam });
+  const r = await submit(a, '/api/scan/parse');
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json.lines.map(l => [l.text, l.qty]), [
+    ['Wire 2.5 MM Red', 3], ['Wire 2.5 MM Black', 3],
+    ['Wire 1.5 MM White', 4], ['Wire 1.5 MM Red', 4], ['Wire 1.5 MM Black', 6],
+    ['Wire 1 MM Yellow', 10], ['Wire 1 MM Blue', 2], ['Wire 1 MM Green', 4], ['Wire 1 MM Black', 4],
+    ['Spring wire 1 pc', 1], ['TAPE 20 Pc', 20],
+  ]);
+  assert.ok(!r.json.lines.some(l => l.qty === 633 || l.text === 'Item'), 'no 633 concatenation, no header-row leak');
+});
+
+test('regression: extract model returning concatenated 633 beside a breakdown in the description is rescued to 3+3', async () => {
+  const sarvam = fakeSarvam({
+    extractResult: { line_items: [{ description: 'Wire 2.5 MM (3 Red+ 3 Black)', quantity: 633 }] },
+  });
+  const a = makeApp({ sarvam });
+  const r = await submit(a);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json.lines.map(l => [l.text, l.qty]), [['Wire 2.5 MM Red', 3], ['Wire 2.5 MM Black', 3]]);
+});
+
+test('extract quantity string carrying the breakdown verbatim splits per colour; mismatch keeps leading total with a warning', async () => {
+  const sarvam = fakeSarvam({
+    extractResult: {
+      line_items: [
+        { description: 'Wire 2.5 MM', quantity: '6 Bundle (3 Red+ 3 Black)' },
+        { description: 'Tape', quantity: '10 Bundle (3 Red+ 3 Black)' },
+      ],
+    },
+  });
+  const a = makeApp({ sarvam });
+  const r = await submit(a);
+  assert.deepEqual(r.json.lines.map(l => [l.text, l.qty]), [
+    ['Wire 2.5 MM Red', 3], ['Wire 2.5 MM Black', 3], ['Tape', 10],
+  ]);
+  assert.match(r.json.lines[2].warnings.join(' '), /does not add up to 10/);
+});
+
 test('job polling kind param honored (parse family polled)', async () => {
   const sarvam = fakeSarvam({ parseMarkdown: '| 1 | Holder | 3 |\n' });
   const a = makeApp({ sarvam, scanTimeoutMs: 20 });
