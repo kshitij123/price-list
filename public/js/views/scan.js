@@ -9,7 +9,7 @@ import { esc, money, shortDate } from '../format.js';
 import { settingsButton, toast, requirePin, copyText } from '../ui.js';
 import { purchases, aliases, blankLine, effectiveQty, stageLabel } from '../purchases.js';
 import { localQuotes } from '../localQuotes.js';
-import { normalizeLines } from '../scanParse.js';
+import { normalizeLines, scanResultDone } from '../scanParse.js';
 import { api } from '../api.js';
 import { showPickingSlip, showFinalParchi } from '../receipt.js';
 
@@ -81,12 +81,11 @@ export function render(el, params) {
     } catch (e) { throw friendlyScanError(e); }
     const jobKind = kind === 'parse' ? 'parse' : 'extract';
     const deadline = Date.now() + 4 * 60000;
-    while (res.pending && Date.now() < deadline) {
+    while (!scanResultDone(res) && res.jobId && Date.now() < deadline) {
       await new Promise(r => setTimeout(r, 4000));
       res = await api.scanJob(res.jobId, jobKind);
-      if (!res.done) continue;
     }
-    if (res.pending || !res.done && res.jobId) throw new Error('Still reading at Sarvam — try again in a minute.');
+    if (!scanResultDone(res)) throw new Error('Still reading at Sarvam — try again in a minute.');
     return res.lines || [];
   }
 

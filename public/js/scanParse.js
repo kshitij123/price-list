@@ -195,6 +195,16 @@ export function textFromSarvamResult(payload) {
   return parts.join('\n');
 }
 
+/**
+ * Is a scan API response finished? A direct extract/parse success carries
+ * `lines` (no `done` flag); a polled job carries `done: true`; a queued job
+ * is `{ pending: true, jobId }`. (Regression: the wizard once required
+ * `done` on every response and discarded successful direct reads.)
+ */
+export function scanResultDone(res) {
+  return !!res && (res.done === true || Array.isArray(res.lines));
+}
+
 export function normKey(text, size) {
   return `${cleanText(size || '')} ${cleanText(text).toLowerCase()}`.trim();
 }

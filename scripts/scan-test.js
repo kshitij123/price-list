@@ -2,7 +2,14 @@
 // Checks for the scan-to-parchi helpers (no network, no photos).
 //   node scripts/scan-test.js   (also run by `npm test`)
 import assert from 'node:assert';
-import { parseQty, extractSize, normalizeLines, parseMarkdownText, linesFromExtract, scoreLines } from '../public/js/scanParse.js';
+import { parseQty, extractSize, normalizeLines, parseMarkdownText, linesFromExtract, scoreLines, scanResultDone } from '../public/js/scanParse.js';
+
+// scan completion check: direct success has lines but no `done` (regression: wizard discarded it)
+assert.strictEqual(scanResultDone({ jobId: 'j1', kind: 'extract', lines: [{ text: 'Holder', qty: 18 }] }), true);
+assert.strictEqual(scanResultDone({ jobId: 'j1', done: true, lines: [] }), true);
+assert.strictEqual(scanResultDone({ pending: true, jobId: 'j1' }), false);
+assert.strictEqual(scanResultDone({ jobId: 'j1', done: false }), false);
+assert.strictEqual(scanResultDone(null), false);
 import { createScanService, ScanError, LINE_SCHEMA } from '../server/services/scanService.js';
 
 // quantities: corrections, plain numbers
