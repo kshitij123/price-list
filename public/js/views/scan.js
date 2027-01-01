@@ -366,6 +366,9 @@ export function render(el, params) {
         <button type="button" class="btn" id="backReview">← Check again</button>
         <button type="button" class="btn primary" id="toGodown">Continue to godown</button>
       </div>`;
+    // drawMapKeepFocus re-renders into this same body per keystroke — bind once.
+    if (!body._mapBound) {
+    body._mapBound = true;
     body.addEventListener('input', e => {
       const card = e.target.closest('[data-line]'); const f = e.target.dataset.f;
       if (!card || !f) return;
@@ -398,6 +401,7 @@ export function render(el, params) {
       if (e.target.closest('[data-more]') && line) { mapExpanded.add(line.id); draw(); return; }
       if (e.target.closest('[data-less]') && line) { mapExpanded.delete(line.id); draw(); }
     });
+    }
     body.querySelector('#backReview').onclick = () => setStage('review');
     body.querySelector('#toGodown').onclick = () => setStage('godown');
   }
@@ -422,6 +426,8 @@ export function render(el, params) {
       const f = body.querySelector('#godFilled'); if (f) f.textContent = filledOf();
       const s = body.querySelector('#godShort');
       if (s) { const n = shortOf(); s.hidden = !n; s.textContent = `⚠ ${n} short`; }
+      const mf = body.querySelector('#markFull');
+      if (mf && !purchase.lines.some(l => l.qtyAvailable == null && l.qty != null)) mf.remove();
     };
     body.innerHTML = `
       <div class="review-summary map-summary">
@@ -461,46 +467,71 @@ export function render(el, params) {
           <button type="button" class="btn primary" id="toFinal">Final parchi</button>
         </div>
       </div>`;
-    body.addEventListener('input', e => {
-      const card = e.target.closest('[data-line]');
-      if (!card || e.target.dataset.f !== 'avail') return;
-      const line = purchase.lines.find(l => l.id === card.dataset.line);
-      if (!line) return;
-      line.qtyAvailable = e.target.value === '' ? null : Math.max(0, parseInt(e.target.value, 10) || 0);
-      save({ lines: purchase.lines });
-      // Update the row in place (no redraw, so typing/focus is untouched);
-      // the short warning itself appears on the next redraw (stepper/blur).
-      const filled = line.qtyAvailable != null;
-      const short = filled && line.qty != null && line.qtyAvailable < line.qty;
-      card.classList.toggle('is-filled', filled && !short);
-      card.classList.toggle('is-short', short);
-      const num = card.querySelector('[data-num]');
-      if (num) { num.classList.toggle('done', filled); num.classList.toggle('short', short); if (filled) num.textContent = '✓'; }
-      refreshSummary();
-    });
-    body.addEventListener('change', e => {
-      if (e.target.matches('[data-f=avail]')) draw();
-    });
-    body.addEventListener('click', e => {
-      const card = e.target.closest('[data-line]');
-      const step = e.target.closest('[data-d]');
-      if (card && step) {
-        const input = card.querySelector('[data-f=avail]');
-        input.value = Math.max(0, (parseInt(input.value, 10) || 0) + Number(step.dataset.d));
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        drawGodown(body);
-        return;
-      }
-      const full = e.target.closest('[data-full]');
-      if (card && full) {
+    // Bind delegated listeners ONCE per #body element. Never redraw on
+    // blur/stepper: replacing the row between mousedown (blur) and click
+    // swallows the tap — the next row's first tap would do nothing.
+    // Rows update in place instead, and typing keeps focus.
+    if (!body._godownBound) {
+      body._godownBound = true;
+      const updateRow = (card, line) => {
+        const filled = line.qtyAvailable != null;
+        const short = filled && line.qty != null && line.qtyAvailable < line.qty;
+        card.classList.toggle('is-filled', filled && !short);
+        card.classList.toggle('is-short', short);
+        const num = card.querySelector('[data-num]');
+        if (num) {
+          num.classList.toggle('done', filled); num.classList.toggle('short', short);
+          num.textContent = filled ? '✓' : purchase.lines.findIndex(l => l.id === line.id) + 1;
+        }
+        const fullBtn = card.querySelector('[data-full]');
+        if (!filled && line.qty != null && !fullBtn) {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'link-btn godown-full'; b.dataset.full = ''; b.textContent = 'Full';
+          card.querySelector('.stepper').after(b);
+        } else if (filled && fullBtn) fullBtn.remove();
+        const warn = card.querySelector('.godown-warn');
+        if (short && !warn) {
+          const p = document.createElement('p');
+          p.className = 'warn-chip godown-warn';
+          p.textContent = `⚠ Only ${line.qtyAvailable} of ${line.qty} — final parchi will use ${line.qtyAvailable}`;
+          card.append(p);
+        } else if (short && warn) {
+          warn.textContent = `⚠ Only ${line.qtyAvailable} of ${line.qty} — final parchi will use ${line.qtyAvailable}`;
+        } else if (!short && warn) warn.remove();
+      };
+      body.addEventListener('input', e => {
+        const card = e.target.closest('[data-line]');
+        if (!card || e.target.dataset.f !== 'avail') return;
         const line = purchase.lines.find(l => l.id === card.dataset.line);
-        if (line && line.qty != null) { line.qtyAvailable = line.qty; save({ lines: purchase.lines }); draw(); }
-      }
-    });
-    body.querySelector('#markFull')?.addEventListener('click', () => {
-      purchase.lines.forEach(l => { if (l.qtyAvailable == null && l.qty != null) l.qtyAvailable = l.qty; });
-      save({ lines: purchase.lines }); draw();
-    });
+        if (!line) return;
+        line.qtyAvailable = e.target.value === '' ? null : Math.max(0, parseInt(e.target.value, 10) || 0);
+        save({ lines: purchase.lines });
+        updateRow(card, line);
+        refreshSummary();
+      });
+      body.addEventListener('click', e => {
+        if (e.target.closest('#markFull')) {
+          purchase.lines.forEach(l => { if (l.qtyAvailable == null && l.qty != null) l.qtyAvailable = l.qty; });
+          save({ lines: purchase.lines }); draw(); return;
+        }
+        const card = e.target.closest('[data-line]');
+        if (!card) return;
+        const line = purchase.lines.find(l => l.id === card.dataset.line);
+        const input = card.querySelector('[data-f=avail]');
+        if (e.target.closest('[data-full]') && line && line.qty != null && input) {
+          input.value = line.qty;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          return;
+        }
+        const step = e.target.closest('[data-d]');
+        if (step && input) {
+          input.value = Math.max(0, (parseInt(input.value, 10) || 0) + Number(step.dataset.d));
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      });
+    }
+    const markFullBtn = body.querySelector('#markFull');
+    if (markFullBtn && !purchase.lines.some(l => l.qtyAvailable == null && l.qty != null)) markFullBtn.remove();
     body.querySelector('#slip').onclick = () => showPickingSlip(body, receiptLines(false), purchase.customer);
     body.querySelector('#photoSlip').onclick = () => body.querySelector('#godownPhoto').click();
     body.querySelector('#godownPhoto').addEventListener('change', async e => {
