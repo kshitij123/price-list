@@ -15,9 +15,10 @@ test('ticker shows estimated balance and stays visible across page navigation', 
   const ticker = page.locator('#creditsTicker');
   await expect(ticker).toBeVisible();
   await expect(ticker).toContainText('Sarvam AI credits remaining ≈ ₹487.5');
-  // Very slim strip: measured height stays tiny even when visible.
+  // Very slim strip: 14px tall (30% slimmer than the previous 20px).
   const box = await ticker.boundingBox();
-  expect(box.height).toBeLessThanOrEqual(22);
+  expect(box.height).toBeLessThanOrEqual(15);
+  expect(box.height).toBeGreaterThanOrEqual(13);
   await expect(ticker).not.toHaveClass(/is-low/);
   // Hard-blink alert symbol: red dot + strip animation run even at healthy balance,
   // so the eye catches it without reading the figure. steps(1) = abrupt on/off blink.
