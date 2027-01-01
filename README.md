@@ -73,6 +73,19 @@ Caveat: Render's free disk is ephemeral, so `DATA_SOURCE=json` edits (price edit
 are lost on redeploy/restart — the catalog re-seeds from `data/catalog.json` in the repo. Good for testing
 the scan feature; production data remains in Netlify Blobs.
 
+This branch is developed against two identical remotes: Sahil's `sahiljain98/price-list` (production,
+Netlify) and Kshitij's fork `kshitij123/price-list` (Render deploys from there, since the Render GitHub
+App is installed on the `kshitij123` account). To keep them exact mirrors, run once per clone:
+
+```bash
+bash scripts/setup-dual-push.sh   # adds both repos as push URLs on `origin` (via github-personal SSH)
+git push origin feature/scan-parchi   # any branch → both repos
+git push origin --all --tags          # every branch + tag → both repos
+```
+
+Push URLs live in each clone's `.git/config`, so anyone pushing must run the script once on their machine
+(it needs Write access to both repos). Verify anytime with `git ls-remote` on both URLs — refs must match.
+
 ## Screens
 
 | Screen | URL | What it does |
