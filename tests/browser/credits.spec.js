@@ -14,7 +14,10 @@ test('ticker shows estimated balance and stays visible across page navigation', 
   await goto('#/');
   const ticker = page.locator('#creditsTicker');
   await expect(ticker).toBeVisible();
-  await expect(ticker).toContainText('Sarvam balance ≈ ₹487.5');
+  await expect(ticker).toContainText('Sarvam ≈ ₹487.5');
+  // Very slim strip: measured height stays tiny even when visible.
+  const box = await ticker.boundingBox();
+  expect(box.height).toBeLessThanOrEqual(22);
   await expect(ticker).not.toHaveClass(/is-low/);
 
   // Navigate to another page — ticker (outside #view) is still there.
@@ -34,7 +37,7 @@ test('low balance: amber ticker warns "kam ho raha hai"', async ({ goto, page })
   await expect(ticker).toBeVisible();
   await expect(ticker).toHaveClass(/is-low/);
   await expect(ticker).toContainText('₹40');
-  await expect(ticker).toContainText('kam ho raha hai');
+  await expect(ticker).toContainText('kam!');
 });
 
 test('exhausted estimate: red ticker says credits khatam', async ({ goto, page }) => {
@@ -45,7 +48,7 @@ test('exhausted estimate: red ticker says credits khatam', async ({ goto, page }
   await goto('#/');
   const ticker = page.locator('#creditsTicker');
   await expect(ticker).toHaveClass(/is-exhausted/);
-  await expect(ticker).toContainText('Sarvam credits khatam');
+  await expect(ticker).toContainText('Sarvam khatam');
 });
 
 test('no baseline and no spend yet: ticker hidden (nothing to warn about)', async ({ goto, page }) => {

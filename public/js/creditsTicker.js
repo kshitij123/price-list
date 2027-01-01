@@ -24,16 +24,16 @@ export function initCreditsTicker() {
         const c = await api.credits();
         if (!c || (!c.configured && !(c.usedRupees > 0))) { hide(); return; }
         el.hidden = false;
-        document.documentElement.style.setProperty('--credits-ticker-h', '26px');
+        document.documentElement.style.setProperty('--credits-ticker-h', `${el.offsetHeight}px`);
         el.classList.toggle('is-low', !!c.low && !c.exhausted);
         el.classList.toggle('is-exhausted', !!c.exhausted);
         text.textContent = !c.configured
-          ? `Sarvam kharch (andaaza): ${fmt(c.usedRupees)}`
+          ? `Sarvam kharch ≈ ${fmt(c.usedRupees)}`
           : c.exhausted
-            ? `Sarvam credits khatam lagte hain (andaaza) — dashboard check karo`
+            ? `Sarvam khatam (andaaza)`
             : c.low
-              ? `Sarvam balance ≈ ${fmt(c.estimatedRupees)} — kam ho raha hai`
-              : `Sarvam balance ≈ ${fmt(c.estimatedRupees)}`;
+              ? `Sarvam ≈ ${fmt(c.estimatedRupees)} — kam!`
+              : `Sarvam ≈ ${fmt(c.estimatedRupees)}`;
         el.title = c.configured
           ? `Andaaza: baseline ${fmt(c.baselineRupees)} − tracked kharch ${fmt(c.usedRupees)} (scan/STT/chat, GST extra). Asal balance Sarvam dashboard par.`
           : 'Andaaza kharch is server ka tracked usage hai. SARVAM_CREDITS_BASELINE_RUPEES set karne se remaining dikhega.';
@@ -47,7 +47,11 @@ export function initCreditsTicker() {
   }
 
   refresh();
-  setInterval(refresh, 60000);
+  // Near-zero cost: this endpoint never calls Sarvam (₹0 tokens) and the
+  // server answers from memory. Poll rarely as a backstop, only while the tab
+  // is visible; the balance moves only when THIS app spends, and those paths
+  // fire pl:credits-refresh immediately. Page load + focus also refresh.
+  setInterval(() => { if (!document.hidden) refresh(); }, 5 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   window.addEventListener('focus', refresh);
   window.addEventListener('pl:credits-refresh', refresh);

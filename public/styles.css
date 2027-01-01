@@ -745,7 +745,7 @@ body:has(.receipt[open]) { overflow:hidden; }
 .voice-actions { margin-top: 10px; }
 
 /* Sarvam credits ticker: slim strip pinned above every page (estimate — see creditsTicker.js). */
-.credits-ticker { position: sticky; top: 0; z-index: 30; height: 26px; display: flex; align-items: center; justify-content: center; background: var(--accent); color: #ffd9e0; font-size: 12px; font-weight: 600; letter-spacing: .02em; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.credits-ticker { position: sticky; top: 0; z-index: 30; height: 20px; display: flex; align-items: center; justify-content: center; background: var(--accent); color: #ffd9e0; font-size: 11px; line-height: 20px; font-weight: 600; letter-spacing: .02em; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .credits-ticker[hidden] { display: none; }
 .credits-ticker.is-low { background: #b45309; color: #fff; }
 .credits-ticker.is-exhausted { background: #b91c1c; color: #fff; animation: voice-pulse 1.4s ease-in-out infinite; }

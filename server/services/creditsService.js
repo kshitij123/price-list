@@ -4,6 +4,12 @@
  * read off the Sarvam dashboard by the shopkeeper) minus tracked spend on THIS
  * server. Changing the env baseline (top-up / recalibration) resets the tracked
  * totals on next use. Recording never throws into scan/voice paths.
+ *
+ * Cost discipline: snapshot() is served from an in-memory cache after the
+ * first load — ticker polls cost no disk/Blob reads and never call Sarvam
+ * (₹0 tokens). Records still persist through the repo and refresh the cache.
+ * (On multi-instance hosts another instance's spend appears here on this
+ * instance's next record/restart — it is an estimate by design.)
  */
 import { estimateCredits, emptyUsageTotals } from '../lib/creditEstimate.js';
 
@@ -26,24 +32,30 @@ function applyEvent(totals, event) {
 
 function createCreditsService({ repo, baselineRupees = null } = {}) {
   const baseline = baselineRupees > 0 ? Number(baselineRupees) : null;
-  let ready = null;
+  let cached = null;
+  let loading = null;
 
-  // One-time reconcile: if the env baseline changed vs the stored snapshot,
+  // Load + reconcile once: if the env baseline changed vs the stored snapshot,
   // the tracked totals belong to the old baseline — reset them.
-  const ensureReady = () => {
-    ready ||= (async () => {
-      if (!baseline) return;
-      await repo.update(async (state) => (state.baselineRupees === baseline
-        ? state
-        : { baselineRupees: baseline, totals: emptyUsageTotals(), updatedAt: new Date().toISOString() }));
+  const load = () => {
+    if (cached) return Promise.resolve(cached);
+    loading ||= (async () => {
+      let state = await repo.getState();
+      if (baseline && state.baselineRupees !== baseline) {
+        state = await repo.update(async () => ({
+          baselineRupees: baseline, totals: emptyUsageTotals(), updatedAt: new Date().toISOString(),
+        }));
+      }
+      cached = state;
+      return cached;
     })();
-    return ready;
+    return loading;
   };
 
   async function record(event) {
     try {
-      await ensureReady();
-      await repo.update(async (state) => ({
+      await load();
+      cached = await repo.update(async (state) => ({
         baselineRupees: baseline ?? state.baselineRupees,
         totals: applyEvent(state.totals, event),
         updatedAt: new Date().toISOString(),
@@ -54,8 +66,7 @@ function createCreditsService({ repo, baselineRupees = null } = {}) {
   }
 
   async function snapshot() {
-    await ensureReady();
-    const state = await repo.getState();
+    const state = await load();
     const effective = { ...state, baselineRupees: baseline ?? state.baselineRupees };
     return {
       ...estimateCredits(effective),
