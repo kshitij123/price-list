@@ -13,3 +13,7 @@ data/quotes.json
 
 .env.local
 receipt*.jpg
+
+# Playwright artifacts
+test-results/
+playwright-report/

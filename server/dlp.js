@@ -5,8 +5,16 @@ import verifier from './dlp-verifier.js';
 const derive = promisify(scrypt);
 const windowMs = 15 * 60 * 1000;
 
+// Test seam: DLP_VERIFIER='{"salt":"...","hash":"..."}' overrides the bundled
+// verifier (used by the integration harness; unset in production).
+function envVerifier() {
+  if (!process.env.DLP_VERIFIER) return null;
+  try { const v = JSON.parse(process.env.DLP_VERIFIER); return v && v.salt && v.hash ? v : null; } catch { return null; }
+}
+
 // One request returns only costs. No admin token or persistent session is issued.
-export function createDlpCheck({ salt, hash } = verifier) {
+export function createDlpCheck(verifierArg) {
+  const { salt, hash } = verifierArg || envVerifier() || verifier;
   const attempts = new Map();
   const expected = Buffer.from(hash, 'hex');
   let busy = false;

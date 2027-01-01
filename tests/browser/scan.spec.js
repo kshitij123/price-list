@@ -1,0 +1,287 @@
+import { test, expect } from './fixtures.js';
+import { makeServer } from '../helpers/fakes.js';
+import { IDS } from '../fixtures/catalog.js';
+
+// 1x1 JPEG (decodable by Chromium's createImageBitmap)
+const JPEG = Buffer.from(
+  '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==',
+  'base64');
+
+let lineSeq = 0;
+const line = (over = {}) => ({
+  id: `line-${++lineSeq}-${Math.random().toString(16).slice(2, 8)}`,
+  text: '', size: null, qty: null, qtyRaw: '', confidence: null, warnings: [],
+  pageIndex: 0, productId: null, freeText: null, freePrice: null, qtyAvailable: null, reviewed: false,
+  ...over,
+});
+
+async function seedParchi(page, goto, purchase) {
+  await goto('#/');
+  await page.evaluate((p) => {
+    const list = JSON.parse(localStorage.getItem('pl.purchases.v1') || '[]');
+    list.unshift(p);
+    localStorage.setItem('pl.purchases.v1', JSON.stringify(list));
+  }, purchase);
+  await goto(`#/scan/${purchase.id}`);
+}
+
+const basePurchase = (over = {}) => ({
+  id: `parchi-${Math.random().toString(16).slice(2, 12)}`,
+  customer: 'Seeded Customer', tier: 'customer', stage: 'review', pages: [],
+  lines: [line({ text: 'Holder', qty: 18 })],
+  createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), doneAt: null,
+  ...over,
+});
+
+test('capture: attach photos (4th ignored), remove page, draft persists across reload, manual type-it-myself', async ({ goto, page }) => {
+  await goto('#/scan');
+  await page.getByRole('button', { name: /Scan parchi/ }).click();
+  await expect(page.locator('#snap')).toBeVisible();
+
+  await page.locator('#photos').setInputFiles([
+    { name: 'a.jpg', mimeType: 'image/jpeg', buffer: JPEG },
+    { name: 'b.jpg', mimeType: 'image/jpeg', buffer: JPEG },
+    { name: 'c.jpg', mimeType: 'image/jpeg', buffer: JPEG },
+    { name: 'd.jpg', mimeType: 'image/jpeg', buffer: JPEG },
+  ]);
+  await expect(page.locator('#thumbs img')).toHaveCount(3);
+
+  await page.getByRole('button', { name: 'Remove page 2' }).click();
+  await expect(page.locator('#thumbs img')).toHaveCount(2);
+
+  await page.reload();
+  await expect(page.locator('#thumbs img')).toHaveCount(2);
+  await expect(page.getByText('2 page(s) ready.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Type it myself instead' }).click();
+  await expect(page.locator('.review-line')).toHaveCount(1);
+});
+
+test('photo path end-to-end (fake Sarvam): read -> review with customer auto-filled', async ({ goto, page }) => {
+  await goto('#/scan');
+  await page.getByRole('button', { name: /Scan parchi/ }).click();
+  await page.locator('#photos').setInputFiles([{ name: 'parchi.jpg', mimeType: 'image/jpeg', buffer: JPEG }]);
+  await expect(page.locator('#thumbs img')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Read parchi' }).click();
+  await expect(page.locator('#revCustomer')).toHaveValue('Mukesh Kumar', { timeout: 15000 });
+  await expect(page.locator('.review-line')).toHaveCount(3);
+  await expect(page.locator('.review-line input[data-f="text"]').nth(2)).toHaveValue(/Holder/);
+  await expect(page.locator('.review-line input[data-f="qty"]').nth(2)).toHaveValue('18');
+});
+
+test('check step: edit text/qty marks checked + size sync, add/delete lines, warnings + counts, photo viewer', async ({ goto, page }) => {
+  const purchase = basePurchase({
+    pages: ['data:image/jpeg;base64,' + JPEG.toString('base64')],
+    lines: [
+      line({ text: 'Holder', qty: null, warnings: [] }),
+      line({ text: '6A switch', qty: 5, reviewed: true }),
+    ],
+  });
+  await seedParchi(page, goto, purchase);
+  await expect(page.getByText(/1 to verify/)).toBeVisible();
+  await expect(page.getByText(/✓ 1 checked/)).toBeVisible();
+
+  // qty missing warning visible; fill qty -> checked count updates
+  await expect(page.getByText(/quantity unclear/)).toBeVisible();
+  await page.locator('[data-line] input[data-f="qty"]').first().fill('18');
+  await expect(page.getByText(/✓ 2 checked/)).toBeVisible();
+
+  // editing text syncs size (6A line): change first line text to '12 module plate'
+  await page.locator('[data-line] input[data-f="text"]').first().fill('12 module plate');
+  await page.getByRole('button', { name: 'Looks right — choose models' }).click();
+  await expect(page.locator('.map-title').first()).toContainText('12 module');
+
+  // back to check: add + delete a line
+  await page.locator('#backReview').click();
+  await page.getByRole('button', { name: '+ Add line' }).click();
+  await expect(page.locator('.review-line')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Remove line 3' }).click();
+  await expect(page.locator('.review-line')).toHaveCount(2);
+
+  // photo viewer opens/closes
+  await page.getByRole('button', { name: 'View photo' }).first().click();
+  await expect(page.getByRole('dialog', { name: /Customer parchi photo/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog', { name: /Customer parchi photo/ })).toBeHidden();
+});
+
+test('models: ranking (6A beats 16A, 12 module first), Best match chip, pick prices line, Change clears, search refines keeping focus, free-text, tier selector reprices, alias learning', async ({ goto, page }) => {
+  const purchase = basePurchase({
+    stage: 'map',
+    lines: [
+      line({ text: '6 Amp Switch', size: '6A', qty: 2 }),
+      line({ text: '12 Module Light', size: '12 module', qty: 1 }),
+    ],
+  });
+  await seedParchi(page, goto, purchase);
+
+  const card1 = page.locator('.map-card').first();
+  await expect(card1.locator('[data-pick]').first()).toContainText('Nishad 6 amp switch');
+  await expect(card1.locator('[data-pick]').first()).toContainText('Best match');
+  const card2 = page.locator('.map-card').nth(1);
+  await expect(card2.locator('[data-pick]').first()).toContainText('12 modular sheet');
+
+  // search refines without losing focus
+  const searchBox = card1.locator('.map-search');
+  await searchBox.click();
+  await searchBox.fill('16');
+  await expect.poll(async () => page.locator('.map-card').first().locator('.map-search').evaluate(e => document.activeElement === e)).toBe(true);
+
+  // pick the 6A model on line 1 by its original ranking (clear search first)
+  await searchBox.fill('');
+  await page.locator('.map-card').first().locator('[data-pick]').first().click();
+  await expect(page.locator('.map-card').first()).toContainText('Nishad 6 amp switch');
+  await expect(page.locator('.map-card').first()).toContainText('₹180 each');
+
+  // per-parchi rate selector reprices picks (retailer 12.5% line -> 157.50)
+  await page.locator('[data-pur-tier]').selectOption('retailer');
+  await expect(page.locator('.map-card').first()).toContainText('157.50');
+
+  // Change clears the pick
+  await page.locator('.map-card').first().getByRole('button', { name: 'Change' }).click();
+  await expect(page.locator('.map-card').first().locator('[data-pick]').first()).toBeVisible();
+});
+
+test('alias learning: re-picking same handwriting auto-suggests same model in a new parchi', async ({ goto, page }) => {
+  const p1 = basePurchase({ stage: 'map', lines: [line({ text: '6 Amp Switch', size: '6A', qty: 1 })] });
+  await seedParchi(page, goto, p1);
+  await page.locator('.map-card [data-pick]').first().click();
+  await expect(page.locator('.map-card')).toContainText('Nishad 6 amp switch');
+
+  const p2 = basePurchase({ stage: 'map', customer: 'Second', lines: [line({ text: '6 Amp Switch', size: '6A', qty: 3 })] });
+  await seedParchi(page, goto, p2);
+  await expect(page.locator('.map-card [data-pick]').first()).toContainText('Nishad 6 amp switch');
+});
+
+test('free-text line with free price works through map -> final total', async ({ goto, page }) => {
+  const purchase = basePurchase({ stage: 'map', lines: [line({ text: 'Mystery part', qty: 2 })] });
+  await seedParchi(page, goto, purchase);
+  const card = page.locator('.map-card').first();
+  await card.locator('summary').click();
+  await card.locator('[data-f="freeText"]').fill('Handmade bracket');
+  await card.locator('[data-f="freePrice"]').fill('99');
+  await page.locator('#toGodown').click();
+  await page.locator('#markFull').click();
+  await page.locator('#toFinal').click();
+  await expect(page.locator('.final-total')).toContainText('₹198');
+});
+
+test('godown: quantities, steppers, Full/Mark-all-full, short highlighting + counts, photo slip fills quantities', async ({ goto, page }) => {
+  const purchase = basePurchase({
+    stage: 'godown',
+    lines: [
+      line({ text: 'Holder', qty: 18, productId: IDS.def }),
+      line({ text: '6A switch', qty: 5, productId: IDS.sw6 }),
+    ],
+  });
+  await seedParchi(page, goto, purchase);
+  await expect(page.getByText('0 of 2 entered')).toBeVisible();
+
+  const first = page.locator('.godown-line').first();
+  // Full fills requested qty (button disappears once a qty is entered)
+  await first.getByRole('button', { name: 'Full' }).click();
+  await expect(first.getByLabel(/Available quantity/)).toHaveValue('18');
+
+  // Short quantity on line 2: highlighting + counts
+  const second = page.locator('.godown-line').nth(1);
+  await second.getByLabel(/Available quantity/).fill('3');
+  await expect(page.getByText(/1 short/)).toBeVisible();
+  await expect(second).toHaveClass(/is-short/);
+
+  // stepper increments available
+  await second.locator('[data-d="1"]').click();
+  await expect(second.getByLabel(/Available quantity/)).toHaveValue('4');
+  await expect(page.getByText('2 of 2 entered')).toBeVisible();
+
+  // photo of Rinku's slip fills quantities via fake godown extract (server preload)
+  await page.locator('#godownPhoto').setInputFiles([{ name: 'slip.jpg', mimeType: 'image/jpeg', buffer: JPEG }]);
+  await expect(page.getByText(/Available quantities filled/)).toBeVisible();
+  await expect(page.locator('.godown-line').first().locator('[data-f="avail"]')).toHaveValue('2');
+});
+
+test('godown slip button opens picking-slip dialog (no prices in text path — covered in print suite)', async ({ goto, page }) => {
+  const purchase = basePurchase({ stage: 'godown', lines: [line({ text: 'Holder', qty: 18, productId: IDS.def })] });
+  await seedParchi(page, goto, purchase);
+  await page.locator('#slip').click();
+  await expect(page.getByRole('dialog', { name: 'Godown slip' })).toBeVisible();
+});
+
+test('final: billable vs skipped breakdown with reasons, totals use available qty, Open-in-Quotes, copy text', async ({ goto, page }) => {
+  const purchase = basePurchase({
+    stage: 'final', customer: 'Final Customer',
+    lines: [
+      line({ text: 'Alpha Basic Switch', qty: 10, productId: IDS.def, qtyAvailable: 4 }),
+      line({ text: 'Zero part', qty: 2, productId: IDS.accent, qtyAvailable: 0 }),
+      line({ text: 'No qty part', qty: null, productId: IDS.accent }),
+      line({ text: 'Unpicked', qty: 1, qtyAvailable: 1 }),
+    ],
+  });
+  await seedParchi(page, goto, purchase);
+  await expect(page.locator('.final-summary')).toContainText('2 of 4 items billed');
+  await expect(page.locator('.final-total')).toContainText('₹2,400'); // 4 avail x 600
+
+  await page.locator('.final-skipped summary').click();
+  await expect(page.locator('.final-skipped')).toContainText('0 available');
+  await expect(page.locator('.final-skipped')).toContainText('no quantity yet');
+
+  let copied = null;
+  await page.evaluate(() => { navigator.clipboard.writeText = async (t) => { window.__copied = t; }; });
+  await page.locator('#copyText').click();
+  copied = await page.evaluate(() => window.__copied);
+  if (!/Final parchi/.test(copied) || !/× ₹600/.test(copied)) throw new Error(`bad parchi text: ${copied}`);
+
+  await page.locator('#openQuotes').click();
+  await expect(page.locator('.q-total')).toContainText('₹2,400');
+});
+
+test('list screen: stage labels, clone independent, 2-tap delete, home + saved-quotes in-progress counts, missing parchi deep link', async ({ goto, page }) => {
+  const p1 = basePurchase({ stage: 'map', customer: 'List Customer', lines: [line({ text: 'Holder', qty: 2, productId: IDS.def })] });
+  await seedParchi(page, goto, p1);
+
+  await goto('#/');
+  await expect(page.getByText(/1 in progress/)).toBeVisible();
+  await goto('#/quotes/saved');
+  await expect(page.getByRole('link', { name: /Scan parchi/ })).toBeVisible();
+
+  await goto('#/scan');
+  await expect(page.locator('.saved-row')).toContainText('Choosing models');
+  await page.locator('.saved-row [data-copy]').click();
+  await expect(page.getByText(/Copied — original untouched/)).toBeVisible();
+  // clone opens at Models stage; go to Check and rename the customer there
+  await page.getByRole('button', { name: /^Check/ }).click();
+  await expect(page.locator('#revCustomer')).toBeVisible();
+  await page.locator('#revCustomer').fill('Clone Customer');
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('pl.purchases.v1')));
+  const customers = stored.map(p => p.customer).sort();
+  if (!customers.includes('List Customer') || !customers.includes('Clone Customer')) {
+    throw new Error(`clone independence failed: ${customers}`);
+  }
+
+  await goto('#/scan');
+  const row = page.locator('.saved-row').first();
+  await row.locator('[data-del]').click();
+  await row.locator('[data-del]').click(); // aria-label keeps name; text is 'Sure?'
+  await expect(page.locator('.saved-row')).toHaveCount(1);
+
+  await goto('#/scan/does-not-exist');
+  await expect(page.getByText(/not on this device/)).toBeVisible();
+});
+
+test.describe('pending scan polling (own server, fake stays pending)', () => {
+  let srv;
+  test.beforeAll(async () => { srv = await makeServer({ fakeSarvamPreload: 'pending', scanTimeoutMs: 1200 }); });
+  test.afterAll(async () => { await srv.stop(); });
+
+  test('submit returns 202 pending while fake never completes (client keeps reading state)', async ({ page }) => {
+    await page.goto(`${srv.baseUrl}/#/scan`);
+    await page.getByRole('button', { name: /Scan parchi/ }).click();
+    await page.locator('#photos').setInputFiles([{ name: 'p.jpg', mimeType: 'image/jpeg', buffer: JPEG }]);
+    const pending = page.waitForResponse(
+      (r) => r.url().includes('/api/scan/extract') && r.status() === 202, { timeout: 15000 });
+    await page.getByRole('button', { name: 'Read parchi' }).click();
+    const res = await pending;
+    const body = await res.json();
+    if (!body.pending || !body.jobId) throw new Error(`expected pending payload, got ${JSON.stringify(body)}`);
+    await expect(page.getByText(/Reading handwriting/)).toBeVisible();
+  });
+});

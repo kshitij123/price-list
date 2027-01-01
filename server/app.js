@@ -51,9 +51,9 @@ function createApp({ repos, config }) {
   const admin = createAdminService(repos.products, catalog);
   const sheets = createSheetService(repos.products);
   const quotes = createQuoteService(repos.quotes, catalog);
-  const checkDlp = createDlpCheck();
+  const checkDlp = createDlpCheck(config.dlpVerifier);
   const scan = createScanService({
-    apiKey: config.sarvamApiKey, pollMs: config.scanPollMs,
+    apiKey: config.sarvamApiKey, pollMs: config.scanPollMs, fetchImpl: config.scanFetchImpl,
     // Netlify Functions time out fast; return {pending, jobId} and let the client poll.
     timeoutMs: process.env.NETLIFY ? 20000 : config.scanTimeoutMs,
   });

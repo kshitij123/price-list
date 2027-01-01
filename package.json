@@ -13,11 +13,16 @@
     "dev": "ADMIN_PIN=1234 HOST=127.0.0.1 node server/index.js",
     "import": "node scripts/import-csv.js",
     "export": "node scripts/export-csv.js",
-    "test": "node scripts/smoke-test.js && node scripts/scan-test.js",
-    "scan:spike": "node scripts/scan-spike.mjs"
+    "test": "node --test tests/api/ tests/cli/ tests/hosts/",
+    "scan:spike": "node scripts/scan-spike.mjs",
+    "test:e2e": "playwright test",
+    "test:all": "npm test && npm run test:e2e"
   },
   "license": "UNLICENSED",
   "dependencies": {
     "@netlify/blobs": "^10.7.8"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
   }
 }

@@ -334,9 +334,11 @@ export function showReceipt(body, lines, customer = '', opts = {}) {
         notice.setAttribute('role', 'status');
         notice.textContent = 'Select your printer in the Bluetooth list. If no list appears, check Bluetooth access for your browser.';
         const trigger = body.querySelector('#receipt');
-        trigger.disabled = true;
-        trigger.textContent = 'Waiting for Bluetooth…';
-        trigger.after(notice);
+        if (trigger) {
+          trigger.disabled = true;
+          trigger.textContent = 'Waiting for Bluetooth…';
+          trigger.after(notice);
+        }
         await connectPrinter(message => { notice.textContent = message; });
         update();
       }
