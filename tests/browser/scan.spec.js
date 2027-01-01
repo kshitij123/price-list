@@ -252,18 +252,36 @@ test('final: billable vs skipped breakdown with reasons, totals use available qt
   copied = await page.evaluate(() => window.__copied);
   if (!/Final parchi/.test(copied) || !/× ₹600/.test(copied)) throw new Error(`bad parchi text: ${copied}`);
 
+  // Reaching Final auto-created the saved quote — before any button click.
+  const savedQuotes = await page.evaluate(() => JSON.parse(localStorage.getItem('pl.savedQuotes.v1')));
+  expect(savedQuotes).toHaveLength(1);
+  expect(savedQuotes[0].name).toBe('Final Customer');
+  expect(savedQuotes[0].total).toBe(2400);
+  expect(savedQuotes[0].lines).toEqual([expect.objectContaining({ productId: IDS.def, qty: 4 })]);
+
   await page.locator('#openQuotes').click();
   await expect(page.locator('.q-total')).toContainText('₹2,400');
+  // Open-in-Quotes reuses that same saved quote (no duplicate on repeat clicks).
+  await goto('#/scan/' + purchase.id);
+  await page.locator('#openQuotes').click();
+  await expect(page.locator('.q-total')).toContainText('₹2,400');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl.savedQuotes.v1')))).toHaveLength(1);
 });
 
-test('list screen: stage labels, clone independent, 2-tap delete, home + saved-quotes in-progress counts, missing parchi deep link', async ({ goto, page }) => {
+test('list screen: stage labels, clone independent, 2-tap delete, bottom Scan tab is the entry point (badge = in-progress count), missing parchi deep link', async ({ goto, page }) => {
   const p1 = basePurchase({ stage: 'map', customer: 'List Customer', lines: [line({ text: 'Holder', qty: 2, productId: IDS.def })] });
   await seedParchi(page, goto, p1);
 
   await goto('#/');
-  await expect(page.getByText(/1 in progress/)).toBeVisible();
+  // The Scan entry point moved from the home hero card to the bottom nav,
+  // right after Quotes; the in-progress count moved onto its badge.
+  await expect(page.locator('.scan-card')).toHaveCount(0);
+  await expect(page.locator('[data-scan-count]')).toHaveText('1');
+  await page.locator('#nav [data-tab="scan"]').click();
+  await expect(page.locator('.saved-row')).toContainText('Choosing models');
+  // Quotes no longer carries its own Scan-parchi button.
   await goto('#/quotes/saved');
-  await expect(page.getByRole('link', { name: /Scan parchi/ })).toBeVisible();
+  await expect(page.locator('#body a[href="#/scan"]')).toHaveCount(0);
 
   await goto('#/scan');
   await expect(page.locator('.saved-row')).toContainText('Choosing models');

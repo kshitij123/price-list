@@ -128,13 +128,12 @@ function renderCurrent(body) {
 // ---------- saved quotes ----------
 
 function renderSaved(body) {
-  const scanBtn = '<p style="margin:0 0 10px"><a class="btn primary" href="#/scan">📷 Scan parchi</a></p>';
   const items = localQuotes.list();
   if (!items.length) {
-    body.innerHTML = scanBtn + '<div class="card empty"><p style="margin:0;font-weight:700;color:var(--ink)">No saved quotes yet</p><p class="muted">Build a quote and tap “Save quote”. Quotes are saved on this device only.</p></div>';
+    body.innerHTML = '<div class="card empty"><p style="margin:0;font-weight:700;color:var(--ink)">No saved quotes yet</p><p class="muted">Build a quote and tap “Save quote”. Quotes are saved on this device only.</p></div>';
     return;
   }
-  body.innerHTML = scanBtn + `<ul class="list">${items.map(q => {
+  body.innerHTML = `<ul class="list">${items.map(q => {
     const changed = q.lines.filter(l => { const p = state.productById.get(l.productId); return p && p.price[q.tier] !== l.unitPrice; }).length;
     const gone = q.lines.filter(l => !state.productById.has(l.productId)).length;
     return `<li class="card saved-row" data-id="${esc(q.id)}">

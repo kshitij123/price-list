@@ -42,6 +42,7 @@ function normalize(p) {
     createdAt: p.createdAt || new Date().toISOString(),
     updatedAt: p.updatedAt || new Date().toISOString(),
     doneAt: p.doneAt || null,
+    quoteId: p.quoteId || null, // saved quote created when this parchi reaches Final
   };
 }
 
@@ -71,7 +72,7 @@ export const purchases = {
     if (!src) return null;
     const copy = normalize({
       ...src, id: newId(), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
-      stage: 'map', doneAt: null,
+      stage: 'map', doneAt: null, quoteId: null,
       lines: src.lines.map(l => ({ ...l, id: newId() })),
     });
     write([copy, ...read()]);

@@ -24,7 +24,26 @@ export function render(el, params) {
     return;
   }
   const save = (patch = {}) => { purchase = purchases.update(purchase.id, { ...purchase, ...patch }) || purchase; return purchase; };
-  const setStage = (stage) => { save({ stage }); draw(); window.scrollTo(0, 0); };
+  // A parchi reaching Final becomes a saved quote (Quotes → Saved) automatically,
+  // once per parchi: re-entering Final / editing the customer updates that same
+  // quote instead of piling up duplicates. Free-text-only lines can't be a quote
+  // (quotes need catalog models), so they simply don't create one.
+  function ensureFinalQuote() {
+    const items = purchase.lines.filter(l => l.productId && effectiveQty(l) > 0)
+      .map(l => ({ productId: l.productId, qty: effectiveQty(l) }));
+    if (!items.length) return null;
+    const payload = { name: purchase.customer, tier: purchase.tier, items };
+    const existing = purchase.quoteId ? localQuotes.list().find(q => q.id === purchase.quoteId) : null;
+    const saved = existing ? localQuotes.update(existing.id, payload) : localQuotes.create(payload);
+    if (saved && saved.id !== purchase.quoteId) save({ quoteId: saved.id });
+    return saved;
+  }
+  const setStage = (stage) => {
+    save({ stage });
+    if (stage === 'final' && ensureFinalQuote()) toast('Final parchi saved in Quotes');
+    draw(); window.scrollTo(0, 0);
+  };
+  if (purchase.stage === 'final') ensureFinalQuote(); // parchis finalized before this existed
 
   // Voice-edit: button stays enabled until /api/voice/config says otherwise.
   let voiceEnabled = true;
@@ -664,16 +683,15 @@ export function render(el, params) {
           <a class="btn" href="#/scan">All parchis</a>
         </div>
       </div>
-      <p class="muted" style="margin-top:8px">Saved on this device. “Copy” a parchi from the list to reuse the same scan with different models.</p>`;
+      <p class="muted" style="margin-top:8px">${purchase.quoteId ? 'This final parchi is in <a href="#/quotes/saved">Quotes → Saved</a>. ' : ''}Saved on this device. “Copy” a parchi from the list to reuse the same scan with different models.</p>`;
     body.querySelector('#cust').addEventListener('input', e => save({ customer: e.target.value }));
+    body.querySelector('#cust').addEventListener('change', () => { try { ensureFinalQuote(); } catch { /* name sync is best-effort */ } });
     bindFetchName(body);
     body.querySelector('#printFinal').onclick = () => showFinalParchi(body, lines, purchase.customer);
     body.querySelector('#openQuotes').onclick = () => {
-      const items = purchase.lines.filter(l => l.productId && effectiveQty(l) > 0)
-        .map(l => ({ productId: l.productId, qty: effectiveQty(l) }));
-      if (!items.length) return toast('No catalog models picked yet');
       try {
-        const saved = localQuotes.create({ name: purchase.customer, tier: purchase.tier, items });
+        const saved = ensureFinalQuote();
+        if (!saved) return toast('No catalog models picked yet');
         loadQuote(saved);
         location.hash = '#/quotes';
       } catch (err) { toast(err.message); }

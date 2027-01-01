@@ -12,6 +12,7 @@ import * as manage from './views/manage.js';
 import * as edit from './views/edit.js';
 import * as scan from './views/scan.js';
 import { initCreditsTicker } from './creditsTicker.js';
+import { purchases } from './purchases.js';
 
 const ROUTES = [
   [/^\/wires$/, wires, () => ({}), 'compare'],
@@ -21,7 +22,7 @@ const ROUTES = [
   [/^\/updates$/, updates, () => ({}), 'updates'],
   [/^\/manage$/, manage, () => ({}), 'manage'],
   [/^\/edit\/([^/]+)$/, edit, m => ({ id: decodeURIComponent(m[1]) }), 'manage'],
-  [/^\/scan(?:\/([^/]+))?$/, scan, m => ({ id: m[1] && decodeURIComponent(m[1]) }), 'quotes'],
+  [/^\/scan(?:\/([^/]+))?$/, scan, m => ({ id: m[1] && decodeURIComponent(m[1]) }), 'scan'],
 ];
 
 const viewEl = document.getElementById('view');
@@ -69,6 +70,8 @@ async function route({ scroll = true } = {}) {
   document.querySelectorAll('#nav a, #settings a').forEach(a => {
     if (a.dataset.tab === r.tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
+  const scanBadge = document.querySelector('[data-scan-count]');
+  if (scanBadge) { const n = purchases.inProgressCount(); scanBadge.hidden = !n; scanBadge.textContent = n; }
   viewEvents?.abort();
   viewEvents = new AbortController();
   await r.view.render(viewEl, r.params, viewEvents.signal);
