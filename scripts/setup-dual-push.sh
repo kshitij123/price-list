@@ -12,7 +12,7 @@
 #
 # Usage:  bash scripts/setup-dual-push.sh
 # Then:   git push origin feature/scan-parchi     # one branch, both repos
-#         git push origin --all --tags            # every branch + tag, both repos
+#         git push origin --all && git push origin --tags   # all branches + tags, both repos
 #
 # Note: push URLs live in this clone's .git/config, so run this once on each
 # machine/clone. To push to only one repo, use its full URL explicitly, e.g.

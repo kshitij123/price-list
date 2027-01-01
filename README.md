@@ -80,7 +80,7 @@ App is installed on the `kshitij123` account). To keep them exact mirrors, run o
 ```bash
 bash scripts/setup-dual-push.sh   # adds both repos as push URLs on `origin` (via github-personal SSH)
 git push origin feature/scan-parchi   # any branch → both repos
-git push origin --all --tags          # every branch + tag → both repos
+git push origin --all && git push origin --tags   # every branch + tag → both repos
 ```
 
 Push URLs live in each clone's `.git/config`, so anyone pushing must run the script once on their machine
