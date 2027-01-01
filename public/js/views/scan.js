@@ -41,7 +41,7 @@ export function render(el, params) {
     onApply: (lines) => { save({ lines }); draw(); },
   });
   const openVoice = () => voicePanel.show();
-  const voiceButton = `<button type="button" class="btn" data-voice ${voiceEnabled ? '' : 'disabled'}>🎙 Bol kar sudharo</button>`;
+  const voiceButton = `<button type="button" class="btn" data-voice ${voiceEnabled ? '' : 'disabled'}>🎙 Bol kar badlav karo</button>`;
 
   // Step tabs: every tab is always tappable — jump straight to any step,
   // no prerequisites. The check mark only reflects what's recorded so far.

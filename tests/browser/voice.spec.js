@@ -76,19 +76,20 @@ test('inline voice panel: record with progress -> transcript + exact diff at bot
   });
 
   await seed(page, goto, purchase());
-  await expect(page.getByRole('dialog', { name: /Bol kar sudharo/ })).toHaveCount(0);
-  await page.getByRole('button', { name: /Bol kar sudharo/ }).click();
+  await expect(page.getByRole('dialog', { name: /Bol kar badlav karo/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /Bol kar badlav karo/ }).click();
 
   const panel = page.locator('.voice-inline');
   await expect(panel).toBeVisible();
-  await expect(page.getByRole('dialog', { name: /Bol kar sudharo/ })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: /Bol kar badlav karo/ })).toHaveCount(0);
   // Main purchase stays visible above the inline panel — no popup blocking it.
   await expect(page.locator('.review-line').first()).toBeVisible();
   await expect(page.locator('[data-line="vline-1"] input[data-f="qty"]')).toHaveValue('6');
 
-  // Recording shows the inline progress bar + live status.
-  await panel.getByRole('button', { name: /Bolna shuru karo/ }).click();
+  // One tap on the wizard button already started listening: progress bar
+  // running inline, NO second click on "Bolna shuru karo" needed.
   await expect(panel.locator('.voice-progress')).toBeVisible();
+  await expect(panel.getByRole('button', { name: /Ruko/ })).toBeVisible();
   await expect(panel.locator('.voice-status')).toContainText(/Boliye/);
   await page.waitForTimeout(300);
   const widthDuring = await panel.locator('.voice-progress-fill').evaluate((e) => parseFloat(e.style.width) || 0);
@@ -127,7 +128,7 @@ test('inline voice panel: record with progress -> transcript + exact diff at bot
   // Close hides the panel inline — still no dialog.
   await panel.locator('[data-voice-close]').click();
   await expect(panel).toBeHidden();
-  await expect(page.getByRole('dialog', { name: /Bol kar sudharo/ })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: /Bol kar badlav karo/ })).toHaveCount(0);
 });
 
 test('inline voice panel: server 502 shows the error inline and leaves the draft untouched', async ({ goto, page }) => {
@@ -139,9 +140,9 @@ test('inline voice panel: server 502 shows the error inline and leaves the draft
     });
   });
   await seed(page, goto, purchase());
-  await page.getByRole('button', { name: /Bol kar sudharo/ }).click();
+  await page.getByRole('button', { name: /Bol kar badlav karo/ }).click();
   const panel = page.locator('.voice-inline');
-  await panel.getByRole('button', { name: /Bolna shuru karo/ }).click();
+  await expect(panel.getByRole('button', { name: /Ruko/ })).toBeVisible();
   await panel.getByRole('button', { name: /Ruko/ }).click();
 
   await expect(panel.locator('.voice-status')).toContainText('Awaaz samajh nahi aayi');
@@ -154,5 +155,5 @@ test('voice button disabled when /api/voice/config says not enabled', async ({ g
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ enabled: false }) });
   });
   await seed(page, goto, purchase());
-  await expect(page.getByRole('button', { name: /Bol kar sudharo/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Bol kar badlav karo/ })).toBeDisabled();
 });

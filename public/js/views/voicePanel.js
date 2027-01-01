@@ -38,11 +38,11 @@ export function createVoicePanel({ context, onApply }) {
 
   const element = document.createElement('section');
   element.className = 'voice-inline';
-  element.setAttribute('aria-label', 'Bol kar sudharo');
+  element.setAttribute('aria-label', 'Bol kar badlav karo');
   element.hidden = true;
   element.innerHTML = `
     <div class="voice-head">
-      <strong>🎙 Bol kar sudharo</strong>
+      <strong>🎙 Bol kar badlav karo</strong>
       <button type="button" class="voice-close" data-voice-close aria-label="Band karo">×</button>
     </div>
     <div class="voice-chips" role="group" aria-label="Bolne ke example">
@@ -165,9 +165,8 @@ export function createVoicePanel({ context, onApply }) {
     }
   }
 
-  recordBtn.addEventListener('click', async () => {
-    if (sending) return;
-    if (recorder) { const rec = recorder; recorder = null; sendAudio(rec); return; }
+  async function beginRecording() {
+    if (sending || recorder) return;
     try {
       recorder = await startRecording({ maxMs: MAX_RECORD_MS });
       result = null; preview = null; applied = false;
@@ -188,6 +187,11 @@ export function createVoicePanel({ context, onApply }) {
       recorder = null;
       setStatus(err.message || 'Mic khul nahi raha', true);
     }
+  }
+
+  recordBtn.addEventListener('click', () => {
+    if (recorder) { const rec = recorder; recorder = null; sendAudio(rec); return; }
+    beginRecording();
   });
 
   q('[data-reparse]').addEventListener('click', reparse);
@@ -217,6 +221,10 @@ export function createVoicePanel({ context, onApply }) {
     renderResult();
     element.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     recordBtn.focus({ preventScroll: true });
+    // One tap from the wizard button: open the panel AND start listening
+    // immediately (progress bar running). The record button then acts as
+    // stop/retry. If the mic is denied, the error shows inline in the panel.
+    beginRecording();
   }
 
   function hide() {
