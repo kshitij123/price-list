@@ -79,9 +79,10 @@ test('low + exhausted flags: baseline ₹1 spent by one extract page -> estimate
   assert.equal(c.exhausted, true);
 });
 
-// Behaviour change (was: reset totals): env is an anchor reading, applied once.
-// Same env after a restart/redeploy must not resurrect spent credits; a NEW env
-// reading re-anchors (baseline lifted by spend-so-far) with totals preserved.
+// Behaviour: stored state is the source of truth; env only seeds a brand-new
+// store. Same env after a restart/redeploy must not resurrect spent credits,
+// and a CHANGED env must not override the stored starting point either
+// (recalibrate by editing the stored state, e.g. the Gist).
 test('regression: redeploy with SAME baseline env does not reset tracked spend', async () => {
   const first = makeApp({ creditsBaselineRupees: 500 });
   await first.api.post('/api/scan/extract', { pages: [page()] });
@@ -95,23 +96,23 @@ test('regression: redeploy with SAME baseline env does not reset tracked spend',
   assert.equal(c.json.estimatedRupees, 499);
 });
 
-test('changing the baseline env re-anchors to the new reading, totals preserved', async () => {
+test('regression: CHANGED baseline env is ignored once stored state has a baseline', async () => {
   const first = makeApp({ creditsBaselineRupees: 500 });
   await first.api.post('/api/scan/extract', { pages: [page()] });
   await creditsWhen(first, (x) => x.totals?.scanExtractPages === 1);
 
-  // Same usage file, NEW baseline = fresh dashboard reading after top-up:
+  // Same usage file, env changed to 1000 (e.g. stale Render env): stored wins.
   const second = makeApp({ tmpDir: first.tmpDir, creditsBaselineRupees: 1000 });
   const c = await second.api.get('/api/credits');
+  assert.equal(c.json.baselineRupees, 500);
   assert.equal(c.json.totals.scanExtractPages, 1);
-  assert.equal(c.json.baselineRupees, 1001); // 1000 reading + ₹1 already spent
-  assert.equal(c.json.estimatedRupees, 1000);
+  assert.equal(c.json.estimatedRupees, 499);
 
-  // And that new anchor is itself stable across the next restart:
-  const third = makeApp({ tmpDir: first.tmpDir, creditsBaselineRupees: 1000 });
+  // Env removed entirely: stored baseline still drives the estimate.
+  const third = makeApp({ tmpDir: first.tmpDir, creditsBaselineRupees: null });
   const c3 = await third.api.get('/api/credits');
-  assert.equal(c3.json.estimatedRupees, 1000);
-  assert.equal(c3.json.totals.scanExtractPages, 1);
+  assert.equal(c3.json.baselineRupees, 500);
+  assert.equal(c3.json.estimatedRupees, 499);
 });
 
 // In-memory fake of the GitHub Gist API (GET/PATCH one file) — the persistent

@@ -2,14 +2,15 @@
  * Estimated Sarvam credits for the always-visible ticker.
  * Sarvam has no balance API, so: baseline (env SARVAM_CREDITS_BASELINE_RUPEES,
  * read off the Sarvam dashboard by the shopkeeper) minus tracked spend on THIS
- * server. The env value is an ANCHOR ("remaining was ₹X when I set this"), not
- * a starting balance to restore: it is applied once (stored as
- * anchorBaselineRupees) and the same env value on later redeploys is ignored,
- * so tracked spend is never resurrected. Changing the env to a NEW dashboard
- * reading re-anchors by lifting the stored baseline by the spend tracked so
- * far — totals are preserved, estimated = new reading − spend since. NOTE the
- * state file must survive redeploys (persistent disk / Netlify Blobs); on an
- * ephemeral disk it is wiped and spend since the anchor is lost regardless.
+ * server. The STORED state (file / Blobs / Gist) is the source of truth once it
+ * has a baseline: the env value SARVAM_CREDITS_BASELINE_RUPEES is then ignored
+ * completely — redeploys and env edits can never resurrect spent credits or
+ * override the stored starting point. Env is used ONLY to seed a brand-new
+ * store with no baseline yet ("remaining was ₹X when I set this up"); after a
+ * top-up, recalibrate by editing the stored baselineRupees/anchor directly
+ * (e.g. in the Gist), not via env. NOTE the store must survive redeploys
+ * (persistent disk / Netlify Blobs / Gist); on an ephemeral disk it is wiped
+ * and spend since the seed is lost regardless.
  * Recording never throws into scan/voice paths.
  *
  * Cost discipline: snapshot() is served from an in-memory cache after the
@@ -44,20 +45,18 @@ function createCreditsService({ repo, baselineRupees = null, enabled = true } = 
   let cached = null;
   let loading = null;
 
-  // Load + reconcile once against the env anchor:
-  // - no anchor stored yet -> seed: stored baseline = env (+ spend already
-  //   tracked in spend-only mode, so estimated starts at the env reading).
-  // - env == stored anchor -> do nothing. This is the redeploy case: the same
-  //   env value must never re-apply and undo spend tracked since.
-  // - env != stored anchor -> shopkeeper set a NEW dashboard reading: lift the
-  //   stored baseline by spend-so-far so estimated = env reading now, totals kept.
-  // Legacy state (pre-anchor) is treated as already anchored at its baseline.
+  // Load + reconcile once. Stored state wins; env is seed-only:
+  // - stored baseline exists -> env is IGNORED entirely (values, edits and
+  //   redeploys can never change the starting point or resurrect spend).
+  //   Legacy state without an anchor just gets anchor := stored baseline.
+  // - no stored baseline yet (brand-new store, or spend-only mode so far) ->
+  //   seed once from env: baseline = env + spend already tracked, so the
+  //   estimated balance starts exactly at the env (dashboard) reading.
   const load = () => {
     if (cached) return Promise.resolve(cached);
     loading ||= (async () => {
       let state = await repo.getState();
-      const anchor = state.anchorBaselineRupees ?? state.baselineRupees;
-      if (baseline && anchor !== baseline) {
+      if (baseline && !state.baselineRupees) {
         const spent = usageCost(state.totals).totalRupees;
         state = await repo.update(async (s) => ({
           ...s,
@@ -65,9 +64,9 @@ function createCreditsService({ repo, baselineRupees = null, enabled = true } = 
           anchorBaselineRupees: baseline,
           updatedAt: new Date().toISOString(),
         }));
-      } else if (baseline && state.anchorBaselineRupees == null) {
+      } else if (state.baselineRupees && state.anchorBaselineRupees == null) {
         state = await repo.update(async (s) => ({
-          ...s, anchorBaselineRupees: baseline, updatedAt: new Date().toISOString(),
+          ...s, anchorBaselineRupees: s.baselineRupees, updatedAt: new Date().toISOString(),
         }));
       }
       cached = state;
@@ -93,7 +92,7 @@ function createCreditsService({ repo, baselineRupees = null, enabled = true } = 
 
   async function snapshot() {
     const state = await load();
-    const effective = { ...state, baselineRupees: state.baselineRupees ?? baseline };
+    const effective = state; // stored baseline only — env never overrides it
     return {
       enabled,
       ...estimateCredits(effective),
