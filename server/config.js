@@ -27,6 +27,11 @@ export default {
   // The single source of truth for products and prices (until you move to a database).
   catalogPath: process.env.CATALOG_PATH || path.join(DATA, 'catalog.json'),
   quotesPath: process.env.QUOTES_PATH || path.join(DATA, 'quotes.json'),
+  usagePath: process.env.USAGE_PATH || path.join(DATA, 'sarvam-usage.json'),
+  // Known Sarvam balance (₹) copied from the dashboard; the ticker estimates
+  // remaining = baseline − tracked spend. Unset = ticker shows spend only.
+  creditsBaselineRupees: Number(process.env.SARVAM_CREDITS_BASELINE_RUPEES) > 0
+    ? Number(process.env.SARVAM_CREDITS_BASELINE_RUPEES) : null,
   publicDir: path.join(__dirname, '..', 'public'),
   // Stale-uploads dir swept hourly (files older than 1h deleted); see lib/uploadRetention.js.
   uploadDir: process.env.UPLOAD_DIR || path.join(DATA, 'uploads'),

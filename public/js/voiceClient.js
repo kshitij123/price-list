@@ -79,7 +79,7 @@ function blobToDataUrl(blob) {
 }
 
 /** Send audio + current parchi context to the server; returns {transcript, ops, unmatched}. */
-export async function editByVoice(audioBlob, context) {
+export async function editByVoice(audioBlob, context, durationMs = 0) {
   const dataUrl = await blobToDataUrl(new Blob([audioBlob], { type: normalizeAudioMimeType(audioBlob.type) }));
-  return api.voiceEdit({ audio: { dataUrl }, context });
+  return api.voiceEdit({ audio: { dataUrl }, durationMs: Math.round(durationMs) || undefined, context });
 }

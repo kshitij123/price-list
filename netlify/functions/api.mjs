@@ -46,6 +46,8 @@ function makeHandler({ getStoreImpl, seed: seedOverride } = {}) {
           sessionSecret: await sessionSecret(blobStore),
           sessionDays: Number(process.env.SESSION_DAYS) || 30,
           requireSessionSecret: true,
+          creditsBaselineRupees: Number(process.env.SARVAM_CREDITS_BASELINE_RUPEES) > 0
+            ? Number(process.env.SARVAM_CREDITS_BASELINE_RUPEES) : null,
         };
         return createApp({ repos: createRepositories(config, { blobStore, seed: seedOverride ?? seed }), config });
       })().catch(err => { appPromise = null; throw err; });

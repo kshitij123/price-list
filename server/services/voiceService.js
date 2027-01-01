@@ -117,7 +117,8 @@ const SYSTEM = [
   'For any spoken change you cannot map to a line above, add a short Hinglish reason string to "unmatched" instead of guessing. Never invent line ids. Never output prices.',
 ].join('\n');
 
-function createVoiceService({ apiKey, fetchImpl = fetch, sttModel = 'saaras:v4', chatModel = 'sarvam-105b-conversations' } = {}) {
+function createVoiceService({ apiKey, fetchImpl = fetch, sttModel = 'saaras:v4', chatModel = 'sarvam-105b-conversations', onUsage } = {}) {
+  const track = (e) => { try { onUsage?.(e); } catch { /* tracking never breaks voice */ } };
   const enabled = () => !!apiKey;
   const fail = (res, what) => throwIfSarvamError(res, what, VoiceError, 'Voice');
 
@@ -161,6 +162,7 @@ function createVoiceService({ apiKey, fetchImpl = fetch, sttModel = 'saaras:v4',
       }),
     }, 'Voice command reading');
     const data = await res.json().catch(() => ({}));
+    track({ type: 'chat', inputTokens: data.usage?.prompt_tokens, outputTokens: data.usage?.completion_tokens });
     const text = String(data.choices?.[0]?.message?.content || '').replace(/^```(?:json)?|```$/gm, '').trim();
     const start = text.indexOf('{'); const end = text.lastIndexOf('}');
     if (start < 0 || end < 0) throw new VoiceError(502, 'Bola gaya badlav samajh nahi aaya — dobara boliye', 'bad_response');
@@ -174,11 +176,12 @@ function createVoiceService({ apiKey, fetchImpl = fetch, sttModel = 'saaras:v4',
    * A corrected `transcript` may be sent instead of audio (sheet lets the
    * shopkeeper fix a misheard word/number and re-parse without re-recording).
    */
-  async function editByVoice({ audio, transcript: givenTranscript, context } = {}) {
+  async function editByVoice({ audio, transcript: givenTranscript, durationMs, context } = {}) {
     if (!enabled()) throw new VoiceError(503, 'Voice not set up on the server (SARVAM_API_KEY missing).', 'not_configured');
     const lines = normalizeVoiceContext(context);
     const transcript = String(givenTranscript || '').trim().slice(0, 500)
       || await transcribe(decodeVoiceAudio(audio), lines.map((l) => l.freeText || l.text));
+    if (!givenTranscript && Number(durationMs) > 0) track({ type: 'stt', seconds: Math.ceil(Number(durationMs) / 1000) });
     if (!transcript) throw new VoiceError(502, 'Awaaz samajh nahi aayi — dobara boliye', 'empty_transcript');
     const { ops, unmatched } = await parseEdit(transcript, lines);
     return { transcript, ops, unmatched };

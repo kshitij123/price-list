@@ -126,6 +126,7 @@ export function render(el, params) {
       res = await api.scanJob(res.jobId, jobKind);
     }
     if (!scanResultDone(res)) throw new Error('Still reading at Sarvam — try again in a minute.');
+    window.dispatchEvent(new Event('pl:credits-refresh'));
     return { lines: res.lines || [], customer: res.customer || '' };
   }
 

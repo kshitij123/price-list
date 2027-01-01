@@ -11,6 +11,7 @@ import * as updates from './views/updates.js';
 import * as manage from './views/manage.js';
 import * as edit from './views/edit.js';
 import * as scan from './views/scan.js';
+import { initCreditsTicker } from './creditsTicker.js';
 
 const ROUTES = [
   [/^\/wires$/, wires, () => ({}), 'compare'],
@@ -100,6 +101,7 @@ onChange(what => {
 window.addEventListener('hashchange', () => route());
 
 (async function boot() {
+  initCreditsTicker();
   viewEl.innerHTML = '<div class="page"><p class="muted">Loading prices…</p></div>';
   refreshSession().then(() => { if (current && (current.tab === 'manage' || current.tab === 'quotes')) route({ scroll: false }); });
   try {

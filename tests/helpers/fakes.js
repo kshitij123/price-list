@@ -88,7 +88,7 @@ export function fakeSarvam(script = {}) {
     if (u.includes('/v2/chat/completions') && (init.method || 'GET') === 'POST') {
       if (script.chatStatus) return fakeResponse({ message: script.chatBody || 'chat error' }, script.chatStatus);
       const content = script.chatText ?? JSON.stringify(script.voiceOps ?? { ops: [{ op: 'setQty', lineId: 'line-1', qty: 4 }], unmatched: [] });
-      return fakeResponse({ choices: [{ message: { content } }] });
+      return fakeResponse({ choices: [{ message: { content } }], usage: script.chatUsage ?? { prompt_tokens: 1000, completion_tokens: 100 } });
     }
     return fakeResponse({}, 404);
   };
@@ -136,6 +136,8 @@ export function makeApp(overrides = {}) {
   const sarvam = overrides.sarvam ?? fakeSarvam(overrides.sarvamScript || {});
   const config = {
     dataSource: 'json', catalogPath, quotesPath,
+    usagePath: path.join(tmpDir, 'sarvam-usage.json'),
+    creditsBaselineRupees: 'creditsBaselineRupees' in overrides ? overrides.creditsBaselineRupees : 500,
     adminPin: overrides.adminPin ?? TEST_PIN,
     sessionSecret: overrides.sessionSecret ?? TEST_SECRET,
     sessionDays: overrides.sessionDays ?? 30,
@@ -215,6 +217,8 @@ export async function makeServer(overrides = {}) {
     SCAN_POLL_MS: '1',
     SCAN_TIMEOUT_MS: String(overrides.scanTimeoutMs ?? 3000),
     CATALOG_PATH: catalogPath, QUOTES_PATH: quotesPath,
+    USAGE_PATH: overrides.usagePath ?? path.join(tmpDir, 'sarvam-usage.json'),
+    SARVAM_CREDITS_BASELINE_RUPEES: String(overrides.creditsBaselineRupees ?? 500),
     DATA_SOURCE: 'json',
     DLP_VERIFIER: JSON.stringify(overrides.dlpVerifier ?? dlpVerifierFor()),
   };

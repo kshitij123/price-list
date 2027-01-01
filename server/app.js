@@ -33,6 +33,7 @@ import { createQuoteService } from './services/quoteService.js';
 import { createSheetService } from './services/sheetService.js';
 import { createScanService, ScanError } from './services/scanService.js';
 import { createVoiceService, VoiceError } from './services/voiceService.js';
+import { createCreditsService } from './services/creditsService.js';
 import { createDlpCheck } from './dlp.js';
 import { createAuth } from './auth.js';
 
@@ -53,14 +54,18 @@ function createApp({ repos, config }) {
   const sheets = createSheetService(repos.products);
   const quotes = createQuoteService(repos.quotes, catalog);
   const checkDlp = createDlpCheck(config.dlpVerifier);
+  const credits = repos.usage
+    ? createCreditsService({ repo: repos.usage, baselineRupees: config.creditsBaselineRupees })
+    : null;
+  const onUsage = (e) => { credits?.record(e); };
   const scan = createScanService({
-    apiKey: config.sarvamApiKey, pollMs: config.scanPollMs, fetchImpl: config.scanFetchImpl,
+    apiKey: config.sarvamApiKey, pollMs: config.scanPollMs, fetchImpl: config.scanFetchImpl, onUsage,
     // Netlify Functions time out fast; return {pending, jobId} and let the client poll.
     timeoutMs: process.env.NETLIFY ? 20000 : config.scanTimeoutMs,
   });
   const voice = createVoiceService({
     apiKey: config.sarvamApiKey, fetchImpl: config.voiceFetchImpl,
-    sttModel: config.sarvamSttModel, chatModel: config.sarvamVoiceModel,
+    sttModel: config.sarvamSttModel, chatModel: config.sarvamVoiceModel, onUsage,
   });
   const auth = createAuth({ pin: config.adminPin, secret: config.sessionSecret, ttlDays: config.sessionDays, requireSecret: !!config.requireSessionSecret });
 
@@ -211,8 +216,14 @@ function createApp({ repos, config }) {
     }
     if (p === '/api/voice/edit' && m === 'POST') {
       const body = readJson(req, 10 * 1024 * 1024); // 6 MB audio decodes from ~8 MB of base64
-      const result = await voice.editByVoice({ audio: body.audio, transcript: body.transcript, context: body.context });
+      const result = await voice.editByVoice({ audio: body.audio, transcript: body.transcript, durationMs: body.durationMs, context: body.context });
       return json(200, result, { 'Cache-Control': 'no-store' });
+    }
+
+    // ---------- Sarvam credits estimate for the ticker (no balance API exists; tracked spend) ----------
+    if (p === '/api/credits' && m === 'GET') {
+      const snap = credits ? await credits.snapshot() : { configured: false, baselineRupees: null, usedRupees: 0, estimatedRupees: null, exhausted: false, low: false, totals: null, updatedAt: null };
+      return json(200, snap, { 'Cache-Control': 'no-store' });
     }
 
     mm = p.match(/^\/api\/quotes\/([a-f0-9]{16})$/);

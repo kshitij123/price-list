@@ -34,7 +34,7 @@ a { color: var(--accent); }
 .view.no-nav { padding-bottom: calc(150px + var(--safe-b)); }
 
 /* ---------- header ---------- */
-.hdr { background: var(--accent); color: #fff; padding: max(18px, env(safe-area-inset-top)) 16px 14px; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 0; z-index: 10; }
+.hdr { background: var(--accent); color: #fff; padding: max(18px, env(safe-area-inset-top)) 16px 14px; display: flex; flex-direction: column; gap: 12px; position: sticky; top: var(--credits-ticker-h, 0px); z-index: 10; }
 .hdr-row { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .hdr h1 { margin: 0; flex: 1; font-family: var(--display); font-weight: 700; font-size: 28px; text-transform: uppercase; letter-spacing: .4px; line-height: 1.05; }
 .hdr .sub { font-size: 12px; color: #c5d4e5; }
@@ -743,3 +743,9 @@ body:has(.receipt[open]) { overflow:hidden; }
 .voice-diff-row.kind-addLine { background: #eefbf0; border-color: #b9dcc4; }
 .voice-diff-row.kind-removeLine { background: #fdf0f0; border-color: #f0c9c9; text-decoration: line-through; }
 .voice-actions { margin-top: 10px; }
+
+/* Sarvam credits ticker: slim strip pinned above every page (estimate — see creditsTicker.js). */
+.credits-ticker { position: sticky; top: 0; z-index: 30; height: 26px; display: flex; align-items: center; justify-content: center; background: var(--accent); color: #ffd9e0; font-size: 12px; font-weight: 600; letter-spacing: .02em; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.credits-ticker[hidden] { display: none; }
+.credits-ticker.is-low { background: #b45309; color: #fff; }
+.credits-ticker.is-exhausted { background: #b91c1c; color: #fff; animation: voice-pulse 1.4s ease-in-out infinite; }

@@ -56,4 +56,5 @@ export const api = {
   // Voice-edit parchi (Sarvam proxy; key stays on the server, no PIN needed)
   voiceConfig: () => request('/api/voice/config'),
   voiceEdit: body => request('/api/voice/edit', { method: 'POST', body }),
+  credits: () => request('/api/credits'),
 };

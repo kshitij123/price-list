@@ -55,7 +55,7 @@ export class ScanError extends Error {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function createScanService({ apiKey, pollMs = 4000, timeoutMs = 240000, fetchImpl = fetch } = {}) {
+function createScanService({ apiKey, pollMs = 4000, timeoutMs = 240000, fetchImpl = fetch, onUsage } = {}) {
   const headers = () => ({ 'api-subscription-key': apiKey || '' });
   const enabled = () => !!apiKey;
 
@@ -71,6 +71,7 @@ function createScanService({ apiKey, pollMs = 4000, timeoutMs = 240000, fetchImp
     if (!res.ok) await sarvamFail(res, `Sarvam ${kind} submit`);
     const j = await res.json().catch(() => ({}));
     if (!j.job_id) throw new ScanError(502, `Sarvam ${kind} returned no job_id`, 'bad_response');
+    try { onUsage?.({ type: kind === 'parse' ? 'scanParse' : 'scanExtract', pages: files.length }); } catch { /* tracking never breaks scanning */ }
     return j.job_id;
   }
 

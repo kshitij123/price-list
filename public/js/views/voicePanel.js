@@ -114,6 +114,7 @@ export function createVoicePanel({ context, onApply }) {
     recordBtn.textContent = '🎙 Bolna shuru karo';
     recordBtn.setAttribute('aria-pressed', 'false');
     renderResult();
+    window.dispatchEvent(new Event('pl:credits-refresh'));
     if ((res.ops || []).length) setStatus('Badlav neeche dikh raha hai — sahi ho to “Badlav lagao”.');
   }
 
@@ -138,9 +139,10 @@ export function createVoicePanel({ context, onApply }) {
     recordBtn.textContent = 'Bhej rahe hain…';
     setStatus('Sun rahe hain… server par kaam chal raha hai');
     try {
+      const durationMs = rec.elapsedMs();
       const blob = await rec.stop();
       const slim = snapshot.map((l) => ({ id: l.id, text: l.text, size: l.size, qty: l.qty, productId: l.productId, freeText: l.freeText }));
-      setResult(await editByVoice(blob, { purchaseId: context().purchaseId, stage: context().stage, lines: slim }));
+      setResult(await editByVoice(blob, { purchaseId: context().purchaseId, stage: context().stage, lines: slim }, durationMs));
     } catch (err) {
       sendFailure(err);
     }
