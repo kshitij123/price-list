@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "dataRevision": 7,
+  "dataRevision": 8,
   "currency": "INR",
   "updatedAt": "2027-01-01",
   "tierDiscounts": {
@@ -1426,7 +1426,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – Nishad 1.0mm * 2core Lapeta"
@@ -1513,7 +1513,7 @@
       "spec": "Deluxe",
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-busbar.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – Nishad 100am Bus Bar Delux 297",
@@ -1719,7 +1719,7 @@
       "spec": "Deluxe",
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-busbar.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – Nishad 200 Am Bus Bar Delux",
@@ -1867,7 +1867,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-concealed-box.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – Nishad 3*3 2m Eco-dlx Primum Ccrg 54",
@@ -1926,7 +1926,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-busbar.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – Nishad 32amp Bus Bar"
@@ -1955,7 +1955,7 @@
       "spec": "Deluxe",
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – Nishad 4 Way Tpn Draw Dlx -547",
@@ -1985,7 +1985,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-concealed-box.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – Nishad 4*3 3m Eco-dlx Primum Ccrg 45",
@@ -2160,7 +2160,7 @@
       "spec": null,
       "unit": "Yard",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – NISHAD 4SQMM*2CORE ALLUMINUM loose"
@@ -2189,7 +2189,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-concealed-box.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – Nishad 5*3 4m Eco-dlx Primum Ccrg 36",
@@ -2219,7 +2219,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-concealed-box.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – Nishad 5*5 8m Eco-dlx Primum Ccrg 20",
@@ -2249,7 +2249,7 @@
       "spec": "Deluxe",
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – Nishad 6 Way Tpn Draw Dlx -548",
@@ -2308,7 +2308,7 @@
       "spec": "Deluxe",
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-busbar.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – Nishad 63am Bus Bar Delux",
@@ -2455,7 +2455,7 @@
       "spec": null,
       "unit": "Metre",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – NISHAD 6SQMM*2CORE ALLUMINUM LOOSE"
@@ -2514,7 +2514,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-concealed-box.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – Nishad 8*3 6m Eco-dlx Primum Ccrg 22",
@@ -2544,7 +2544,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-concealed-box.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – Nishad 8*6 12m Eco-dlx Primum Ccrg 12",
@@ -2574,7 +2574,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-concealed-box.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – Nishad 8*8 12m Eco-dlx Primum Ccrg 10",
@@ -2634,7 +2634,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-concealed-box.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – Nishad 9*3 8m Eco-dlx Primum Ccrg 18",
@@ -3856,7 +3856,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-reversible-switch.jpg",
       "note": null,
       "tags": [
         "One-Way / Modular Switch – Nishad 16am Riversiver Switch"
@@ -5849,7 +5849,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-fan-box.jpg",
       "note": null,
       "tags": [
         "Fan / Ventilation Component – Nishad Classic Rusty Brow Moter Box Pack",
@@ -6176,7 +6176,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-fan-box.jpg",
       "note": null,
       "tags": [
         "Fan / Ventilation Component – Nishad Stylar Ivory Moter Box Pack",
@@ -6206,7 +6206,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-fan-box.jpg",
       "note": null,
       "tags": [
         "Fan / Ventilation Component – Nishad Stylar S Browen Moter Box Pack",
@@ -6236,7 +6236,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-fan-box.jpg",
       "note": null,
       "tags": [
         "Fan / Ventilation Component – Nishad Stylar White Moter Box Pack",
@@ -6896,7 +6896,7 @@
       "spec": null,
       "unit": "Metre",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Copper / Aluminium Wire – Nishad 1.5sqmm 2 Core Round Loose"
@@ -7012,7 +7012,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Copper / Aluminium Wire – NISHAD 10SQMM*2CORE ALLUMINUM 90 MTR"
@@ -7070,7 +7070,7 @@
       "spec": null,
       "unit": "Yard",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Copper / Aluminium Wire – Nishad 16sqmm *2 Core Alluminum 500 yard"
@@ -7099,7 +7099,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Copper / Aluminium Wire – Nishad 16sqmm *2 Core Alluminum 90 Mtr"
@@ -7128,7 +7128,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Copper / Aluminium Wire – NISHAD 16SQMM*2CORE ALLUMINIUM 90 MTR"
@@ -7157,7 +7157,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Copper / Aluminium Wire – NISHAD 2.5MM * 2CORE COOPER 90 MTR"
@@ -7186,7 +7186,7 @@
       "spec": null,
       "unit": "Metre",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Copper / Aluminium Wire – Nishad 2.5sqmm *2 Core Cooper Round Loos"
@@ -7215,7 +7215,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Copper / Aluminium Wire – NISHAD 2.5SQMM*2CORE ALLUMINUM 90 MTR"
@@ -7331,7 +7331,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Copper / Aluminium Wire – NISHAD 4SQMM*2CORE ALLUMINUM 90 MTR"
@@ -7389,7 +7389,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Copper / Aluminium Wire – NISHAD 6SQMM*2CORE ALLUMINUM 90 MTR"
@@ -7418,7 +7418,7 @@
       "spec": null,
       "unit": "Units",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-heat-shield-wire.jpg",
       "note": null,
       "tags": [
         "Multistrand House Wire – NISHAD .75MM EBEM MULTI STAND WIRE",
@@ -7448,7 +7448,7 @@
       "spec": null,
       "unit": "Units",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-heat-shield-wire.jpg",
       "note": null,
       "tags": [
         "Multistrand House Wire – NISHAD 1.0MM EBEM MULTI STAND WIRE",
@@ -7507,7 +7507,7 @@
       "spec": null,
       "unit": "Units",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-heat-shield-wire.jpg",
       "note": null,
       "tags": [
         "Multistrand House Wire – NISHAD 1.5MM EBEM MULTI STAND WIRE",
@@ -7595,7 +7595,7 @@
       "spec": null,
       "unit": "Units",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-heat-shield-wire.jpg",
       "note": null,
       "tags": [
         "Multistrand House Wire – NISHAD 10SQ MM EBEM MULTI STAND WIRE",
@@ -7625,7 +7625,7 @@
       "spec": null,
       "unit": "Units",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-heat-shield-wire.jpg",
       "note": null,
       "tags": [
         "Multistrand House Wire – NISHAD 2.5MM EBEM MULTI STAND WIRE",
@@ -7684,7 +7684,7 @@
       "spec": null,
       "unit": "Units",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-heat-shield-wire.jpg",
       "note": null,
       "tags": [
         "Multistrand House Wire – NISHAD 4.0MM EBEM MULTI STAND WIRE",
@@ -7714,7 +7714,7 @@
       "spec": null,
       "unit": "Units",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-heat-shield-wire.jpg",
       "note": null,
       "tags": [
         "Multistrand House Wire – NISHAD 6.0MM EBEM MULTI STAND WIRE",
@@ -7744,7 +7744,7 @@
       "spec": null,
       "unit": "Metre",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-heat-shield-wire.jpg",
       "note": null,
       "tags": [
         "Multistrand House Wire – NISHAD 6SQ MM EBEM MULTI STAND WIRE",
@@ -7774,7 +7774,7 @@
       "spec": null,
       "unit": "Units",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-heat-shield-wire.jpg",
       "note": null,
       "tags": [
         "Multistrand House Wire – NISHAD 6SQ MM EBEM MULTI STAND WIRE H",
@@ -7833,7 +7833,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-ultraguard-wire.jpg",
       "note": null,
       "tags": [
         "Multistrand House Wire – Nishad Ebeam 16sqmm Multi Stand Wire"
@@ -7920,7 +7920,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Miniature Circuit Breaker (MCB) – NISHAD 4WAY TPN MCB BOX"
@@ -8007,7 +8007,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Miniature Circuit Breaker (MCB) – NISHAD 6WAY TPN MCB BOX"
@@ -8096,7 +8096,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Miniature Circuit Breaker (MCB) – NISHAD NI 10WAY DOBLE DOOR BOX MCB BOX"
@@ -8125,7 +8125,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Miniature Circuit Breaker (MCB) – NISHAD NI 12WAY DOBLE DOOR BOX MCB BOX"
@@ -8154,7 +8154,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Miniature Circuit Breaker (MCB) – NISHAD NI 4WAY DOBLE DOOR BOX MCB BOX"
@@ -8183,7 +8183,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Miniature Circuit Breaker (MCB) – NISHAD NI 6WAY DOBLE DOOR BOX MCB BOX"
@@ -8212,7 +8212,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Miniature Circuit Breaker (MCB) – NISHAD NI 8WAY DOBLE DOOR BOX MCB BOX"
@@ -8568,7 +8568,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Armoured / Unarmoured Power Cable – NISHAD 23*52 2CORE ROUND COOTEN WIRE"
@@ -8597,7 +8597,7 @@
       "spec": null,
       "unit": "Metre",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Armoured / Unarmoured Power Cable – NISHAD ARMOURED ALLUM PR MTR 2 CORE 10MM"
@@ -9536,7 +9536,7 @@
       "spec": "Deluxe",
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-changeover-switch.jpg",
       "note": null,
       "tags": [
         "MCB / DB / Changeover – Review Category – Nishad 100 Am Change Over Four Pole Dlx",
@@ -9566,7 +9566,7 @@
       "spec": "Deluxe",
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-changeover-switch.jpg",
       "note": null,
       "tags": [
         "MCB / DB / Changeover – Review Category – Nishad 32 Am Change Over Double Pole Dlx",
@@ -9596,7 +9596,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-changeover-switch.jpg",
       "note": null,
       "tags": [
         "MCB / DB / Changeover – Review Category – Nishad 40am Change Over Doble Pole"
@@ -9625,7 +9625,7 @@
       "spec": "Deluxe",
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-changeover-switch.jpg",
       "note": null,
       "tags": [
         "MCB / DB / Changeover – Review Category – Nishad 63 Am Change Over Double Pole Dlx",
@@ -9655,7 +9655,7 @@
       "spec": "Deluxe",
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-changeover-switch.jpg",
       "note": null,
       "tags": [
         "MCB / DB / Changeover – Review Category – Nishad 63 Am Change Over Four Pole Dlx",
@@ -9685,7 +9685,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-changeover-switch.jpg",
       "note": null,
       "tags": [
         "MCB / DB / Changeover – Review Category – Nishad 63am Change Over Doble Pole"
@@ -10006,7 +10006,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Distribution Board / MCB Box – Nishad 18*' Db Spr-431",
@@ -10036,7 +10036,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Distribution Board / MCB Box – Nishad 24*' Db Spr-433",
@@ -10273,7 +10273,7 @@
       "spec": "Premium",
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-fan-box.jpg",
       "note": null,
       "tags": [
         "Fan Box – Nishad Fan Box F-8 3'' 18/40 Pc Primum",
@@ -10303,7 +10303,7 @@
       "spec": "Deluxe",
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-fan-box.jpg",
       "note": null,
       "tags": [
         "Fan Box – Nishad Fan Box Fdb 3'' 18/40 Pc Delux",
@@ -10771,7 +10771,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-concealed-box.jpg",
       "note": null,
       "tags": [
         "LED Downlight – GLOW RIGHT 6W ORBIT CONCEALED LIGHT A/C"
@@ -11931,7 +11931,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-changeover-switch.jpg",
       "note": null,
       "tags": [
         "Changeover Switch – HAVELLS 100AM CHANGEOVER"
@@ -13508,7 +13508,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Electrical Box / Enclosure – Legrand 4way Tpn Box"
@@ -13537,7 +13537,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Electrical Box / Enclosure – Legrand 6way Tpn Box"
@@ -15379,7 +15379,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Copper / Aluminium Wire – Selson 10sqmm * 2core Alluminum 90 Mtr"
@@ -15408,7 +15408,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Copper / Aluminium Wire – Selson 16sqmm * 2core Alluminum 90 Mtr"
@@ -15437,7 +15437,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Copper / Aluminium Wire – Selson 4sqmm * 2core Alluminum 90 Mtr"
@@ -15466,7 +15466,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Copper / Aluminium Wire – Selson 6sqmm * 2core Alluminum 90 Mtr"
@@ -15495,7 +15495,7 @@
       "spec": null,
       "unit": "Metre",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Copper / Aluminium Wire – Selson 6sqmm *2 Core Alluminum Loose"
@@ -15524,7 +15524,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Copper / Aluminium Wire – Selson 8sqmm * 2core Alluminum 90 Mtr"
@@ -15553,7 +15553,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Wire / Cable – Review Required – Selson 2.5mm*2core Alluminum 90 Mtr"
@@ -19220,7 +19220,7 @@
       "spec": null,
       "unit": "Pcs.",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – Kit Lead 2core"
@@ -20032,7 +20032,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – Nishad1.0mm*2core Round Multicore Cooper"
@@ -20061,7 +20061,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – Nishad1.5mm*2core Round Multicore Cooper"
@@ -20090,7 +20090,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – NISHAD2.5MM *2CORE ROUND MULTICORE COPER"
@@ -21221,7 +21221,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – SNAP 1.0MM 2CORE ROUND"
@@ -21627,7 +21627,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Electrical Product – Manual Review – SURYA 6SQMM * 2CORE ALLUMINUM"
@@ -25949,7 +25949,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Electrical Box / Enclosure – Indrason 10way Double Door Box"
@@ -25978,7 +25978,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Electrical Box / Enclosure – Indrason 12way Double Door Box"
@@ -26007,7 +26007,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Electrical Box / Enclosure – Indrason 6way Double Door Box"
@@ -26036,7 +26036,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Electrical Box / Enclosure – Indrason 8way Double Door Box"
@@ -26906,7 +26906,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/indrason-frlsh-pack.jpg",
       "note": null,
       "tags": [
         "Multistrand House Wire – INDRASON .75MM TRIPL LAYER FRLSH WIRE"
@@ -26964,7 +26964,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/indrason-frlsh-pack.jpg",
       "note": null,
       "tags": [
         "Multistrand House Wire – INDRASON 1.0MM TRIPL LAYER FRLSH WIRE 90"
@@ -27022,7 +27022,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/indrason-frlsh-pack.jpg",
       "note": null,
       "tags": [
         "Multistrand House Wire – INDRASON 1.5MM TRIPL LAYER FRLSH WIRE 90"
@@ -27109,7 +27109,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/indrason-frlsh-pack.jpg",
       "note": null,
       "tags": [
         "Multistrand House Wire – INDRASON 2.5MM TRIPLAYER FRLSH WIRE 90"
@@ -27167,7 +27167,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/indrason-frlsh-pack.jpg",
       "note": null,
       "tags": [
         "Multistrand House Wire – INDRASON 4MM TRIPLAYER FRLSH WIRE 90"
@@ -27196,7 +27196,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/indrason-frlsh-pack.jpg",
       "note": null,
       "tags": [
         "Multistrand House Wire – INDRASON 6SQMM TRIP LAYER FRLSH WIRE"
@@ -28240,7 +28240,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Wire / Cable – Review Required – Surya 8mm *2 Core Alluminum"
@@ -29922,7 +29922,7 @@
       "spec": null,
       "unit": "Metre",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Copper / Aluminium Wire – 6sqmm * 2core Cooper Flexible"
@@ -31285,7 +31285,7 @@
       "spec": null,
       "unit": "Metre",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Armoured / Unarmoured Power Cable – 4SQMM * 2CORE COOPER FLEXIBLE WIRE"
@@ -31430,7 +31430,7 @@
       "spec": null,
       "unit": "Metre",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Armoured / Unarmoured Power Cable – Armound 10sqmm *2 Core 115 No"
@@ -31459,7 +31459,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Armoured / Unarmoured Power Cable – Indrason 1.0mm *2core Round Cooper Wire"
@@ -31488,7 +31488,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Armoured / Unarmoured Power Cable – Indrason 1.5mm *2core ALLUMINUM Wire"
@@ -31517,7 +31517,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Armoured / Unarmoured Power Cable – Indrason 1.5mm *2core Round Cooper Wire"
@@ -31546,7 +31546,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Armoured / Unarmoured Power Cable – Indrason 10.0mm *2core ALLUMINUM Wire"
@@ -31575,7 +31575,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Armoured / Unarmoured Power Cable – Indrason 2.5mm *2core ALLUMINUM Wire"
@@ -31604,7 +31604,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Armoured / Unarmoured Power Cable – Indrason 4.0mm *2core ALLUMINUM Wire"
@@ -31633,7 +31633,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Armoured / Unarmoured Power Cable – Indrason 6.0mm *2core ALLUMINUM Wire"
@@ -31662,7 +31662,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Armoured / Unarmoured Power Cable – Indrason 8.0mm *2core ALLUMINUM Wire"
@@ -31691,7 +31691,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Armoured / Unarmoured Power Cable – Sumit 1.0mm*2 Core Round Wire"
@@ -32851,7 +32851,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Lighting Product – Review Required – S.k Light 10sqmm *2core Allunimum 90yard"
@@ -32880,7 +32880,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Lighting Product – Review Required – S.k Light 12sqmm *2core Allunimum 90yard"
@@ -32909,7 +32909,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Lighting Product – Review Required – S.k Light 4sqmm *2core Allunimum 90yard"
@@ -32938,7 +32938,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Lighting Product – Review Required – S.k Light 6sqmm *2core Allunimum 90yard"
@@ -32967,7 +32967,7 @@
       "spec": null,
       "unit": "Bundle",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-2core-cable.jpg",
       "note": null,
       "tags": [
         "Lighting Product – Review Required – S.k Light 8sqmm *2core Allunimum 90yard"
@@ -34881,7 +34881,7 @@
       "spec": null,
       "unit": "Box",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Miniature Circuit Breaker (MCB) – PULSAR TWO WAY MCB BOX"
@@ -34910,7 +34910,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Miniature Circuit Breaker (MCB) – Sai Grow 8way Dd Mcb Box"
@@ -34939,7 +34939,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Miniature Circuit Breaker (MCB) – Two Way Mcb Box Pvc"
@@ -36623,7 +36623,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-fan-box.jpg",
       "note": null,
       "tags": [
         "Fan Box – Fan Box Black"
@@ -38074,7 +38074,7 @@
       "spec": null,
       "unit": "Pcs",
       "mrp": null,
-      "imageUrl": null,
+      "imageUrl": "/images/nishad-distribution-board.jpg",
       "note": null,
       "tags": [
         "Distribution Board / MCB Box – Madhani 6 Suit Db ALLUMINUM"

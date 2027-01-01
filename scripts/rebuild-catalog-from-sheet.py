@@ -61,6 +61,43 @@ def brand_key(raw):
     return 'unbranded' if norm(raw) in ('', 'unidentified') else re.sub(r'[^a-z0-9]', '', norm(raw))
 
 
+
+def image_for(name, tags, category, sub_name):
+    """Representative line photo kept from the pre-rebuild catalog.
+
+    The sheet has no photo column; the old catalog carried 11 generic
+    line photos (public/images/nishad-*.jpg etc.). Assign by distinctive
+    keywords only — a wrong photo is worse than none.
+    """
+    raw = f"{name} {' '.join(tags or [])} {category or ''} {sub_name or ''}".lower()
+    toks = set(norm(raw).split())
+    compact = re.sub(r'[^a-z0-9]', '', raw)
+    if 'frlsh' in toks:
+        return '/images/indrason-frlsh-pack.jpg'
+    if 'fan' in toks and 'box' in toks:
+        return '/images/nishad-fan-box.jpg'
+    if 'busbar' in compact or 'bushbar' in compact or {'bus', 'bar'} <= toks:
+        return '/images/nishad-busbar.jpg'
+    if 'reversible' in compact or 'riversiver' in compact:
+        return '/images/nishad-reversible-switch.jpg'
+    if 'changeover' in compact or {'change', 'over'} <= toks:
+        return '/images/nishad-changeover-switch.jpg'
+    if 'main' in toks and 'switch' in toks:
+        return '/images/nishad-main-switch.jpg'
+    if (('distribution' in toks or ('door' in toks and toks & {'double', 'doble'})
+         or toks & {'tpn', 'spn'} or ('mcb' in toks and 'box' in toks))
+        and toks & {'box', 'board', 'door', 'draw', 'db'}):
+        return '/images/nishad-distribution-board.jpg'
+    if toks & {'ccrg', 'ccrh', 'concealed'} or {'wall', 'box'} <= toks:
+        return '/images/nishad-concealed-box.jpg'
+    if '2core' in compact or {'2', 'core'} <= toks:
+        return '/images/nishad-2core-cable.jpg'
+    if 'zherls' in compact or 'ultraguard' in compact or 'ebeam' in compact:
+        return '/images/nishad-ultraguard-wire.jpg'
+    if 'heatshield' in compact or 'ebem' in toks or {'heat', 'shield'} <= toks:
+        return '/images/nishad-heat-shield-wire.jpg'
+    return None
+
 def main():
     wb = openpyxl.load_workbook(SHEET, read_only=True, data_only=True)
     taxonomy = {}
@@ -178,7 +215,7 @@ def main():
             'category': clean(t['l2'] or t['l0']) or None,
             'name': name, 'spec': spec or None,
             'unit': units.get(item) or None,
-            'mrp': None, 'imageUrl': None, 'note': None,
+            'mrp': None, 'imageUrl': image_for(name, tags, clean(t['l2'] or t['l0']), sub_name), 'note': None,
             'tags': tags, 'attributes': {}, 'active': True,
             'prices': [price_row],
         })
