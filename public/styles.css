@@ -625,3 +625,7 @@ body:has(.receipt[open]) { overflow:hidden; }
 .receipt-options { display:grid; gap:12px; overflow:auto; font-size:14px; padding:4px; }
 .receipt-options textarea { border:1px solid var(--line-strong); border-radius:10px; padding:10px; font:inherit; font-size:16px; }
 .receipt.editing > :not(.sheet-top,.receipt-options) { display:none; }
+/* Scan wizard progress strip: 5 steps in one row (the .tabs grid is 2-col for Quotes) */
+.tabs.scan-steps { grid-template-columns: repeat(5, 1fr); max-width: none; }
+.tabs.scan-steps span { display: grid; place-items: center; min-height: 38px; padding: 0 2px; border-radius: 9px; font-size: 12px; font-weight: 600; text-align: center; line-height: 1.1; color: var(--muted); }
+.tabs.scan-steps span[aria-current="page"] { background: var(--ink); color: #fff; font-weight: 700; }

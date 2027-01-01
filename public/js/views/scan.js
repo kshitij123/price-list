@@ -28,7 +28,7 @@ export function render(el, params) {
   function header() {
     const idx = STEPS.findIndex(([s]) => s === purchase.stage);
     return `<header class="hdr"><div class="hdr-row">${settingsButton}<h1>Scan parchi</h1></div>
-      <nav class="tabs" aria-label="Scan steps">${STEPS.map(([s, label], i) =>
+      <nav class="tabs scan-steps" aria-label="Scan steps">${STEPS.map(([s, label], i) =>
         `<span ${s === purchase.stage ? 'aria-current="page"' : ''} style="${i < idx ? 'opacity:.55' : ''}">${esc(label)}</span>`).join('')}</nav></header>`;
   }
 
@@ -64,12 +64,21 @@ export function render(el, params) {
     return purchase.lines.reduce((s, l) => s + ((linePrice(l) ?? 0) * (effectiveQty(l) || 0)), 0);
   }
 
+  const friendlyScanError = (err) => (err?.status === 404
+    ? new Error('Scan server is an old version running — restart it (stop the server, run `npm run dev`, then refresh this page) and try again.')
+    : err);
+
   async function readPhotos(pages, kind) {
-    // kind: 'parse' | 'extract' | 'godown' (extract with the availability schema)
+    // kind: 'parse' | 'extract' | 'godown' (extract with the availability schema); null = server default
     if (!(await requirePin('Unlock with your PIN to photograph-read a parchi (protects the Sarvam key).'))) return null;
     const payload = { pages: pages.map(dataUrl => ({ dataUrl })) };
-    let res = kind === 'parse' ? await api.scanParse(payload)
-      : kind === 'godown' ? await api.scanGodown(payload) : await api.scanExtract(payload);
+    let res;
+    try {
+      const mode = kind || (await api.scanConfig().catch(e => { throw friendlyScanError(e); })).mode || 'extract';
+      res = mode === 'parse' ? await api.scanParse(payload)
+        : mode === 'godown' ? await api.scanGodown(payload) : await api.scanExtract(payload);
+      kind = mode;
+    } catch (e) { throw friendlyScanError(e); }
     const jobKind = kind === 'parse' ? 'parse' : 'extract';
     const deadline = Date.now() + 4 * 60000;
     while (res.pending && Date.now() < deadline) {
@@ -130,8 +139,9 @@ export function render(el, params) {
       const btn = body.querySelector('#read');
       btn.disabled = true; status.textContent = 'Reading handwriting… this can take up to a minute.';
       try {
-        const mode = (await api.scanConfig().catch(() => ({}))).mode || 'extract';
-        const lines = normalizeLines(await readPhotos(purchase.pages, mode));
+        const read = await readPhotos(purchase.pages, null);
+        if (!read) return; // PIN prompt cancelled
+        const lines = normalizeLines(read);
         if (!lines.length) throw new Error('Nothing readable on those photos. Try clearer, closer photos.');
         save({ lines: lines.map(l => ({ ...blankLine(), ...l })), stage: 'review' });
         draw();
