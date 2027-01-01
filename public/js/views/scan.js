@@ -453,7 +453,6 @@ export function render(el, params) {
             <input type="number" inputmode="numeric" min="0" data-f="avail" value="${l.qtyAvailable ?? ''}" placeholder="Avl" aria-label="Available quantity for ${esc(lineName(l))}">
             <button type="button" data-d="1" aria-label="Increase available">+</button></div>
           ${!filled && l.qty != null ? '<button type="button" class="link-btn godown-full" data-full>Full</button>' : ''}
-          ${short ? `<p class="warn-chip godown-warn">⚠ Only ${l.qtyAvailable} of ${l.qty} — final parchi will use ${l.qtyAvailable}</p>` : ''}
         </div>`; }).join('')}</div>
       <input type="file" id="godownPhoto" accept="image/*" capture="environment" hidden>
       <p class="muted" role="status" id="godownStatus"></p>
@@ -489,15 +488,6 @@ export function render(el, params) {
           b.type = 'button'; b.className = 'link-btn godown-full'; b.dataset.full = ''; b.textContent = 'Full';
           card.querySelector('.stepper').after(b);
         } else if (filled && fullBtn) fullBtn.remove();
-        const warn = card.querySelector('.godown-warn');
-        if (short && !warn) {
-          const p = document.createElement('p');
-          p.className = 'warn-chip godown-warn';
-          p.textContent = `⚠ Only ${line.qtyAvailable} of ${line.qty} — final parchi will use ${line.qtyAvailable}`;
-          card.append(p);
-        } else if (short && warn) {
-          warn.textContent = `⚠ Only ${line.qtyAvailable} of ${line.qty} — final parchi will use ${line.qtyAvailable}`;
-        } else if (!short && warn) warn.remove();
       };
       body.addEventListener('input', e => {
         const card = e.target.closest('[data-line]');
