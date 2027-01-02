@@ -1,6 +1,6 @@
 // The supplier's Item column uses several spellings of Accessories.
 // Normalize the browsing labels only, leaving the source fields intact.
-export const platinumId = 'nishad--platinum-modular';
+const platinumId = 'nishad--platinum-modular';
 
 export const ranges = [
   ['accessories', 'Accessories'],

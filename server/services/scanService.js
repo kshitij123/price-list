@@ -10,7 +10,7 @@ import { throwIfSarvamError } from '../lib/sarvamHttp.js';
 
 const BASE = 'https://api.sarvam.ai/doc-ai/v1';
 
-export const LINE_SCHEMA = {
+const LINE_SCHEMA = {
   type: 'object',
   properties: {
     customer_name: {
@@ -32,7 +32,7 @@ export const LINE_SCHEMA = {
   },
 };
 
-export const AVAIL_SCHEMA = {
+const AVAIL_SCHEMA = {
   type: 'object',
   properties: {
     line_items: {

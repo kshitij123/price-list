@@ -86,7 +86,7 @@ export function normalizeSelection(selection = {}) {
   return out;
 }
 
-export const selectionDepth = (selection = {}) => Object.keys(normalizeSelection(selection)).length;
+const selectionDepth = (selection = {}) => Object.keys(normalizeSelection(selection)).length;
 
 /** Options for the dropdown at the current depth, given the picks so far. */
 export function hierarchyChildren(root, selection = {}) {

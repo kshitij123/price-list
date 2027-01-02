@@ -11,7 +11,7 @@ const QUOTE_KEY = 'pl.quote.v2';
 const PREF_KEY = 'pl.prefs.v2';
 
 // The rates, in order. The server sends the same list with the catalog.
-export const DEFAULT_TIERS = [
+const DEFAULT_TIERS = [
   { id: 'customer', name: 'Customer' },
   { id: 'retailer', name: 'Retailer' },
   { id: 'distributor', name: 'Distributor' },
@@ -142,7 +142,6 @@ export function setQty(id, qty) {
   if (qty > 0) state.quote.items[id] = Math.min(100000, Math.floor(qty)); else delete state.quote.items[id];
   saveQuote();
 }
-export const addQty = (id, n = 1) => setQty(id, (state.quote.items[id] || 0) + n);
 export function setQuoteField(k, v) { state.quote[k] = v; saveQuote(); }
 export function clearQuote() { state.quote = { name: '', tier: state.quote.tier, items: {}, savedId: null }; saveQuote(); }
 export function loadQuote(q) {

@@ -11,7 +11,7 @@ import { throwIfSarvamError, sarvamHeaders } from '../lib/sarvamHttp.js';
 const STT_URL = 'https://api.sarvam.ai/speech-to-text';
 const CHAT_URL = 'https://api.sarvam.ai/v2/chat/completions';
 
-export const VOICE_LIMITS = {
+const VOICE_LIMITS = {
   maxAudioBytes: 6 * 1024 * 1024,
   maxContextLines: 100,
   maxOps: 20,
@@ -35,7 +35,7 @@ const clampQty = (qty, fallback = null) => {
 };
 
 /** Validate the client-supplied parchi snapshot. Throws 400 on shape violations. */
-export function normalizeVoiceContext(context) {
+function normalizeVoiceContext(context) {
   const lines = context?.lines;
   if (!Array.isArray(lines) || !lines.length) throw new VoiceError(400, 'Send the current parchi lines to edit', 'bad_context');
   if (lines.length > VOICE_LIMITS.maxContextLines) throw new VoiceError(400, `Too many lines (max ${VOICE_LIMITS.maxContextLines})`, 'bad_context');
@@ -56,7 +56,7 @@ export function normalizeVoiceContext(context) {
 }
 
 /** Decode a base64 audio dataUrl ({dataUrl} or {data}). Throws 400/413. */
-export function decodeVoiceAudio(audio) {
+function decodeVoiceAudio(audio) {
   const m = /^data:(?:audio|video)\/([\w.+-]+);base64,(.+)$/s.exec(String(audio?.dataUrl || audio?.data || ''));
   const type = m && AUDIO_TYPES[m[1].toLowerCase()];
   if (!m || !type) throw new VoiceError(400, 'Send audio as a base64 data URL (webm/ogg/mp4/wav/mp3)', 'bad_audio');
@@ -70,7 +70,7 @@ export function decodeVoiceAudio(audio) {
  * Validate raw model ops against the known line ids. Unknown ids/ops are dropped
  * into `unmatched` (human-readable reasons) — never passed through to the client.
  */
-export function validateVoiceOps(raw, lines, modelUnmatched = []) {
+function validateVoiceOps(raw, lines, modelUnmatched = []) {
   const known = new Set(lines.map((l) => l.id));
   const labelOf = (id) => {
     const l = lines.find((x) => x.id === id);

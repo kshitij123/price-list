@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const UPLOAD_RETENTION_MS = 60 * 60 * 1000;
-export const UPLOAD_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
+const UPLOAD_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
 
 /** Delete regular files in `dir` older than maxAgeMs. Missing dir is a no-op. */
 export async function sweepStaleUploads(dir, { maxAgeMs = UPLOAD_RETENTION_MS, now = Date.now() } = {}) {

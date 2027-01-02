@@ -53,7 +53,7 @@ export function correctionTag(p, date = p.priceUpdatedOn) {
     ? '<span class="tag-corrected">Price corrected</span>' : '';
 }
 
-export function changeBadge(p, tier = 'customer') {
+function changeBadge(p, tier = 'customer') {
   const c = pct(p.previousPrice[tier], p.price[tier]);
   if (c == null || Math.abs(c) < 0.05) return '';
   return `<span class="chg ${c > 0 ? 'up' : 'down'}">${c > 0 ? '▲' : '▼'}${esc(pctLabel(c).replace(/^[+−]/, ''))}</span>`;
@@ -63,7 +63,7 @@ export function changeBadge(p, tier = 'customer') {
  * The line under a price. Products with an RDP sell at it, so nothing is shown unless a price
  * differs from the RDP. Other products: "x% off ₹customer". Never "0% off".
  */
-export function priceTag(p, tier) {
+function priceTag(p, tier) {
   const price = p.price[tier];
   if (price == null) return '';
   if (typeof p.rdp === 'number') {

@@ -4,7 +4,7 @@
 
 const DIGIT = /[0-9]/;
 
-export function cleanText(s) {
+function cleanText(s) {
   return String(s ?? '').replace(/[“”″]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
 }
 
@@ -14,7 +14,7 @@ export function cleanText(s) {
  * "3 Red + 3 Black" -> same. Returns [] when there is no '+' breakdown
  * with a word label after each number.
  */
-export function breakdownSegments(s) {
+function breakdownSegments(s) {
   const str = cleanText(s);
   const paren = str.match(/\(([^)]*[+＋][^)]*)\)/);
   const body = paren ? paren[1] : (str.includes('+') || str.includes('＋') ? str : '');
@@ -30,7 +30,7 @@ export function breakdownSegments(s) {
 /** "4+1=5" -> 5 (corrected), "160" -> 160, "2½" -> 2.5, "" -> null.
  *  "6 Bundle (3 Red+ 3 Black)" -> 6 (the leading total, never 633);
  *  "3 Red + 3 Black" (no total written) -> 6 (the segment sum). */
-export function parseQty(raw) {
+function parseQty(raw) {
   if (raw == null || raw === '') return { qty: null, corrected: false };
   if (typeof raw === 'number') return { qty: Number.isFinite(raw) ? raw : null, corrected: false };
   const s = String(raw).replace(/[½]/g, '.5').replace(/[¼]/g, '.25').replace(/[¾]/g, '.75');
@@ -88,7 +88,7 @@ function trimNum(n) {
 }
 
 const DITTO_RE = /^\s*(?:"|""|''|11|,,|ditto|same|__+\s*11|—+\s*11|-+\s*11)\s*$/i;
-export const isDittoText = (t) => DITTO_RE.test(cleanText(t));
+const isDittoText = (t) => DITTO_RE.test(cleanText(t));
 
 /**
  * Resolve ditto lines (" = same as above, different size/qty") against the
@@ -97,7 +97,7 @@ export const isDittoText = (t) => DITTO_RE.test(cleanText(t));
  *   '"' alone   -> inherit previous text wholesale
  * Returns new lines { text, size, qty, qtyRaw, confidence, warnings }.
  */
-export function resolveDittos(lines) {
+function resolveDittos(lines) {
   const out = [];
   let prevBase = null; // { base, size }
   for (const raw of lines) {
@@ -156,7 +156,7 @@ function mkLine(raw, warnings) {
  * single line at the written total and flag it for the checker instead of
  * guessing.
  */
-export function expandBreakdownLines(lines) {
+function expandBreakdownLines(lines) {
   const out = [];
   for (const l of lines) {
     const qtyStr = typeof l.qtyRaw === 'string' ? l.qtyRaw : '';
@@ -284,7 +284,7 @@ export function linesFromExtract(result, annotations) {
 }
 
 /** Tidy a read-out customer name; '' when it is not a plausible name. */
-export function cleanCustomer(raw) {
+function cleanCustomer(raw) {
   const s = cleanText(raw).replace(/[|_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
   if (!s || !/[\p{L}]/u.test(s)) return '';
   if (/^(estimate|quotation|authorised|name|date)\b/i.test(s)) return '';
@@ -392,7 +392,7 @@ function countBefore(tokens, words) {
 }
 
 /** Score one catalog entry for a scanned line. Higher is better; <=0 = no match. */
-export function scoreForLine(line, entry) {
+function scoreForLine(line, entry) {
   const qText = `${line.text || ''} ${line.size || ''}`.trim();
   const qToks = [...new Set(matchToks(qText))];
   if (!qToks.length) return 0;

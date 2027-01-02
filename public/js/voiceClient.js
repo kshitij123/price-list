@@ -9,7 +9,7 @@ import { api } from './api.js';
  * when a codecs param is requested) is rejected. Strip parameters. (Ported from
  * electrical-bill-app, validated live there.)
  */
-export function normalizeAudioMimeType(type) {
+function normalizeAudioMimeType(type) {
   const base = (type || '').split(';')[0].trim().toLowerCase();
   if (base === 'audio/mp4' || base === 'audio/x-m4a') return 'audio/mp4';
   if (base === 'audio/ogg') return 'audio/ogg';

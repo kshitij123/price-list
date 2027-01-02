@@ -118,4 +118,4 @@ function createCatalogService(repo) {
   };
 }
 
-export { createCatalogService, resolvePrices, lineDiscounts, round2, TIERS, DISCOUNT_TIERS, DEFAULT_DISCOUNTS };
+export { createCatalogService, lineDiscounts, round2, TIERS, DISCOUNT_TIERS, DEFAULT_DISCOUNTS };

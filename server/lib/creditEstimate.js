@@ -8,7 +8,7 @@
  * (docs.sarvam.ai/api/getting-started/pricing; Document AI per-page from the
  * scan spike), all overridable here in one place when Sarvam revises them.
  */
-export const SARVAM_PRICES_INR = {
+const SARVAM_PRICES_INR = {
   scanParsePerPage: 0.5,
   scanExtractPerPage: 1,
   sttPerMinute: 0.49,
