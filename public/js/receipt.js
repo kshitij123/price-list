@@ -13,9 +13,9 @@ export function showReceipt(body, lines, customer = '', opts = {}) {
   // opts.mode: 'quote' (default) | 'picking' (godown slip: no prices, dotted "New qty" line
   // to write available qty in pen) | 'final' (final parchi with actual quantities)
   const picking = opts.mode === 'picking';
-  const title = opts.title || (picking ? 'Godown slip' : opts.mode === 'final' ? 'Final parchi' : receiptLabel);
+  const title = opts.title || (picking ? 'Warehouse slip' : opts.mode === 'final' ? 'Final customer list' : receiptLabel);
   const now = new Date();
-  // Scan parchis (picking/final) get the simple layout: customer name only,
+  // Scan customer lists (picking/final) get the simple layout: customer name only,
   // each line's amount, total. Quotes keep the formal shop receipt.
   const simple = picking || opts.mode === 'final';
   const summary = {

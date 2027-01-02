@@ -148,7 +148,7 @@ export async function runVoiceAgent({ transcript, context, inventory, chat }) {
         messages.push({ role: 'user', content: 'Return a single tool call now: apply_changes, ask_user, or find_items. No plain text.' });
         continue;
       }
-      return { status: 'none', ops: [], reply: 'Samajh nahi aaya, dobara boliye', unmatched: ['Samajh nahi aaya, dobara boliye'] };
+      return { status: 'none', ops: [], reply: 'I did not understand, please speak again', unmatched: ['I did not understand, please speak again'] };
     }
 
     const name = first.function?.name || first.name || '';
@@ -162,7 +162,7 @@ export async function runVoiceAgent({ transcript, context, inventory, chat }) {
         messages.push({ role: 'tool', tool_call_id: callId, content: 'Tool arguments were not valid JSON. Call the tool again with valid JSON arguments.' });
         continue;
       }
-      return { status: 'none', ops: [], reply: 'Samajh nahi aaya, dobara boliye', unmatched: ['Samajh nahi aaya, dobara boliye'] };
+      return { status: 'none', ops: [], reply: 'I did not understand, please speak again', unmatched: ['I did not understand, please speak again'] };
     }
 
     if (name === 'find_items' && call < 3) {
@@ -210,7 +210,7 @@ export async function runVoiceAgent({ transcript, context, inventory, chat }) {
         const fin = finalizeChanges({ changes: o.changes || [], lines, stage, inventory, maps: { lineMap, productMap } });
         return { label: String(o.label || 'Chuno'), ops: fin.ops, unmatched: fin.unmatched };
       });
-      return { status: 'ask', ops: [], reply: args.question || '', question: String(args.question || 'Kaunsa wala?'), options: opts.map(({ label, ops }) => ({ label, ops })), unmatched: opts.flatMap((o) => o.unmatched || []) };
+      return { status: 'ask', ops: [], reply: args.question || '', question: String(args.question || 'Which one?'), options: opts.map(({ label, ops }) => ({ label, ops })), unmatched: opts.flatMap((o) => o.unmatched || []) };
     }
 
     // Unknown tool or find_items on last call -> corrective retry
@@ -220,7 +220,7 @@ export async function runVoiceAgent({ transcript, context, inventory, chat }) {
       messages.push({ role: 'tool', tool_call_id: callId, content: `Tool ${name} is not available now. Use apply_changes or ask_user.` });
       continue;
     }
-    return { status: 'none', ops: [], reply: 'Samajh nahi aaya, dobara boliye', unmatched: ['Samajh nahi aaya, dobara boliye'] };
+    return { status: 'none', ops: [], reply: 'I did not understand, please speak again', unmatched: ['I did not understand, please speak again'] };
   }
-  return { status: 'none', ops: [], reply: 'Samajh nahi aaya, dobara boliye', unmatched: ['Samajh nahi aaya, dobara boliye'] };
+  return { status: 'none', ops: [], reply: 'I did not understand, please speak again', unmatched: ['I did not understand, please speak again'] };
 }

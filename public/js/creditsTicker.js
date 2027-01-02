@@ -30,13 +30,13 @@ export function initCreditsTicker() {
         text.textContent = !c.configured
           ? `Sarvam AI credits used ≈ ${fmt(c.usedRupees)}`
           : c.exhausted
-            ? `Sarvam AI credits khatam (andaaza)`
+            ? `Sarvam AI credits exhausted (estimate)`
             : c.low
               ? `Sarvam AI credits remaining ≈ ${fmt(c.estimatedRupees)} — kam!`
               : `Sarvam AI credits remaining ≈ ${fmt(c.estimatedRupees)}`;
         el.title = c.configured
-          ? `Andaaza: baseline ${fmt(c.baselineRupees)} − tracked kharch ${fmt(c.usedRupees)} (scan/STT/chat, GST extra). Asal balance Sarvam dashboard par.`
-          : 'Tracked kharch (andaaza). SARVAM_CREDITS_BASELINE_RUPEES set karne se remaining balance dikhega.';
+          ? `Estimate: baseline ${fmt(c.baselineRupees)} − tracked spend ${fmt(c.usedRupees)} (scan/STT/chat, GST extra). Actual balance is on the Sarvam dashboard.`
+          : 'Tracked spend (estimate). Set SARVAM_CREDITS_BASELINE_RUPEES to show the remaining balance.';
       } catch {
         hide();
       } finally {

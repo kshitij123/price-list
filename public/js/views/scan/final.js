@@ -31,8 +31,8 @@ export function renderFinalStep(ctx) {
             <div class="amt">${price == null ? '—' : money(price * qty)}</div></div>`;
         }).join('')}</div>
         <div class="q-total"><span style="font-weight:600">Total</span><b>${money(total())}</b></div>`
-        : `<p class="muted final-empty">Nothing to bill yet — quantities are 0 or not entered. Set available quantities in Godown (and pick models in Models).</p>`}
-        ${skipped.length ? `<details class="final-skipped"><summary>${skipped.length} nahi mila — item${skipped.length === 1 ? '' : 's'} not included</summary>
+        : `<p class="muted final-empty">Nothing to bill yet — quantities are 0 or not entered. Set available quantities in Warehouse (and pick models in Models).</p>`}
+        ${skipped.length ? `<details class="final-skipped"><summary>${skipped.length} not found — item${skipped.length === 1 ? '' : 's'} not included</summary>
           <ul>${skipped.map(l => `<li><span>${esc(lineName(l))}</span><span class="muted">${esc(skipReason(l))}</span></li>`).join('')}</ul></details>` : ''}
       </div>
       <div class="godown-actions">
@@ -41,11 +41,11 @@ export function renderFinalStep(ctx) {
           <button type="button" class="btn" id="copyText">Copy text</button>
         </div>
         <div class="btn-row">
-          <button type="button" class="btn" id="backGodown">← Godown quantities</button>
-          <a class="btn" href="#/scan">All parchis</a>
+          <button type="button" class="btn" id="backGodown">← Warehouse quantities</button>
+          <a class="btn" href="#/scan">All customer lists</a>
         </div>
       </div>
-      <p class="muted" style="margin-top:8px">${purchase.quoteId ? 'This final parchi is in <a href="#/quotes/saved">Quotes → Saved</a>. ' : ''}Saved on this device. “Copy” a parchi from the list to reuse the same scan with different models.</p>`;
+      <p class="muted" style="margin-top:8px">${purchase.quoteId ? 'This final customer list is in <a href="#/quotes/saved">Quotes → Saved</a>. ' : ''}Saved on this device. “Copy” a customer list from the list to reuse the same scan with different models.</p>`;
     body.querySelector('#cust').addEventListener('input', e => save({ customer: e.target.value }));
     body.querySelector('#cust').addEventListener('change', () => { try { ensureFinalQuote(); } catch { /* name sync is best-effort */ } });
     bindFetchName(body);
@@ -61,7 +61,7 @@ export function renderFinalStep(ctx) {
     body.querySelector('#copyText').onclick = () => {
       if (!lines.length) return toast('Nothing to copy yet — no quantities to bill');
       copyText([
-        `*Final parchi*${purchase.customer ? ` for ${purchase.customer}` : ''}`, '',
+        `*Final customer list*${purchase.customer ? ` for ${purchase.customer}` : ''}`, '',
         ...lines.map((x, i) => `${i + 1}. ${x.p.name} — ${x.qty} × ${x.unit == null ? 'on request' : money(x.unit)}`),
         '', `*Total: ${money(total())}*`,
       ].join('\n'));

@@ -83,20 +83,20 @@ function validateVoiceOps(raw, lines, modelUnmatched = []) {
   const ops = [];
   const unmatched = (Array.isArray(modelUnmatched) ? modelUnmatched : []).map(String).slice(0, 20);
   for (const rawOp of Array.isArray(raw) ? raw : []) {
-    if (ops.length >= VOICE_LIMITS.maxOps) { unmatched.push('Bahut saare badlav ek saath — kuchh reh gaye'); break; }
+    if (ops.length >= VOICE_LIMITS.maxOps) { unmatched.push('Too many changes at once — some were left out'); break; }
     const op = String(rawOp?.op || '');
     if (op === 'addLine') {
       const text = String(rawOp.text || '').trim().slice(0, 120);
-      if (!text) { unmatched.push('Nayi line ka naam samajh nahi aaya'); continue; }
+      if (!text) { unmatched.push('Could not understand the new line name'); continue; }
       ops.push({ op, text, size: rawOp.size == null ? null : String(rawOp.size).slice(0, 40), qty: clampQty(rawOp.quantity ?? rawOp.qty, 1) });
       continue;
     }
     const lineId = String(rawOp?.lineId || '');
-    if (!['setQty', 'removeLine', 'setText'].includes(op)) { unmatched.push(`Samajh nahi aaya: ${op || 'badlav'}`); continue; }
+    if (!['setQty', 'removeLine', 'setText'].includes(op)) { unmatched.push(`Didn't understand: ${op || 'change'}`); continue; }
     if (!known.has(lineId)) { unmatched.push(`Line nahi mili: ${labelOf(lineId)}`); continue; }
     if (op === 'setQty') {
       const qty = clampQty(rawOp.qty ?? rawOp.quantity);
-      if (qty == null) { unmatched.push(`Qty samajh nahi aayi: ${labelOf(lineId)}`); continue; }
+      if (qty == null) { unmatched.push(`Could not understand the quantity: ${labelOf(lineId)}`); continue; }
       ops.push({ op, lineId, qty });
     } else if (op === 'removeLine') {
       ops.push({ op, lineId });

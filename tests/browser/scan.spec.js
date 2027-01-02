@@ -42,9 +42,9 @@ const basePurchase = (over = {}) => ({
 
 test('regression: capture offers BOTH take-photo (camera) and upload-from-device on any device', async ({ goto, page }) => {
   await goto('#/scan');
-  await page.getByRole('button', { name: /Naya parchi scan karo/ }).click();
-  await expect(page.getByRole('button', { name: /Photo kheenchho/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Gallery se chuno/ })).toBeVisible();
+  await page.getByRole('button', { name: /New customer list/ }).click();
+  await expect(page.getByRole('button', { name: /Take photo/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Choose from gallery/ })).toBeVisible();
   // Camera input forces the camera app; upload input must NOT carry capture
   // (that was the old single input — mobile skipped the gallery/file choice).
   await expect(page.locator('#photosCamera')).toHaveAttribute('capture', 'environment');
@@ -59,7 +59,7 @@ test('regression: capture offers BOTH take-photo (camera) and upload-from-device
 
 test('capture: attach photos (4th ignored), remove page, draft persists across reload, manual type-it-myself', async ({ goto, page }) => {
   await goto('#/scan');
-  await page.getByRole('button', { name: /Naya parchi scan karo/ }).click();
+  await page.getByRole('button', { name: /New customer list/ }).click();
   await expect(page.locator('#snap')).toBeVisible();
 
   await page.locator('#photos').setInputFiles([
@@ -83,10 +83,10 @@ test('capture: attach photos (4th ignored), remove page, draft persists across r
 
 test('photo path end-to-end (fake Sarvam): read -> review with customer auto-filled', async ({ goto, page }) => {
   await goto('#/scan');
-  await page.getByRole('button', { name: /Naya parchi scan karo/ }).click();
+  await page.getByRole('button', { name: /New customer list/ }).click();
   await page.locator('#photos').setInputFiles([{ name: 'parchi.jpg', mimeType: 'image/jpeg', buffer: JPEG }]);
   await expect(page.locator('#thumbs img')).toHaveCount(1);
-  await page.getByRole('button', { name: /Parchi padho/ }).click();
+  await page.getByRole('button', { name: /Read customer list/ }).click();
   await expect(page.locator('#revCustomer')).toHaveValue('Mukesh Kumar', { timeout: 15000 });
   await expect(page.locator('.review-line')).toHaveCount(3);
   await expect(page.locator('.review-line textarea[data-f="text"]').nth(2)).toHaveValue(/Holder/);
@@ -102,16 +102,16 @@ test('check step: edit text/qty marks checked + size sync, add/delete lines, war
     ],
   });
   await seedParchi(page, goto, purchase);
-  await expect(page.getByText(/1 dekhna hai/)).toBeVisible();
+  await expect(page.getByText(/1 to check/)).toBeVisible();
 
   // qty missing warning visible; fill qty -> checked count updates
-  await expect(page.getByText(/Kitne piece/)).toBeVisible();
+  await expect(page.getByText(/How many\? Enter qty/)).toBeVisible();
   await page.locator('[data-line] input[data-f="qty"]').first().fill('18');
-  await expect(page.getByText(/0 dekhna hai/)).toBeVisible();
+  await expect(page.getByText(/0 to check/)).toBeVisible();
 
   // editing text syncs size (6A line): change first line text to '12 module plate'
   await page.locator('[data-line] textarea[data-f="text"]').first().fill('12 module plate');
-  await page.getByRole('button', { name: 'Item chuno' }).click();
+  await page.getByRole('button', { name: 'Choose item' }).click();
   await expect(page.locator('.map-title').first()).toContainText('12 module');
 
   // back to check: add + delete a line
@@ -123,9 +123,9 @@ test('check step: edit text/qty marks checked + size sync, add/delete lines, war
 
   // photo viewer opens/closes
   await page.getByRole('button', { name: 'View photo' }).first().click();
-  await expect(page.getByRole('dialog', { name: /Customer parchi photo/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Close' }).click();
-  await expect(page.getByRole('dialog', { name: /Customer parchi photo/ })).toBeHidden();
+  await expect(page.getByRole('dialog', { name: /Customer list photo/ })).toBeVisible();
+  await page.getByRole('dialog', { name: /Customer list photo/ }).getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog', { name: /Customer list photo/ })).toBeHidden();
 });
 
 test('models: sheet ranking, search keeps focus, pick prices, tier reprices, Change reopens sheet', async ({ goto, page }) => {
@@ -267,7 +267,7 @@ test('godown: quantities, steppers, Full/Mark-all-full, short highlighting + cou
 
   const first = page.locator('.godown-line').first();
   // Full fills requested qty (button disappears once a qty is entered)
-  await first.getByRole('button', { name: 'Poora' }).click();
+  await first.getByRole('button', { name: 'Full qty' }).click();
   await expect(first.getByLabel(/Available quantity/)).toHaveValue('18');
 
   // Short quantity on line 2: highlighting + counts
@@ -287,12 +287,12 @@ test('godown: quantities, steppers, Full/Mark-all-full, short highlighting + cou
   await expect(page.locator('.godown-line').first().locator('[data-f="avail"]')).toHaveValue('2');
 });
 
-test('godown slip button opens picking-slip dialog (no prices in text path — covered in print suite)', async ({ goto, page }) => {
+test('warehouse slip button opens picking-slip dialog (no prices in text path — covered in print suite)', async ({ goto, page }) => {
   const purchase = basePurchase({ stage: 'godown', lines: [line({ text: 'Holder', qty: 18, productId: IDS.def })] });
   await seedParchi(page, goto, purchase);
   await page.locator('#godownSlipBtn').click();
   await page.locator('#slip').click();
-  await expect(page.getByRole('dialog', { name: 'Godown slip' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Warehouse slip' })).toBeVisible();
 });
 
 test('final: billable vs skipped breakdown with reasons, totals use available qty, Open-in-Quotes, copy text', async ({ goto, page }) => {
@@ -317,7 +317,7 @@ test('final: billable vs skipped breakdown with reasons, totals use available qt
   await page.evaluate(() => { navigator.clipboard.writeText = async (t) => { window.__copied = t; }; });
   await page.locator('#copyText').click();
   copied = await page.evaluate(() => window.__copied);
-  if (!/Final parchi/.test(copied) || !/× ₹600/.test(copied)) throw new Error(`bad parchi text: ${copied}`);
+  if (!/Final customer list/.test(copied) || !/× ₹600/.test(copied)) throw new Error(`bad final customer list text: ${copied}`);
 
   // Reaching Final auto-created the saved quote — before any button click.
   const savedQuotes = await page.evaluate(() => JSON.parse(localStorage.getItem('pl.savedQuotes.v1')));
@@ -335,7 +335,7 @@ test('final: billable vs skipped breakdown with reasons, totals use available qt
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl.savedQuotes.v1')))).toHaveLength(1);
 });
 
-test('journey: clicking Final parchi on Godown puts the purchase in Quotes → Saved (and opens in Current)', async ({ goto, page }) => {
+test('journey: clicking Final customer list on Warehouse puts the purchase in Quotes → Saved (and opens in Current)', async ({ goto, page }) => {
   const purchase = basePurchase({
     stage: 'godown', customer: 'Journey Customer',
     lines: [line({ text: 'Alpha Basic Switch', qty: 10, productId: IDS.def, qtyAvailable: 4 })],
@@ -344,7 +344,7 @@ test('journey: clicking Final parchi on Godown puts the purchase in Quotes → S
   // No saved quote exists until the Final button is actually clicked.
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl.savedQuotes.v1') || '[]'))).toHaveLength(0);
   await page.locator('#toFinal').click();
-  await expect(page.getByText(/Final parchi saved in Quotes/)).toBeVisible();
+  await expect(page.getByText(/Final customer list saved in Quotes/)).toBeVisible();
   // It lands in Quotes → Saved (not Current, which stays "Start a quote" until Open).
   await goto('#/quotes/saved');
   await expect(page.locator('.saved-row')).toContainText('Journey Customer');
@@ -423,11 +423,11 @@ test.describe('pending scan polling (own server, fake stays pending)', () => {
 
   test('submit returns 202 pending while fake never completes (client keeps reading state)', async ({ page }) => {
     await page.goto(`${srv.baseUrl}/#/scan`);
-    await page.getByRole('button', { name: /Naya parchi scan karo/ }).click();
+    await page.getByRole('button', { name: /New customer list/ }).click();
     await page.locator('#photos').setInputFiles([{ name: 'p.jpg', mimeType: 'image/jpeg', buffer: JPEG }]);
     const pending = page.waitForResponse(
       (r) => r.url().includes('/api/scan/extract') && r.status() === 202, { timeout: 15000 });
-    await page.getByRole('button', { name: /Parchi padho/ }).click();
+    await page.getByRole('button', { name: /Read customer list/ }).click();
     const res = await pending;
     const body = await res.json();
     if (!body.pending || !body.jobId) throw new Error(`expected pending payload, got ${JSON.stringify(body)}`);
@@ -442,7 +442,7 @@ test('models UX: one open line, Choose item, sheet chips, progress + undo, pick 
   await expect(page.locator('.map-progress')).toHaveAttribute('aria-valuenow', '0');
   await expect(page.locator('.map-progress-count')).toContainText('0 / 2 chune');
   await expect(page.locator('.map-card.is-next')).toHaveCount(1);
-  await expect(page.locator('.map-card').nth(1)).toContainText('Chuno');
+  await expect(page.locator('.map-card').nth(1)).toContainText('Choose');
   await expect(card.locator('[data-choose-item]')).toBeVisible();
   const dialog = await openSheet(page, card);
   await sheetPickBrand(dialog, 'Alpha');
@@ -519,7 +519,7 @@ test.describe('picker sheet (own server with many brands)', () => {
   test.afterAll(async () => { srv?.stop(); });
   test('cascade sheet search filters, Escape closes and returns focus to the opener', async ({ page }) => {
     await page.goto(`${srv.baseUrl}/#/scan`);
-    await page.getByRole('button', { name: /Naya parchi scan karo/ }).click();
+    await page.getByRole('button', { name: /New customer list/ }).click();
     const id = await page.evaluate(() => JSON.parse(localStorage.getItem('pl.purchases.v1'))[0].id);
     // seed a map-stage parchi directly
     await page.evaluate((pid) => {
@@ -566,20 +566,20 @@ test('cost: duplicate photos are uploaded once; re-read needs a confirming secon
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ lines: [{ text: 'Holder', size: null, qty: 2, qtyRaw: '2', pageIndex: 0, warnings: [] }], customer: 'Mukesh Kumar' }) });
   });
   await goto('#/scan');
-  await page.getByRole('button', { name: /Naya parchi scan karo/ }).click();
+  await page.getByRole('button', { name: /New customer list/ }).click();
   await page.locator('#photos').setInputFiles([
     { name: 'a.jpg', mimeType: 'image/jpeg', buffer: JPEG },
     { name: 'b.jpg', mimeType: 'image/jpeg', buffer: JPEG },
   ]);
   await expect(page.locator('#thumbs img')).toHaveCount(2);
-  await page.getByRole('button', { name: /Parchi padho/ }).click();
+  await page.getByRole('button', { name: /Read customer list/ }).click();
   await expect(page.locator('#revCustomer')).toHaveValue('Mukesh Kumar', { timeout: 15000 });
   expect(bodies[0].pages).toHaveLength(1);
 
   // Back on Photo with lines present: first tap only warns, second sends force.
   await page.locator('[data-step="capture"]').click();
-  await page.getByRole('button', { name: /Parchi padho/ }).click();
-  await expect(page.locator('#readStatus')).toContainText('Dobara padhein? Purani list badal jayegi');
+  await page.getByRole('button', { name: /Read customer list/ }).click();
+  await expect(page.locator('#readStatus')).toContainText('Read again? The old list will be replaced');
   expect(bodies).toHaveLength(1);
   await page.locator('#read').click();
   await expect(page.locator('#revCustomer')).toHaveValue('Mukesh Kumar', { timeout: 15000 });

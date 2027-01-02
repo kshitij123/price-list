@@ -35,9 +35,9 @@ export async function startRecording({ maxMs = 30000, onMaxReached } = {}) {
   } catch (e) {
     if (e?.name === 'OverconstrainedError') {
       try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-      catch { throw new Error('Mic khul nahi raha — browser ki permission check kijiye'); }
+      catch { throw new Error('Could not open the mic — check your browser permission'); }
     } else {
-      throw new Error('Mic khul nahi raha — browser ki permission check kijiye');
+      throw new Error('Could not open the mic — check your browser permission');
     }
   }
   const mimeType = PREFERRED_MIMES.find((t) => window.MediaRecorder?.isTypeSupported?.(t)) || '';
@@ -46,7 +46,7 @@ export async function startRecording({ maxMs = 30000, onMaxReached } = {}) {
     recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
   } catch {
     stream.getTracks().forEach((t) => t.stop());
-    throw new Error('Is browser mein recording supported nahi hai');
+    throw new Error('Recording is not supported in this browser');
   }
   // Level meter for the waveform (best-effort), reusing the tap-time context.
   let analyser = null, levelData = null;
@@ -64,7 +64,7 @@ export async function startRecording({ maxMs = 30000, onMaxReached } = {}) {
   let stopped = false;
   const done = new Promise((resolve, reject) => {
     recorder.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); };
-    recorder.onerror = () => reject(new Error('Recording fail ho gayi — dobara try kijiye'));
+    recorder.onerror = () => reject(new Error('Recording failed — please try again'));
     recorder.onstop = () => {
       stream.getTracks().forEach((t) => t.stop());
       if (audioCtx) audioCtx.close().catch(() => {});
@@ -92,7 +92,7 @@ export async function startRecording({ maxMs = 30000, onMaxReached } = {}) {
     async stop() {
       if (recorder.state !== 'inactive') recorder.stop();
       const blob = await done;
-      if (!blob?.size) throw new Error('Kuchh record nahi hua — dobara boliye');
+      if (!blob?.size) throw new Error('Nothing was recorded — please speak again');
       return blob;
     },
   };
@@ -102,7 +102,7 @@ function blobToDataUrl(blob) {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(r.result);
-    r.onerror = () => reject(new Error('Recording padh nahi paaye — dobara try kijiye'));
+    r.onerror = () => reject(new Error('Could not read the recording — please try again'));
     r.readAsDataURL(blob);
   });
 }
@@ -140,7 +140,7 @@ export async function sendVoice(body, { onUploaded } = {}) {
       }
     };
     xhr.onerror = () => {
-      const err = new Error('Network gadbad — internet check karke Phir bhejo dabaiye');
+      const err = new Error('Network problem — check your internet and tap Send again');
       err.status = 0;
       reject(err);
     };

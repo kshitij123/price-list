@@ -10,13 +10,13 @@ export function renderCaptureStep(ctx) {
   const { body, draw, setStage, readPhotos, bindFetchName, fileToDataUrl } = ctx;
   function drawCapture(body) {
     body.innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:12px">
-      <label class="field">Customer (optional — auto-filled from photo)<input id="cust" maxlength="160" placeholder="Name on the parchi" value="${esc(purchase.customer)}"></label>
+      <label class="field">Customer (optional — auto-filled from photo)<input id="cust" maxlength="160" placeholder="Name on the customer list" value="${esc(purchase.customer)}"></label>
       <p class="muted" style="margin:0">Take photos with your camera, or upload photos already on this device — 1 to 3 pages, in order.</p>
       <input type="file" id="photos" accept="image/*" multiple hidden>
       <input type="file" id="photosCamera" accept="image/*" capture="environment" hidden>
       <div class="btn-row">
-        <button type="button" class="btn capture-big" id="snap">📷 Photo kheenchho</button>
-        <button type="button" class="btn capture-second" id="uploadPhotos">📁 Gallery se chuno</button>
+        <button type="button" class="btn capture-big" id="snap">📷 Take photo</button>
+        <button type="button" class="btn capture-second" id="uploadPhotos">📁 Choose from gallery</button>
       </div>
       <div id="thumbs" style="display:flex;gap:8px;flex-wrap:wrap">${purchase.pages.map((p, i) =>
         `<span class="capture-thumb-wrap"><img src="${p}" alt="Page ${i + 1}" class="capture-thumb">
@@ -24,7 +24,7 @@ export function renderCaptureStep(ctx) {
       <p class="muted" role="status" id="readStatus">${purchase.pages.length ? purchase.pages.length + ' page(s) ready.' : ''}</p>
       ${purchase.pages.length && !purchase.customer.trim() && !purchase.nameChecked ? '<button type="button" class="btn" data-fetch-name>Get customer name from photo</button>' : ''}
       <div class="btn-row"><button type="button" class="btn" id="manual">Type it myself instead</button>
-      <a class="btn" href="#/scan">All parchis</a></div></div>`;
+      <a class="btn" href="#/scan">All customer lists</a></div></div>`;
     const status = body.querySelector('#readStatus');
     bindFetchName(body);
     body.querySelector('#cust').addEventListener('input', e => save({ customer: e.target.value }));
@@ -61,8 +61,8 @@ export function renderCaptureStep(ctx) {
       const btn = document.getElementById('read');
       if (purchase.lines.length && !readArmed) {
         readArmed = true;
-        status.textContent = 'Dobara padhein? Purani list badal jayegi';
-        if (btn) btn.textContent = 'Dobara padho — purani list badlegi';
+        status.textContent = 'Read again? The old list will be replaced';
+        if (btn) btn.textContent = 'Read again — the old list will be replaced';
         return;
       }
       readInFlight = true;
@@ -82,7 +82,7 @@ export function renderCaptureStep(ctx) {
         if (btn) btn.disabled = false;
       } finally { readInFlight = false; }
     };
-    ctx.setPrimary(purchase.pages.length ? { id: 'read', label: 'Parchi padho', onTap: doRead } : null);
+    ctx.setPrimary(purchase.pages.length ? { id: 'read', label: 'Read customer list', onTap: doRead } : null);
   }
   drawCapture(body);
 }

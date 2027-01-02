@@ -56,7 +56,7 @@ test('low balance: amber ticker warns "kam ho raha hai"', async ({ goto, page })
   await expect(ticker).toContainText('kam!');
 });
 
-test('exhausted estimate: red ticker says credits khatam', async ({ goto, page }) => {
+test('exhausted estimate: red ticker says credits exhausted', async ({ goto, page }) => {
   await page.route('**/api/credits', (route) => fulfill(route, {
     enabled: true, configured: true, baselineRupees: 500, usedRupees: 500, estimatedRupees: 0,
     low: true, exhausted: true, totals: {}, updatedAt: null,
@@ -64,7 +64,7 @@ test('exhausted estimate: red ticker says credits khatam', async ({ goto, page }
   await goto('#/');
   const ticker = page.locator('#creditsTicker');
   await expect(ticker).toHaveClass(/is-exhausted/);
-  await expect(ticker).toContainText('Sarvam AI credits khatam');
+  await expect(ticker).toContainText('Sarvam AI credits exhausted');
 });
 
 test('no baseline yet but Sarvam enabled: ticker visible showing tracked spend ₹0', async ({ goto, page }) => {

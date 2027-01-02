@@ -2,7 +2,7 @@
 // steps. createVoiceBar({context, onApply, onReveal, hasProduct})
 //   -> {element, dispose, setEnabled, onStageChange}
 // context() reads the CURRENT purchase at send time; onApply(patch) saves+redraws.
-// Result is a compact strip (<=2 lines): text, Wapas lo (data-v-undo, also a
+// Result is a compact strip (<=2 lines): text, Undo (data-v-undo, also a
 // small button by the mic while undo is available) and X (data-v-close).
 // X only hides the message — the change and the undo stay. Done auto-closes
 // after 8s; failed stays until closed. Tapping the text opens a detail
@@ -25,14 +25,14 @@ function changeText(c) {
   if (c.kind === 'setCustomer') return `Customer: ${c.after}`;
   if (c.kind === 'setTier') return `Rate badal gaya`;
   if (c.kind === 'goTo') return `Step badal gaya`;
-  if (c.kind === 'missingProduct') return `${c.label}: model catalog mein nahi mila — chhoda`;
+  if (c.kind === 'missingProduct') return `${c.label}: model not found in catalog — skipped`;
   return c.label || '';
 }
 
 export function createVoiceBar({ context, onApply, onReveal, hasProduct } = {}) {
   const element = document.createElement('section');
   element.className = 'voice-bar';
-  element.setAttribute('aria-label', 'Bol kar badlav karo');
+  element.setAttribute('aria-label', 'Edit by voice');
   element.dataset.voiceBar = '1';
   let stateName = 'idle'; // idle|recording|sending|thinking|done|ask|failed
   let recorder = null;
@@ -53,35 +53,35 @@ export function createVoiceBar({ context, onApply, onReveal, hasProduct } = {}) 
 
   element.innerHTML = `
     <div class="voice-bar-row">
-      <button type="button" class="voice-fab" data-v-mic aria-label="Bol kar badlo">🎙</button>
-      <button type="button" class="voice-undo-mini" data-v-undo hidden aria-label="Wapas lo">↩</button>
-      <span class="voice-bar-hint" data-v-hint>Bol kar badlo</span>
-      <button type="button" class="voice-del" data-v-delete hidden aria-label="Recording hatao">🗑</button>
+      <button type="button" class="voice-fab" data-v-mic aria-label="Edit by voice">🎙</button>
+      <button type="button" class="voice-undo-mini" data-v-undo hidden aria-label="Undo">↩</button>
+      <span class="voice-bar-hint" data-v-hint>Edit by voice</span>
+      <button type="button" class="voice-del" data-v-delete hidden aria-label="Delete recording">🗑</button>
       <span class="voice-rec-dot" data-v-dot hidden></span>
       <span class="voice-timer" data-v-timer hidden>0:00</span>
       <canvas class="voice-wave" data-v-wave width="120" height="28" hidden></canvas>
-      <button type="button" class="voice-send" data-v-send hidden aria-label="Bhejo">➤ Bhejo</button>
+      <button type="button" class="voice-send" data-v-send hidden aria-label="Send">➤ Send</button>
     </div>
     <div class="voice-bubble" data-v-bubble hidden>
       <button type="button" class="voice-bubble-text" data-v-bubble-text></button>
-      <button type="button" class="voice-bubble-close" data-v-close aria-label="Band karo">×</button>
+      <button type="button" class="voice-bubble-close" data-v-close aria-label="Close">×</button>
     </div>
     <div class="voice-ask" data-v-ask hidden></div>
     <div class="voice-edit-row" data-v-editrow hidden>
-      <button type="button" class="link-btn" data-v-fix>Galat suna? Theek karo</button>
+      <button type="button" class="link-btn" data-v-fix>Didn't catch that? Fix it</button>
     </div>
     <div data-v-editor hidden>
-      <label class="field">Suna hua text (theek karke bhejo)
+      <label class="field">Heard text (fix and send)
         <textarea data-v-transcript rows="2" maxlength="500"></textarea>
       </label>
-      <button type="button" class="btn primary" data-v-resend>Bhejo</button>
+      <button type="button" class="btn primary" data-v-resend>Send</button>
     </div>
     <div class="voice-actions-row" data-v-actions hidden>
-      <button type="button" class="btn" data-v-retry hidden>Phir bhejo</button>
-      <button type="button" class="btn" data-v-again hidden>Dobara bolo</button>
+      <button type="button" class="btn" data-v-retry hidden>Send again</button>
+      <button type="button" class="btn" data-v-again hidden>Speak again</button>
     </div>
     <dialog class="voice-sheet" data-v-sheet aria-label="Voice ka result">
-      <div class="sheet-top"><h2>Voice result</h2><button type="button" data-v-sheet-close aria-label="Band karo">×</button></div>
+      <div class="sheet-top"><h2>Voice result</h2><button type="button" data-v-sheet-close aria-label="Close">×</button></div>
       <div class="voice-sheet-body"></div>
     </dialog>`;
   const q = (sel) => element.querySelector(sel);
@@ -94,8 +94,8 @@ export function createVoiceBar({ context, onApply, onReveal, hasProduct } = {}) 
   function setStatus(msg) { statusEl.textContent = msg; }
   function refreshUndo() {
     q('[data-v-undo]').hidden = !undoStack.length || stateName === 'recording' || stateName === 'sending' || stateName === 'thinking';
-    q('[data-v-undo]').textContent = bubbleEl.hidden ? '↩ Wapas lo' : '↩';
-    q('[data-v-undo]').title = 'Wapas lo';
+    q('[data-v-undo]').textContent = bubbleEl.hidden ? '↩ Undo' : '↩';
+    q('[data-v-undo]').title = 'Undo';
   }
   function clearBubbleTimer() { if (bubbleTimer) { clearTimeout(bubbleTimer); bubbleTimer = null; } }
   function scheduleBubbleClose() {
@@ -190,20 +190,20 @@ export function createVoiceBar({ context, onApply, onReveal, hasProduct } = {}) 
     const unmatched = [...(res.unmatched || []), ...(turn?.skipped || []).map((s) => changeText(s))];
     lastChanges = turn?.changes || lastChanges;
     if (texts.length > 1) return `${texts[0]} +${texts.length - 1} aur`;
-    return texts[0] || res.reply || 'Ho gaya';
+    return texts[0] || res.reply || 'Done';
   }
 
   async function send(payload, gen) {
     if (sending) return;
     sending = true;
     setState('sending');
-    showBubble('Bhej rahe hain…', '🕐');
-    setStatus('Bhej rahe hain…');
+    showBubble('Sending…', '🕐');
+    setStatus('Sending…');
     try {
       const res = await sendVoice(payload, {
         onUploaded: () => {
           if (gen !== generation) return;
-          if (stateName === 'sending') { setState('thinking'); showBubble('Samajh raha hoon…', '✓'); setStatus('Samajh raha hoon…'); }
+          if (stateName === 'sending') { setState('thinking'); showBubble('Understanding…', '✓'); setStatus('Understanding…'); }
         },
       });
       if (gen !== generation) return;
@@ -213,25 +213,25 @@ export function createVoiceBar({ context, onApply, onReveal, hasProduct } = {}) 
         setState('ask');
         bubbleEl.hidden = true;
         askEl.hidden = false;
-        askEl.innerHTML = `<div class="voice-ask-head"><p class="voice-q">${esc(res.question || 'Kaunsa wala?')}</p><button type="button" class="voice-bubble-close" data-v-ask-close aria-label="Band karo">×</button></div>` +
+        askEl.innerHTML = `<div class="voice-ask-head"><p class="voice-q">${esc(res.question || 'Which one?')}</p><button type="button" class="voice-bubble-close" data-v-ask-close aria-label="Close">×</button></div>` +
           (res.options || []).map((o, i) => `<button type="button" class="btn voice-opt" data-v-opt="${i}">${esc(o.label)}</button>`).join('');
-        setStatus(res.question || 'Chuno');
+        setStatus(res.question || 'Choose');
         bubbleTimer = null;
         return;
       }
       if ((res.ops || []).some((o) => o.op === 'undo')) {
         doUndo();
         setState(undoStack.length ? 'done' : 'idle');
-        showBubble('Wapas le liya gaya', '✓✓');
-        setStatus('Wapas le liya gaya');
+        showBubble('Undone', '✓✓');
+        setStatus('Undone');
         if (stateName === 'done') scheduleBubbleClose();
         return;
       }
       if (res.status === 'none' || !(res.ops || []).length && (res.unmatched || []).length) {
         if (res.status === 'none') {
           setState('failed');
-          showBubble(res.reply || 'Samajh nahi aaya, dobara boliye', '');
-          setStatus('Samajh nahi aaya — dobara boliye');
+          showBubble(res.reply || 'Did not understand — please speak again', '');
+          setStatus('Did not understand — please speak again');
           return;
         }
       }
@@ -244,8 +244,8 @@ export function createVoiceBar({ context, onApply, onReveal, hasProduct } = {}) 
     } catch (err) {
       if (gen !== generation) return;
       setState('failed');
-      showBubble(err.message || 'Bhejna fail ho gaya', '');
-      setStatus(err.message || 'Bhejna fail ho gaya');
+      showBubble(err.message || 'Sending failed', '');
+      setStatus(err.message || 'Sending failed');
     } finally {
       if (gen === generation) sending = false;
     }
@@ -268,7 +268,7 @@ export function createVoiceBar({ context, onApply, onReveal, hasProduct } = {}) 
       });
       if (gen !== generation) { recorder.cancel(); return; }
       setState('recording');
-      setStatus('Boliye…');
+      setStatus('Speaking…');
       const timerEl = q('[data-v-timer]');
       const wave = q('[data-v-wave]');
       const wctx = wave.getContext?.('2d');
@@ -293,8 +293,8 @@ export function createVoiceBar({ context, onApply, onReveal, hasProduct } = {}) 
       drawWave();
     } catch (err) {
       setState('idle');
-      setStatus(err.message || 'Mic khul nahi raha');
-      showBubble(err.message || 'Mic khul nahi raha', '');
+      setStatus(err.message || 'Could not open the mic');
+      showBubble(err.message || 'Could not open the mic', '');
     } finally {
       starting = false;
     }
@@ -311,15 +311,15 @@ export function createVoiceBar({ context, onApply, onReveal, hasProduct } = {}) 
     catch (err) { setState('idle'); setStatus(err.message); return; }
     if (gen !== generation) return;
     setState('sending');
-    showBubble('Taiyaar kar rahe hain…', '🕐');
+    showBubble('Preparing…', '🕐');
     const prepared = await prepareClip(blob);
     if (gen !== generation) return;
     savedClip = { blob: prepared.blob, durationMs: prepared.durationMs };
     if (prepared.silent) {
       setState('failed');
       savedClip = null;
-      showBubble('Awaaz nahi aayi — dobara boliye', '');
-      setStatus('Awaaz nahi aayi — dobara boliye');
+      showBubble('No sound captured — please speak again', '');
+      setStatus('No sound captured — please speak again');
       q('[data-v-retry]').hidden = true;
       q('[data-v-again]').hidden = false;
       return;
@@ -333,7 +333,7 @@ export function createVoiceBar({ context, onApply, onReveal, hasProduct } = {}) 
     stopTimers();
     generation += 1;
     setState('idle');
-    setStatus('Bol kar badlo');
+    setStatus('Edit by voice');
     bubbleEl.hidden = true;
   }
 
@@ -343,12 +343,12 @@ export function createVoiceBar({ context, onApply, onReveal, hasProduct } = {}) 
     const ops = opt.ops || [];
     if (ops.length) {
       const turn = doApply(ops, lastTranscript, opt.label);
-      lastResultText = turn ? resultSummary(turn, {}) : 'Ho gaya';
+      lastResultText = turn ? resultSummary(turn, {}) : 'Done';
     }
     askEl.hidden = true;
     setState('done');
-    showBubble(lastResultText || 'Ho gaya', '✓✓');
-    setStatus(lastResultText || 'Ho gaya');
+    showBubble(lastResultText || 'Done', '✓✓');
+    setStatus(lastResultText || 'Done');
     scheduleBubbleClose();
   }
 
@@ -361,8 +361,8 @@ export function createVoiceBar({ context, onApply, onReveal, hasProduct } = {}) 
     onApply(clean);
     history.push({ said: 'undo', did: 'wapas liya' });
     refreshUndo();
-    if (!undoStack.length) { setState('idle'); setStatus('Bol kar badlo'); bubbleEl.hidden = true; }
-    else if (stateName === 'done') { showBubble(lastResultText || 'Wapas le liya gaya', '✓✓'); scheduleBubbleClose(); }
+    if (!undoStack.length) { setState('idle'); setStatus('Edit by voice'); bubbleEl.hidden = true; }
+    else if (stateName === 'done') { showBubble(lastResultText || 'Undone', '✓✓'); scheduleBubbleClose(); }
   }
 
   function openSheet() {
@@ -371,7 +371,7 @@ export function createVoiceBar({ context, onApply, onReveal, hasProduct } = {}) 
     body.innerHTML = `
       <p class="muted">Suna: “${esc(lastTranscript)}”</p>
       ${lines ? `<ul class="voice-sheet-list">${lines}</ul>` : `<p>${esc(lastResultText)}</p>`}
-      <button type="button" class="link-btn" data-v-fix-sheet>Galat suna? Theek karo</button>`;
+      <button type="button" class="link-btn" data-v-fix-sheet>Didn't catch that? Fix it</button>`;
     const fixBtn = body.querySelector('[data-v-fix-sheet]');
     if (fixBtn) fixBtn.onclick = () => { sheetEl.close(); q('[data-v-editor]').hidden = false; q('[data-v-transcript]').value = lastTranscript; };
     if (!sheetEl.open) sheetEl.showModal();
@@ -387,7 +387,7 @@ export function createVoiceBar({ context, onApply, onReveal, hasProduct } = {}) 
   q('[data-v-retry]').addEventListener('click', () => { const gen = generation; sendClip(gen); });
   q('[data-v-again]').addEventListener('click', () => { bubbleEl.hidden = true; setState('idle'); startRec(); });
   askEl.addEventListener('click', (e) => {
-    if (e.target.closest('[data-v-ask-close]')) { askEl.hidden = true; setState('idle'); setStatus('Bol kar badlo'); return; }
+    if (e.target.closest('[data-v-ask-close]')) { askEl.hidden = true; setState('idle'); setStatus('Edit by voice'); return; }
     const btn = e.target.closest('[data-v-opt]');
     if (btn) applyAskOption(Number(btn.dataset.vOpt));
   });
@@ -413,7 +413,7 @@ export function createVoiceBar({ context, onApply, onReveal, hasProduct } = {}) 
     clearBubbleTimer();
     if (sheetEl.open) sheetEl.close();
     setState('idle');
-    setStatus('Bol kar badlo');
+    setStatus('Edit by voice');
   }
   window.addEventListener('hashchange', onHashChange);
 
@@ -421,8 +421,8 @@ export function createVoiceBar({ context, onApply, onReveal, hasProduct } = {}) 
     enabled = !!v;
     const mic = q('[data-v-mic]');
     mic.disabled = !enabled;
-    mic.title = enabled ? '' : 'Voice server par set nahi hai';
-    if (!enabled) setStatus('Voice band hai (server par set nahi)');
+    mic.title = enabled ? '' : 'Voice is not set up on the server';
+    if (!enabled) setStatus('Voice is off (not set up on the server)');
   }
   if (!enabled) setEnabled(false);
 

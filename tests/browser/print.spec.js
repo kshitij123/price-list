@@ -137,7 +137,7 @@ test('picking slip print (text mode): item + Req qty + Avl blank, and NO prices'
   await goto('#/scan/parchi-print-1');
   await page.locator('#godownSlipBtn').click();
   await page.locator('#slip').click();
-  const dialog = page.getByRole('dialog', { name: 'Godown slip' });
+  const dialog = page.getByRole('dialog', { name: 'Warehouse slip' });
   await expect(dialog).toBeVisible();
   await expect.poll(async () => dialog.locator('canvas').first().evaluate(c => c.width)).toBe(384);
 
@@ -227,7 +227,7 @@ test('non-ASCII (Devanagari) name: text generator bails, printing falls back to 
   if (text.includes('Rs.')) throw new Error('raster path should not contain text-mode lines');
 });
 
-test('final parchi print (simple text): qty x Rs. lines and Rs. total reach the printer', async ({ goto, page }) => {
+test('final customer list print (simple text): qty x Rs. lines and Rs. total reach the printer', async ({ goto, page }) => {
   await installBluetooth(page, 'ok');
   await goto('#/');
   await page.evaluate(() => {
@@ -240,7 +240,7 @@ test('final parchi print (simple text): qty x Rs. lines and Rs. total reach the 
   });
   await goto('#/scan/parchi-print-2');
   await page.locator('#printFinal').click();
-  const dialog = page.getByRole('dialog', { name: 'Final parchi' });
+  const dialog = page.getByRole('dialog', { name: 'Final customer list' });
   await expect(dialog).toBeVisible();
   await dialog.locator('[data-print]').click();
   await expect(dialog.locator('[role="status"]')).toContainText('Connected to EC58B');
@@ -248,6 +248,6 @@ test('final parchi print (simple text): qty x Rs. lines and Rs. total reach the 
   await expect(dialog.locator('[role="status"]')).toContainText(/Receipt sent/);
   const text = await writeText(page);
   for (const expected of ['2 x Rs.600', 'Rs.1,200', 'Total']) {
-    if (!text.includes(expected)) throw new Error(`final parchi text missing "${expected}":\n${text.slice(0, 300)}`);
+    if (!text.includes(expected)) throw new Error(`final customer list text missing "${expected}":\n${text.slice(0, 300)}`);
   }
 });

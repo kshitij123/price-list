@@ -21,7 +21,7 @@ export function renderReviewStep(ctx) {
   const { body, draw, setStage, bindFetchName, dock } = ctx;
   let removed = null; // {line, index} for the dock undo strip
 
-  ctx.setPrimary({ id: 'toMap', label: 'Item chuno', onTap: () => setStage('map') });
+  ctx.setPrimary({ id: 'toMap', label: 'Choose item', onTap: () => setStage('map') });
 
   function drawReview(body) {
     const toCheck = purchase.lines.filter(l => l.warnings?.length || l.qty == null).length;
@@ -29,8 +29,8 @@ export function renderReviewStep(ctx) {
       <div class="review-head">
         <input class="review-customer" id="revCustomer" maxlength="160" value="${esc(purchase.customer)}" placeholder="Customer name" aria-label="Customer name">
         <div class="review-summary-line">
-          <span><b>${purchase.lines.length}</b> item · <span id="revToCheck">${toCheck} dekhna hai</span></span>
-          ${purchase.pages.length ? '<button type="button" class="link-btn" data-view-photo>Photo dekho</button>' : ''}
+          <span><b>${purchase.lines.length}</b> item · <span id="revToCheck">${toCheck} to check</span></span>
+          ${purchase.pages.length ? '<button type="button" class="link-btn" data-view-photo>View photo</button>' : ''}
         </div>
         ${!purchase.customer.trim() && purchase.pages.length && !purchase.nameChecked ? '<button type="button" class="link-btn" data-fetch-name>Get name from photo</button>' : ''}
       </div>
@@ -41,7 +41,7 @@ export function renderReviewStep(ctx) {
         <textarea class="review-input review-item" data-f="text" rows="1" maxlength="120" placeholder="Item — e.g. 6 Amp Switch" aria-label="Item ${i + 1}">${esc(reviewLabel(l))}</textarea>
         <button type="button" class="review-remove" data-remove aria-label="Remove line ${i + 1}">×</button>
         ${purchase.pages[l.pageIndex] ? `<button type="button" class="review-thumb" data-view-photo aria-label="View photo page ${l.pageIndex + 1}"><img src="${purchase.pages[l.pageIndex]}" alt=""></button>` : '<span class="review-thumb review-thumb-empty"></span>'}
-        <span class="review-problem">${l.warnings?.length ? esc(l.warnings.join('; ')) : l.qty == null ? 'Kitne piece? Likho' : ''}</span>
+        <span class="review-problem">${l.warnings?.length ? esc(l.warnings.join('; ')) : l.qty == null ? 'How many? Enter qty' : ''}</span>
         <div class="stepper review-qty"><button type="button" data-d="-1" aria-label="Decrease quantity">−</button>
           <input type="number" inputmode="numeric" min="0" data-f="qty" value="${l.qty ?? ''}" aria-label="Quantity for item ${i + 1}" placeholder="Qty">
           <button type="button" data-d="1" aria-label="Increase quantity">+</button></div>
@@ -49,9 +49,9 @@ export function renderReviewStep(ctx) {
       <div class="btn-row review-actions">
         <button type="button" class="btn" id="addLine">+ Add line</button>
       </div>
-      <dialog class="photo-viewer" aria-label="Customer parchi photo">
-        <div class="sheet-top"><h2>Customer's parchi</h2><button type="button" data-close-photo aria-label="Close">×</button></div>
-        <div class="photo-pages">${purchase.pages.map((src, i) => `<figure><figcaption>Page ${i + 1}</figcaption><img src="${src}" alt="Parchi page ${i + 1}"></figure>`).join('')}</div>
+      <dialog class="photo-viewer" aria-label="Customer list photo">
+        <div class="sheet-top"><h2>Customer list</h2><button type="button" data-close-photo aria-label="Close">×</button></div>
+        <div class="photo-pages">${purchase.pages.map((src, i) => `<figure><figcaption>Page ${i + 1}</figcaption><img src="${src}" alt="Customer list page ${i + 1}"></figure>`).join('')}</div>
       </dialog>`;
     body.querySelectorAll('textarea[data-f="text"]').forEach(fitTextarea);
     const viewer = body.querySelector('.photo-viewer');
@@ -73,7 +73,7 @@ export function renderReviewStep(ctx) {
       }
       save({ lines: purchase.lines });
       const tc = body.querySelector('#revToCheck');
-      if (tc) tc.textContent = `${purchase.lines.filter((x) => x.warnings?.length || x.qty == null).length} dekhna hai`;
+      if (tc) tc.textContent = `${purchase.lines.filter((x) => x.warnings?.length || x.qty == null).length} to check`;
     });
     body.addEventListener('keydown', e => {
       // Enter in the name field closes the keyboard instead of adding a line.
@@ -93,7 +93,7 @@ export function renderReviewStep(ctx) {
         dock?.showNotice({
           text: `${removed.line.freeText || removed.line.text || 'Item'} hata diya`,
           actions: [{
-            label: 'Wapas lo',
+            label: 'Undo',
             onTap: () => {
               if (!removed) return;
               const lines = [...purchase.lines];

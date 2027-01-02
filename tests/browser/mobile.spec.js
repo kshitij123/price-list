@@ -59,12 +59,12 @@ test('regression: B2 voice result is a small closable strip; X keeps the change 
   expect((await storedParchi(page, p.id)).lines.find((l) => l.id === 'mline-1').qty).toBe(1);
 });
 
-test('regression: B3 Chuno on items 2, 5 and 10 opens a card inside the viewport', async ({ goto, page }) => {
+test('regression: B3 Choose on items 2, 5 and 10 opens a card inside the viewport', async ({ goto, page }) => {
   await seedParchi(page, goto, { stage: 'map' });
   for (const idx of [1, 4, 9]) {
     const card = page.locator(`.map-card[data-line="mline-${idx + 1}"]`);
     // Scroll the row into the middle of the screen (as a user would), then
-    // real-tap Chuno without any further scrolling.
+    // real-tap Choose without any further scrolling.
     await card.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 160));
     await tapAt(card.locator('[data-open-line]'));
     const open = page.locator(`.map-card[data-line="mline-${idx + 1}"]`);
@@ -214,7 +214,7 @@ test('journey: photo -> read -> correct a name -> pick 3 rows -> godown -> bill 
     await testInfo.attach(name, { path, contentType: 'image/png' });
   };
   await goto('#/scan');
-  await tapAt(page.getByRole('button', { name: /Naya parchi scan karo/ }));
+  await tapAt(page.getByRole('button', { name: /New customer list/ }));
   const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==', 'base64');
   await page.locator('#photos').setInputFiles([{ name: 'parchi.jpg', mimeType: 'image/jpeg', buffer: JPEG }]);
   await expect(page.locator('#thumbs img')).toHaveCount(1);
@@ -246,7 +246,7 @@ test('journey: photo -> read -> correct a name -> pick 3 rows -> godown -> bill 
   await expect(page.locator('.final-total')).toBeVisible();
   await shot('6-bill');
   await tapAt(page.locator('#printFinal'));
-  await expect(page.getByRole('dialog', { name: 'Final parchi' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Final customer list' })).toBeVisible();
   await shot('7-print');
   expect(errors.filter((e) => !/favicon|Failed to load resource/.test(e))).toEqual([]);
 });
@@ -265,7 +265,7 @@ test('journey: ten items each open from a scrolled position with the card in vie
   }
 });
 
-test('journey: speak -> strip -> X -> continue; speak again -> Wapas lo', async ({ goto, page }) => {
+test('journey: speak -> strip -> X -> continue; speak again -> Undo', async ({ goto, page }) => {
   await stubMic(page);
   const p = await seedParchi(page, goto, { stage: 'review' });
   await voiceSend(page, doneRes([{ op: 'setQty', lineId: 'mline-1', qty: 4 }], '2 module light ko 4 piece kar do'));

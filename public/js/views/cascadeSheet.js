@@ -9,13 +9,13 @@ const badge = (label) => `<span class="picker-badge" style="--badge:${BADGE_COLO
 export function openCascadeSheet({ parchiText, qty, tier, root, line, entries, productById, aliasId, productSub, priceFor, onPick, opener }) {
   const dialog = document.createElement('dialog');
   dialog.className = 'picker-sheet brand-sheet cascade-sheet';
-  dialog.setAttribute('aria-label', 'Item chuno');
+  dialog.setAttribute('aria-label', 'Choose item');
   let sel = pruneSelection(root, line.hierarchy || {});
   let q = line.searchText || '';
   let shown = 20;
   dialog.innerHTML = `
     <div class="sheet-top"><h2>${esc(parchiText||'')}${qty ? ` <small>× ${esc(qty)}</small>` : ''}</h2>
-      <button type="button" data-picker-close aria-label="Band karo">×</button></div>
+      <button type="button" data-picker-close aria-label="Close">×</button></div>
     <label class="picker-search"><input type="search" data-sheet-q value="${esc(q)}" placeholder="Search brand ya model…" aria-label="Search items"></label>
     <div class="picker-body"><div data-sheet-chips></div><div data-sheet-levels></div><div data-sheet-products></div></div>`;
   document.body.appendChild(dialog);
@@ -38,7 +38,7 @@ export function openCascadeSheet({ parchiText, qty, tier, root, line, entries, p
     const chipsEl = dialog.querySelector('[data-sheet-chips]');
     const levelsEl = dialog.querySelector('[data-sheet-levels]');
     const prodsEl = dialog.querySelector('[data-sheet-products]');
-    chipsEl.innerHTML = HIERARCHY_LEVELS.filter((l)=>sel[l.key]).map((l)=>`<button type="button" class="hier-chip" data-clear-level="${esc(l.key)}" aria-label="Hatao ${esc(sel[l.key])}">${esc(sel[l.key])} ×</button>`).join('');
+    chipsEl.innerHTML = HIERARCHY_LEVELS.filter((l)=>sel[l.key]).map((l)=>`<button type="button" class="hier-chip" data-clear-level="${esc(l.key)}" aria-label="Remove ${esc(sel[l.key])}">${esc(sel[l.key])} ×</button>`).join('');
     const depth = Object.keys(normalizeSelection(sel)).length;
     let levelsHtml = '';
     if (depth < HIERARCHY_LEVELS.length) {
@@ -49,11 +49,11 @@ export function openCascadeSheet({ parchiText, qty, tier, root, line, entries, p
         const featured = likelyBrands({ line, entries, root });
         const featOpts = opts.filter((o)=>featured.includes(o.value));
         const rest = opts.filter((o)=>!featured.includes(o.value));
-        levelsHtml = `<p class="picker-group-title">Is item ke liye</p><div class="picker-grid">${featOpts.map(tile).join('')}</div>${featOpts.length?'<p class="picker-group-title">Saare</p>':''}<div class="picker-grid">${rest.map(tile).join('')}</div>`;
+        levelsHtml = `<p class="picker-group-title">For this item</p><div class="picker-grid">${featOpts.map(tile).join('')}</div>${featOpts.length?'<p class="picker-group-title">All</p>':''}<div class="picker-grid">${rest.map(tile).join('')}</div>`;
       } else {
-        levelsHtml = `<p class="picker-group-title">${esc(level.label)} chuno</p><div class="picker-grid">${opts.map(tile).join('')}</div>`;
+        levelsHtml = `<p class="picker-group-title">Choose: ${esc(level.label)}</p><div class="picker-grid">${opts.map(tile).join('')}</div>`;
       }
-      if (!opts.length) levelsHtml = '<p class="muted">Kuchh nahi mila</p>';
+      if (!opts.length) levelsHtml = '<p class="muted">Nothing found</p>';
     }
     levelsEl.innerHTML = levelsHtml;
     if (q.trim()) { const qq=q.trim().toLowerCase(); levelsEl.querySelectorAll('[data-hier-option]').forEach((b)=>{ b.hidden = !b.dataset.hierOption.toLowerCase().includes(qq); }); }

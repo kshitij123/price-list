@@ -19,7 +19,7 @@ export function renderModelsStep(ctx) {
   const { body, draw, setStage, linePrice, reviewLabel, mapExpanded, dock } = ctx;
   const root = catalogRoot();
 
-  ctx.setPrimary({ id: 'toGodown', label: 'Godown', onTap: () => setStage('godown') });
+  ctx.setPrimary({ id: 'toGodown', label: 'Warehouse', onTap: () => setStage('godown') });
 
   function productSub(p) {
     const { brand } = brandOf(p);
@@ -88,7 +88,7 @@ export function renderModelsStep(ctx) {
     dock?.showNotice({
       text: 'Model lag gaya',
       actions: [{
-        label: 'Wapas lo', hook: 'undoPick',
+        label: 'Undo', hook: 'undoPick',
         onTap: () => {
           const pending = getUndo();
           const target = purchase.lines.find((x) => x.id === pending?.lineId);
@@ -132,20 +132,20 @@ export function renderModelsStep(ctx) {
           return `<div class="card map-card is-picked" data-line="${l.id}">${head}
             <div class="map-picked">
               <div class="map-pick-main"><div class="map-pick-name">${esc(name)}</div>
-              <div class="map-pick-meta">${price == null ? 'Is rate par daam nahi' : `${money(price)} each${l.qty ? ` · ${money(price * l.qty)} for ${l.qty}` : ''}`}</div></div>
+              <div class="map-pick-meta">${price == null ? 'No price at this rate' : `${money(price)} each${l.qty ? ` · ${money(price * l.qty)} for ${l.qty}` : ''}`}</div></div>
               <button type="button" class="link-btn" data-change>Change</button>
             </div></div>`;
         }
         if (l.id !== openId) {
           return `<div class="card map-card" data-line="${l.id}">${head}
-            <button type="button" class="btn map-open-btn" data-open-line="${esc(l.id)}">Chuno</button></div>`;
+            <button type="button" class="btn map-open-btn" data-open-line="${esc(l.id)}">Choose</button></div>`;
         }
         return `<div class="card map-card is-next" data-line="${l.id}">${head}
           ${suggOneHtml(l)}
-          <details class="map-free"><summary>List mein nahi hai</summary>
+          <details class="map-free"><summary>Not in the list</summary>
             <label class="field">Free text<input data-f="freeText" value="${esc(l.freeText || '')}" maxlength="120" placeholder="What the customer asked for"></label>
             <label class="field">Your rate (₹, optional)<input data-f="freePrice" type="number" inputmode="decimal" min="0" value="${l.freePrice ?? ''}"></label>
-            <button type="button" class="btn" data-free-done style="margin-top:8px">Ho gaya</button>
+            <button type="button" class="btn" data-free-done style="margin-top:8px">Done</button>
           </details></div>`;
       }).join('')}</div>
       <div class="btn-row review-actions">

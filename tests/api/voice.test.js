@@ -67,7 +67,7 @@ test('validation: unknown lineId and unknown op dropped to unmatched, absurd qty
   assert.equal(r.json.unmatched.length, 4);
   assert.match(r.json.unmatched.join(' '), /model bola/);
   assert.match(r.json.unmatched.join(' '), /Line nahi mili/);
-  assert.match(r.json.unmatched.join(' '), /giftEverything|Samajh nahi aaya/);
+  assert.match(r.json.unmatched.join(' '), /giftEverything|did not understand/);
 });
 
 test('corrected transcript re-parse: transcript instead of audio skips STT', async () => {

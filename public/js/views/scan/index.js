@@ -22,7 +22,7 @@ import { renderModelsStep } from './models.js';
 import { renderGodownStep } from './godown.js';
 import { renderFinalStep } from './final.js';
 
-const STEPS = [['capture', 'Photo', '📷'], ['review', 'Check', '✓'], ['map', 'Item', '🔎'], ['godown', 'Godown', '📦'], ['final', 'Bill', '🧾']];
+const STEPS = [['capture', 'Photo', '📷'], ['review', 'Check', '✓'], ['map', 'Item', '🔎'], ['godown', 'Warehouse', '📦'], ['final', 'Bill', '🧾']];
 
 // Catalog refreshes must not blow away typing/recording/pickers on Scan.
 export const keepOnData = true;
@@ -33,7 +33,7 @@ export function render(el, params, signal) {
   if (!params.id) { document.body.classList.remove('scan-open'); return renderList(el); }
   let purchase = purchases.get(params.id);
   if (!purchase) {
-    el.innerHTML = `<div class="page"><div class="card empty"><p class="muted">This parchi is not on this device any more.</p><p><a class="btn" href="#/scan">All parchis</a></p></div></div>`;
+    el.innerHTML = `<div class="page"><div class="card empty"><p class="muted">This customer list is not on this device any more.</p><p><a class="btn" href="#/scan">All customer lists</a></p></div></div>`;
     return;
   }
   const save = (patch = {}) => { purchase = purchases.update(purchase.id, { ...purchase, ...patch }) || purchase; return purchase; };
@@ -49,7 +49,7 @@ export function render(el, params, signal) {
   }
   const setStage = (stage) => {
     save({ stage });
-    if (stage === 'final' && ensureFinalQuote()) toast('Final parchi saved in Quotes');
+    if (stage === 'final' && ensureFinalQuote()) toast('Final customer list saved in Quotes');
     draw(); window.scrollTo(0, 0);
   };
   if (purchase.stage === 'final') ensureFinalQuote();
@@ -131,8 +131,8 @@ export function render(el, params, signal) {
 
   function header() {
     return `<header class="hdr hdr-scan"><div class="hdr-row scan-title-row">
-      <a class="icon-btn scan-back" href="#/scan" aria-label="Saare parchi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
-      <h1 class="scan-customer">${esc(purchase.customer || 'Naya parchi')}</h1>${settingsButton}</div></header>
+      <a class="icon-btn scan-back" href="#/scan" aria-label="All customer lists"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+      <h1 class="scan-customer">${esc(purchase.customer || 'New customer list')}</h1>${settingsButton}</div></header>
       <nav class="tabs scan-steps" aria-label="Scan steps">${STEPS.map(([s, label, icon]) =>
         `<button type="button" class="step-tab" data-step="${s}" ${s === purchase.stage ? 'aria-current="page"' : ''}><span class="step-ico" aria-hidden="true">${icon}</span><span class="step-label">${esc(label)}</span>${stepDone(s) && s !== purchase.stage ? '<span class="step-dot" aria-hidden="true"></span>' : ''}</button>`).join('')}</nav>`;
   }
@@ -226,7 +226,7 @@ export function render(el, params, signal) {
     const deadline = Date.now() + 4 * 60000;
     while (!scanResultDone(res) && res.jobId && Date.now() < deadline) {
       await new Promise(r => setTimeout(r, 4000));
-      if (signal?.aborted) throw new Error('Photo padhna ruk gaya — page badal gaya');
+      if (signal?.aborted) throw new Error('Reading stopped — the page changed');
       res = await api.scanJob(res.jobId, jobKind);
     }
     if (!scanResultDone(res)) throw new Error('Still reading at Sarvam — try again in a minute.');
@@ -274,27 +274,27 @@ export function render(el, params, signal) {
 
 function renderList(el) {
   const items = purchases.list();
-  el.innerHTML = `<header class="hdr"><div class="hdr-row">${settingsButton}<h1>Scan parchi</h1></div></header>
+  el.innerHTML = `<header class="hdr"><div class="hdr-row">${settingsButton}<h1>Scan customer list</h1></div></header>
     <div class="page" id="body">
     ${items.length ? `<ul class="list">${items.map(p => `
       <li class="card saved-row" data-id="${esc(p.id)}">
         <div class="saved-row-main">
-          <div class="saved-row-name">${esc(p.customer || 'Untitled parchi')}</div>
+          <div class="saved-row-name">${esc(p.customer || 'Untitled customer list')}</div>
           <div class="muted saved-row-meta">${esc(shortDate(p.updatedAt.slice(0, 10)))} · ${p.lines.length} item${p.lines.length === 1 ? '' : 's'} · ${esc(stageLabel[p.stage] || p.stage)}</div>
         </div>
         <button type="button" class="btn row-menu-btn" data-menu aria-label="Aur options" aria-haspopup="menu">⋯</button>
         <span class="row-menu" data-row-menu hidden>
           <button type="button" class="btn" data-copy style="min-height:44px">Copy</button>
-          <button type="button" class="btn danger" data-del style="min-height:44px;padding:0 12px" aria-label="Delete parchi">Delete</button>
+          <button type="button" class="btn danger" data-del style="min-height:44px;padding:0 12px" aria-label="Delete customer list">Delete</button>
         </span>
       </li>`).join('')}</ul>` : `
       <div class="card empty">
         <div class="empty-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
-        <h2 class="h2">Scan a customer’s parchi</h2>
-        <p class="muted">Photograph the handwritten list once. The app reads it, you check it, pick the model for each line, print a slip for the godown, and print the final bill — no re-scanning.</p>
+        <h2 class="h2">Scan a customer’s list</h2>
+        <p class="muted">Photograph the handwritten list once. The app reads it, you check it, pick the model for each line, print a slip for the warehouse, and print the final bill — no re-scanning.</p>
       </div>`}
-    <p style="margin:14px 0"><button type="button" class="btn primary" id="newScan" style="width:100%">📷 Naya parchi scan karo</button></p>
-    <p class="muted" style="font-size:12px">Parchis stay on this device only. Photo-reading sends photos to Sarvam only for reading.</p>
+    <p style="margin:14px 0"><button type="button" class="btn primary" id="newScan" style="width:100%">📷 New customer list scan karo</button></p>
+    <p class="muted" style="font-size:12px">Customer lists stay on this device only. Photo-reading sends photos to Sarvam only for reading.</p>
     </div>`;
   const body = el.querySelector('#body');
   body.querySelector('#newScan').onclick = () => {

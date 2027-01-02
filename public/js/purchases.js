@@ -7,7 +7,7 @@ import { normKey } from './scanParse.js';
 const KEY = 'pl.purchases.v1';
 const ALIAS_KEY = 'pl.scanAliases.v1';
 const STAGES = ['capture', 'review', 'map', 'godown', 'final'];
-export const stageLabel = { capture: 'Photo', review: 'Checking', map: 'Choosing models', godown: 'At godown', final: 'Done' };
+export const stageLabel = { capture: 'Photo', review: 'Checking', map: 'Choosing models', godown: 'At warehouse', final: 'Done' };
 
 function read() {
   try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v : []; } catch { return []; }

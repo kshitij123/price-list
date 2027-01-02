@@ -97,12 +97,12 @@ export function parseLocal({ transcript, lines = [], focusLineId = null, stage }
   // Undo (exact)
   const joinedRaw = raw.join(' ');
   if (['undo', 'wapas karo', 'purana wapas lao', 'wapas', 'purana wapas'].includes(joinedRaw) || joinedRaw === 'undo karo') {
-    return { ops: [{ op: 'undo' }], reply: 'Wapas le liya gaya' };
+    return { ops: [{ op: 'undo' }], reply: 'Undone' };
   }
 
   const tokens = raw.filter((t) => !FILLERS.has(t));
   if (tokens.join(' ') === 'undo' || (tokens.includes('undo') && tokens.length <= 2)) {
-    return { ops: [{ op: 'undo' }], reply: 'Wapas le liya gaya' };
+    return { ops: [{ op: 'undo' }], reply: 'Undone' };
   }
   if (tokens.includes('undo')) return null;
 

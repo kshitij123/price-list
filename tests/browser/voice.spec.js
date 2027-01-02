@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures.js';
 
 // WhatsApp-style voice bar: docked on every scan step, tap mic -> record ->
-// Send (➤) -> ticks -> applied at once with big Wapas lo (Undo).
+// Send (➤) -> ticks -> applied at once with big Undo.
 // Fake MediaRecorder + intercepted POST /api/voice/agent.
 let seq = 0;
 const line = (over = {}) => ({
@@ -65,7 +65,7 @@ async function recordAndSend(page) {
   await bar(page).locator('[data-v-send]').click();
 }
 
-test('voice bar: record -> send -> ticks -> applied at once -> Wapas lo restores', async ({ goto, page }) => {
+test('voice bar: record -> send -> ticks -> applied at once -> Undo restores', async ({ goto, page }) => {
   await stubMic(page);
   let sentBody = null;
   await page.route('**/api/voice/agent', async (route) => {
@@ -78,7 +78,7 @@ test('voice bar: record -> send -> ticks -> applied at once -> Wapas lo restores
   });
   await seed(page, goto, purchase());
   await expect(bar(page).locator('[data-v-mic]')).toBeVisible();
-  await expect(bar(page)).toContainText('Bol kar badlo');
+  await expect(bar(page)).toContainText('Edit by voice');
   await recordAndSend(page);
   await expect(bar(page).locator('[data-v-bubble]')).toContainText('✓✓');
   await expect(bar(page).locator('[data-v-undo]')).toBeVisible();
@@ -110,7 +110,7 @@ test('voice bar: silent clip sends nothing and asks again', async ({ goto, page 
   await page.route('**/api/voice/agent', async (route) => { calls++; await fulfill(route, doneRes([])); });
   await seed(page, goto, purchase());
   await recordAndSend(page);
-  await expect(bar(page).locator('[data-v-bubble]')).toContainText('Awaaz nahi aayi');
+  await expect(bar(page).locator('[data-v-bubble]')).toContainText('No sound captured');
   await page.waitForTimeout(200);
   expect(calls).toBe(0);
 });
@@ -137,14 +137,14 @@ test('voice bar: ask options apply locally with no second API call', async ({ go
   expect((await stored(page)).lines).toHaveLength(2);
 });
 
-test('voice bar: failed send -> Phir bhejo reuses the saved clip', async ({ goto, page }) => {
+test('voice bar: failed send -> Send again reuses the saved clip', async ({ goto, page }) => {
   await stubMic(page);
   let calls = 0;
   const audios = [];
   await page.route('**/api/voice/agent', async (route) => {
     calls++;
     audios.push(route.request().postDataJSON()?.audio?.dataUrl);
-    if (calls === 1) await fulfill(route, { error: 'Network gadbad' }, 502);
+    if (calls === 1) await fulfill(route, { error: 'Network problem' }, 502);
     else await fulfill(route, doneRes([{ op: 'setQty', lineId: 'vline-1', qty: 4 }]));
   });
   await seed(page, goto, purchase());
@@ -232,7 +232,7 @@ test('voice bar: mic denied shows reason, nothing sent', async ({ goto, page }) 
   await page.route('**/api/voice/agent', async (route) => { calls++; await fulfill(route, doneRes([])); });
   await seed(page, goto, purchase());
   await bar(page).locator('[data-v-mic]').click();
-  await expect(bar(page)).toContainText(/Mic khul nahi raha/);
+  await expect(bar(page)).toContainText(/Could not open the mic/);
   expect(calls).toBe(0);
 });
 
@@ -242,5 +242,5 @@ test('voice bar: disabled when /api/voice/config says not enabled', async ({ got
   });
   await seed(page, goto, purchase());
   await expect(bar(page).locator('[data-v-mic]')).toBeDisabled();
-  await expect(bar(page)).toContainText(/Voice band hai/);
+  await expect(bar(page)).toContainText(/Voice is off/);
 });

@@ -13,7 +13,7 @@ export function createScanDock() {
     <div class="dock-notice" role="status" aria-live="polite" hidden>
       <button type="button" class="dock-notice-text" data-dock-notice-text></button>
       <span class="dock-notice-actions"></span>
-      <button type="button" class="dock-notice-close" data-dock-notice-close aria-label="Band karo">×</button>
+      <button type="button" class="dock-notice-close" data-dock-notice-close aria-label="Close">×</button>
     </div>
     <div class="dock-row">
       <div class="dock-voice" data-dock-voice></div>

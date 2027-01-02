@@ -56,7 +56,7 @@ export function finalizeChanges({ changes, ops: inputOps, lines = [], stage, inv
   // undo must be the only op
   const hasUndo = rawChanges.some((c) => (c?.type === 'undo' || c?.op === 'undo'));
   if (hasUndo) {
-    if (rawChanges.length > 1) unmatched.push('Wapas ke saath aur badlav nahi samajh aaya');
+    if (rawChanges.length > 1) unmatched.push('Could not understand more changes with undo');
     return { ops: [{ op: 'undo' }], unmatched };
   }
 
@@ -64,7 +64,7 @@ export function finalizeChanges({ changes, ops: inputOps, lines = [], stage, inv
   const workingQty = new Map(lines.map((l) => [l.id, l.qty == null ? null : Number(l.qty)]));
   const workingAvail = new Map(lines.map((l) => [l.id, l.qtyAvailable == null ? null : Number(l.qtyAvailable)]));
 
-  const push = (op) => { if (ops.length < 20) ops.push(op); else unmatched.push('Bahut saare badlav ek saath — kuchh reh gaye'); };
+  const push = (op) => { if (ops.length < 20) ops.push(op); else unmatched.push('Too many changes at once — some were left out'); };
 
   const qtyOpFor = (lineId, absoluteQty) => {
     const line = lineById.get(lineId);
@@ -81,7 +81,7 @@ export function finalizeChanges({ changes, ops: inputOps, lines = [], stage, inv
       const op = String(c.op || '');
       if (op === 'addLine') {
         const text = String(c.text || '').trim().slice(0, 120);
-        if (!text) { unmatched.push('Nayi line ka naam samajh nahi aaya'); continue; }
+        if (!text) { unmatched.push('Could not understand the new line name'); continue; }
         const out = { op, text, size: c.size == null ? null : String(c.size).slice(0, 40), qty: clamp(c.qty, 1) };
         if (c.productId) out.productId = String(c.productId);
         push(out); continue;
@@ -90,7 +90,7 @@ export function finalizeChanges({ changes, ops: inputOps, lines = [], stage, inv
       if (!lineId) { unmatched.push(`Line nahi mili: ${c.lineId || '?'}`); continue; }
       if (op === 'setQty') {
         const q = clamp(c.qty);
-        if (q == null) { unmatched.push('Qty samajh nahi aayi'); continue; }
+        if (q == null) { unmatched.push('Could not understand the quantity'); continue; }
         const useAvail = (stage === 'godown' || stage === 'final') && lineById.get(lineId)?.qtyAvailable != null;
         if (useAvail) { workingAvail.set(lineId, q); push({ op: 'setAvailable', lineId, qty: q }); }
         else { workingQty.set(lineId, q); push({ op: 'setQty', lineId, qty: q }); }
@@ -99,7 +99,7 @@ export function finalizeChanges({ changes, ops: inputOps, lines = [], stage, inv
       else if (op === 'pickProduct') push({ op, lineId, productId: resolveProduct(c.productId) || String(c.productId) });
       else if (op === 'setRate') push({ op, lineId, rate: Number(c.rate) });
       else if (op === 'setAvailable') push({ op, lineId, qty: clamp(c.qty) });
-      else unmatched.push(`Samajh nahi aaya: ${op}`);
+      else unmatched.push(`Didn't understand: ${op}`);
       continue;
     }
 
@@ -109,7 +109,7 @@ export function finalizeChanges({ changes, ops: inputOps, lines = [], stage, inv
         const lineId = resolveLine(c.line);
         if (!lineId) { unmatched.push(`Line nahi mili: ${c.line}`); break; }
         const q = clamp(c.qty);
-        if (q == null) { unmatched.push('Qty samajh nahi aayi'); break; }
+        if (q == null) { unmatched.push('Could not understand the quantity'); break; }
         workingQty.set(lineId, q); workingAvail.set(lineId, q);
         push(qtyOpFor(lineId, q));
         break;
@@ -120,9 +120,9 @@ export function finalizeChanges({ changes, ops: inputOps, lines = [], stage, inv
         const line = lineById.get(lineId);
         const useAvail = (stage === 'godown' || stage === 'final') && line?.qtyAvailable != null;
         const cur = useAvail ? (workingAvail.get(lineId) ?? line.qtyAvailable) : (workingQty.get(lineId) ?? line.qty);
-        if (cur == null || !Number.isFinite(Number(cur))) { unmatched.push('Qty samajh nahi aayi'); break; }
+        if (cur == null || !Number.isFinite(Number(cur))) { unmatched.push('Could not understand the quantity'); break; }
         const by = Number(c.by);
-        if (!Number.isFinite(by)) { unmatched.push('Qty samajh nahi aayi'); break; }
+        if (!Number.isFinite(by)) { unmatched.push('Could not understand the quantity'); break; }
         const q = clamp(Number(cur) + by);
         if (useAvail) workingAvail.set(lineId, q); else workingQty.set(lineId, q);
         push(qtyOpFor(lineId, q));
@@ -136,7 +136,7 @@ export function finalizeChanges({ changes, ops: inputOps, lines = [], stage, inv
       }
       case 'add': {
         const text = String(c.text || '').trim().slice(0, 120);
-        if (!text && !c.product) { unmatched.push('Nayi line ka naam samajh nahi aaya'); break; }
+        if (!text && !c.product) { unmatched.push('Could not understand the new line name'); break; }
         const out = { op: 'addLine', text: text || '', size: c.size == null ? null : String(c.size).slice(0, 40), qty: clamp(c.qty, 1) };
         if (c.product) {
           const pid = resolveProduct(c.product);
@@ -170,7 +170,7 @@ export function finalizeChanges({ changes, ops: inputOps, lines = [], stage, inv
         const line = lineById.get(lineId);
         if (line?.productId) { unmatched.push('Catalog item ka rate yahan nahi badalta'); break; }
         const rate = Number(c.rate);
-        if (!Number.isFinite(rate) || rate < 0) { unmatched.push('Rate samajh nahi aaya'); break; }
+        if (!Number.isFinite(rate) || rate < 0) { unmatched.push('Could not understand the rate'); break; }
         push({ op: 'setRate', lineId, rate });
         break;
       }
@@ -178,7 +178,7 @@ export function finalizeChanges({ changes, ops: inputOps, lines = [], stage, inv
         const lineId = resolveLine(c.line);
         if (!lineId) { unmatched.push(`Line nahi mili: ${c.line}`); break; }
         const q = clamp(c.qty);
-        if (q == null) { unmatched.push('Qty samajh nahi aayi'); break; }
+        if (q == null) { unmatched.push('Could not understand the quantity'); break; }
         push({ op: 'setAvailable', lineId, qty: q });
         break;
       }
@@ -187,13 +187,13 @@ export function finalizeChanges({ changes, ops: inputOps, lines = [], stage, inv
         break;
       case 'set_tier': {
         const tier = String(c.tier || c.value || '');
-        if (!['customer', 'retailer', 'distributor', 'premium'].includes(tier)) { unmatched.push('Rate samajh nahi aaya'); break; }
+        if (!['customer', 'retailer', 'distributor', 'premium'].includes(tier)) { unmatched.push('Could not understand the rate'); break; }
         push({ op: 'setTier', tier });
         break;
       }
       case 'go_to': {
         const st = String(c.stage || c.value || '');
-        if (!['capture', 'review', 'map', 'godown', 'final'].includes(st)) { unmatched.push('Step samajh nahi aaya'); break; }
+        if (!['capture', 'review', 'map', 'godown', 'final'].includes(st)) { unmatched.push('Could not understand the step'); break; }
         push({ op: 'goTo', stage: st });
         break;
       }
@@ -201,7 +201,7 @@ export function finalizeChanges({ changes, ops: inputOps, lines = [], stage, inv
         push({ op: 'undo' });
         break;
       default:
-        unmatched.push(`Samajh nahi aaya: ${type || 'badlav'}`);
+        unmatched.push(`Didn't understand: ${type || 'change'}`);
     }
   }
 

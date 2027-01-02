@@ -106,7 +106,7 @@ test('agent: 3-call cap, bad JSON and plain-text retries end as none', async () 
   const bad = stubChat([{ toolCalls: [{ name: 'apply_changes', arguments: '{bad json' }] }]);
   const r2 = await runVoiceAgent({ transcript: 'wire 4 kar do bhai', context: ctx(), inventory: stubInventory, chat: bad.fn });
   assert.equal(r2.status, 'none');
-  assert.match(r2.reply, /Samajh nahi aaya/);
+  assert.match(r2.reply, /did not understand/i);
   const plain = stubChat([{ content: 'theek hai bhai' }]);
   const r3 = await runVoiceAgent({ transcript: 'wire 4 kar do bhai', context: ctx(), inventory: stubInventory, chat: plain.fn });
   assert.equal(r3.status, 'none');
