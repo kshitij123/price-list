@@ -10,7 +10,7 @@ import * as quotes from './views/quotes.js';
 import * as updates from './views/updates.js';
 import * as manage from './views/manage.js';
 import * as edit from './views/edit.js';
-import * as scan from './views/scan.js';
+import * as scan from './views/scan/index.js';
 import { initCreditsTicker } from './creditsTicker.js';
 import { purchases } from './purchases.js';
 
