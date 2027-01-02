@@ -26,14 +26,11 @@ async function seedParchi(page, goto, purchase) {
 }
 
 
-async function pickBrand(page, card, brand) {
-  await card.locator('[data-hier="brand"]').click();
-  await page.locator(`[data-hier-option="${brand}"]`).click();
+async function openSheet(page, card) {
+  await card.locator('[data-choose-item]').click();
+  return page.locator('dialog.cascade-sheet');
 }
-async function pickLevel(page, card, key, value) {
-  await card.locator(`[data-hier="${key}"]`).click();
-  await page.locator(`[data-hier-option="${value}"]`).click();
-}
+async function sheetPickBrand(dialog, brand) { await dialog.locator(`[data-hier-option="${brand}"]`).click(); }
 
 const basePurchase = (over = {}) => ({
   id: `parchi-${Math.random().toString(16).slice(2, 12)}`,
@@ -131,150 +128,111 @@ test('check step: edit text/qty marks checked + size sync, add/delete lines, war
   await expect(page.getByRole('dialog', { name: /Customer parchi photo/ })).toBeHidden();
 });
 
-test('models: ranking (6A beats 16A, 12 module first), Best match chip, pick prices line, Change clears, search refines keeping focus, free-text, tier selector reprices, alias learning', async ({ goto, page }) => {
-  const purchase = basePurchase({
-    stage: 'map',
-    lines: [
-      line({ text: '6 Amp Switch', size: '6A', qty: 2 }),
-      line({ text: '12 Module Light', size: '12 module', qty: 1 }),
-    ],
-  });
+test('models: sheet ranking, search keeps focus, pick prices, tier reprices, Change reopens sheet', async ({ goto, page }) => {
+  const purchase = basePurchase({ stage: 'map', lines: [line({ text: '6 Amp Switch', size: '6A', qty: 2 }), line({ text: '12 Module Light', size: '12 module', qty: 1 })] });
   await seedParchi(page, goto, purchase);
-
   const card1 = page.locator('.map-card').first();
-  // Gate: no products before brand or search (Phase 2/6 regression).
   await expect(card1.locator('[data-pick]')).toHaveCount(0);
-  await expect(card1).toContainText('Pehle brand chuno, phir item dikhenge');
-  await pickBrand(page, card1, 'Alpha');
-  await expect(card1.locator('[data-pick]').first()).toContainText('Nishad 6 amp switch');
-  await expect(card1.locator('[data-pick]').first()).toContainText('Best match');
-
-  // Second line is a compact row until opened; open it, pick Beta, 12 module first.
-  const card2 = page.locator('.map-card').nth(1);
-  await card2.locator('[data-open-line]').click();
-  await pickBrand(page, card2, 'Beta');
-  await expect(card2.locator('[data-pick]').first()).toContainText('12 modular sheet');
-
-  // Back to line 1: search refines without losing focus.
-  await page.locator('.map-card').first().locator('[data-open-line]').click();
-  const searchBox = page.locator('.map-card').first().locator('.map-search');
-  await searchBox.click();
+  await expect(card1.locator('[data-choose-item]')).toBeVisible();
+  await expect(card1.locator('[data-sugg-one]')).toHaveCount(0);
+  const dialog = await openSheet(page, card1);
+  await sheetPickBrand(dialog, 'Alpha');
+  await expect(dialog.locator('[data-clear-level="brand"]')).toContainText('Alpha');
+  await expect(dialog.locator('[data-pick]').first()).toContainText('Nishad 6 amp switch');
+  const searchBox = dialog.locator('[data-sheet-q]');
   await searchBox.fill('16');
-  await expect.poll(async () => page.locator('.map-card').first().locator('.map-search').evaluate(e => document.activeElement === e)).toBe(true);
+  await expect.poll(async () => dialog.locator('[data-sheet-q]').evaluate(e => document.activeElement === e)).toBe(true);
+  await expect(dialog.locator('[data-pick]').first()).toContainText('Nishad 16 Amp DP Changeover Switch');
   await searchBox.fill('');
-  await page.locator('.map-card').first().locator('[data-pick]').first().click();
+  await dialog.locator('[data-pick]').first().click();
   await expect(page.locator('.map-card').first()).toContainText('Nishad 6 amp switch');
   await expect(page.locator('.map-card').first()).toContainText('₹180 each');
-  // Undo toast appears after a pick.
   await expect(page.locator('[data-undo-pick]')).toBeVisible();
-
-  // per-parchi rate selector reprices picks (retailer 12.5% line -> 157.50)
   await page.locator('[data-pur-tier]').selectOption('retailer');
   await expect(page.locator('.map-card').first()).toContainText('157.50');
-
-  // Change clears the pick and reopens the line.
   await page.locator('.map-card').first().getByRole('button', { name: 'Change' }).click();
-  await expect(page.locator('.map-card').first().locator('[data-hier="brand"]')).toBeVisible();
+  const d2 = page.locator('dialog.cascade-sheet');
+  await expect(d2).toBeVisible();
+  await expect(d2.locator('[data-clear-level="brand"]')).toHaveCount(0);
+  await d2.locator('[data-picker-close]').click();
 });
 
-test('regression: no product is shown before a brand or search; typed search opens suggestions', async ({ goto, page }) => {
-  const purchase = basePurchase({
-    stage: 'map',
-    lines: [line({ text: '6 Amp Switch', size: '6A', qty: 1 })],
-  });
+test('no-brand line: sheet search opens products', async ({ goto, page }) => {
+  const purchase = basePurchase({ stage: 'map', lines: [line({ text: 'Holder', qty: 1 })] });
   await seedParchi(page, goto, purchase);
   const card = page.locator('.map-card').first();
-  await expect(card.locator('[data-pick]')).toHaveCount(0);
-  await card.locator('.map-search').fill('Nishad 6 amp');
-  await expect(card.locator('[data-pick]').first()).toContainText('Nishad 6 amp switch');
+  await expect(card.locator('[data-choose-item]')).toBeVisible();
+  await expect(card.locator('[data-sugg-one]')).toHaveCount(0);
+  const dialog = await openSheet(page, card);
+  await expect(dialog.locator('[data-pick]')).toHaveCount(0);
+  expect(await dialog.locator('[data-hier-option]').count()).toBeGreaterThan(0);
+  await dialog.locator('[data-sheet-q]').fill('module');
+  await expect(dialog.locator('[data-pick]').first()).toBeVisible();
 });
 
-
-test('models: picker cascade Brand -> Category -> Family -> Type narrows suggestions; chips clear below', async ({ goto, page }) => {
-  const purchase = basePurchase({
-    stage: 'map',
-    lines: [line({ text: 'switch', qty: 1 })],
-  });
+test('models: cascade sheet Brand -> Category -> Family -> Type narrows; chip clears below', async ({ goto, page }) => {
+  const purchase = basePurchase({ stage: 'map', lines: [line({ text: 'switch', qty: 1 })] });
   await seedParchi(page, goto, purchase);
   const card = page.locator('.map-card').first();
-
-  // Only the Brand button exists before anything is picked; no native selects.
-  await expect(card.locator('[data-hier="brand"]')).toBeVisible();
-  await expect(card.locator('select[data-hier]')).toHaveCount(0);
-  await expect(card.locator('[data-hier="l0"]')).toHaveCount(0);
-  await expect(card.locator('[data-pick]')).toHaveCount(0);
-
-  await pickBrand(page, card, 'Alpha');
-  await expect(card.locator('[data-clear-level="brand"]')).toContainText('Alpha');
-  await expect(card.locator('[data-hier="l0"]')).toBeVisible();
-  await expect(card.locator('[data-pick]').first()).toBeVisible();
-
-  await pickLevel(page, card, 'l0', 'Switches');
-  await expect(card.locator('[data-hier="l1"]')).toBeVisible();
-  await pickLevel(page, card, 'l1', 'Rocker Range');
-  await expect(card.locator('[data-hier="l2"]')).toBeVisible();
-  await pickLevel(page, card, 'l2', 'One Way');
-  await expect(card.locator('[data-pick="alp-sw-600"]')).toBeVisible();
-  await expect(card.locator('[data-pick="bet-led-xss"]')).toHaveCount(0);
-  await expect(card.locator('[data-pick="alp-sw-600"] .map-option-sub')).toContainText('Rocker Range');
-
-  // Removing the l1 chip clears l1 and below, keeps brand+l0.
-  await card.locator('[data-clear-level="l1"]').click();
-  await expect(card.locator('[data-clear-level="l1"]')).toHaveCount(0);
-  await expect(card.locator('[data-clear-level="brand"]')).toContainText('Alpha');
-  await expect(card.locator('[data-hier="l1"]')).toBeVisible();
-
-  // Picking from the narrowed list works, and Change resets the cascade.
-  await card.locator('[data-pick="alp-sw-600"]').click();
+  const dialog = await openSheet(page, card);
+  await expect(dialog.locator('[data-pick]')).toHaveCount(0);
+  await sheetPickBrand(dialog, 'Alpha');
+  await expect(dialog.locator('[data-clear-level="brand"]')).toContainText('Alpha');
+  await expect(dialog.locator('[data-pick]').first()).toBeVisible();
+  await dialog.locator('[data-hier-option="Switches"]').click();
+  await dialog.locator('[data-hier-option="Rocker Range"]').click();
+  await dialog.locator('[data-hier-option="One Way"]').click();
+  await expect(dialog.locator('[data-pick="alp-sw-600"]')).toBeVisible();
+  await expect(dialog.locator('[data-pick="bet-led-xss"]')).toHaveCount(0);
+  await dialog.locator('[data-clear-level="l1"]').click();
+  await expect(dialog.locator('[data-clear-level="l1"]')).toHaveCount(0);
+  await expect(dialog.locator('[data-clear-level="brand"]')).toContainText('Alpha');
+  await dialog.locator('[data-pick="alp-sw-600"]').click();
+  await expect(page.locator('dialog.cascade-sheet')).toBeHidden();
   await expect(card).toContainText('Alpha Basic Switch');
   await card.getByRole('button', { name: 'Change' }).click();
-  await expect(card.locator('[data-clear-level="brand"]')).toHaveCount(0);
-  await expect(card.locator('[data-hier="brand"]')).toBeVisible();
+  const d2 = page.locator('dialog.cascade-sheet');
+  await expect(d2.locator('[data-clear-level="brand"]')).toHaveCount(0);
+  await d2.locator('[data-picker-close]').click();
 });
 
-test('models: single-option level is auto-picked and continued', async ({ goto, page }) => {
-  const purchase = basePurchase({
-    stage: 'map',
-    lines: [line({ text: 'wire', qty: 1 })],
-  });
+test('models: single-option level is auto-picked in sheet', async ({ goto, page }) => {
+  const purchase = basePurchase({ stage: 'map', lines: [line({ text: 'wire', qty: 1 })] });
   await seedParchi(page, goto, purchase);
   const card = page.locator('.map-card').first();
-  await pickBrand(page, card, 'Alpha');
-  await pickLevel(page, card, 'l0', 'Heat Shield Wire');
-  // Family has exactly one option (Switchgear category fallback) -> auto-picked chip.
-  await expect(card.locator('[data-clear-level="l1"]')).toContainText('Switchgear');
+  const dialog = await openSheet(page, card);
+  await sheetPickBrand(dialog, 'Alpha');
+  await dialog.locator('[data-hier-option="Heat Shield Wire"]').click();
+  await expect(dialog.locator('[data-clear-level="l1"]')).toContainText('Switchgear');
+  await dialog.locator('[data-picker-close]').click();
 });
 
-
-test('models: stale hierarchy picks from an old parchi are pruned (brand kept, gone category dropped)', async ({ goto, page }) => {
-  const purchase = basePurchase({
-    stage: 'map',
-    lines: [line({ text: 'switch', qty: 1, hierarchy: { brand: 'Alpha', l0: 'Removed Category' } })],
-  });
+test('models: stale hierarchy picks pruned in sheet (brand kept)', async ({ goto, page }) => {
+  const purchase = basePurchase({ stage: 'map', lines: [line({ text: 'switch', qty: 1, hierarchy: { brand: 'Alpha', l0: 'Removed Category' } })] });
   await seedParchi(page, goto, purchase);
   const card = page.locator('.map-card').first();
-  await expect(card.locator('[data-clear-level="brand"]')).toContainText('Alpha');
-  await expect(card.locator('[data-hier="l0"]')).toBeVisible();
-  await expect(card).not.toContainText('Removed Category');
-  await expect(card.locator('[data-pick]').first()).toBeVisible();
+  const dialog = await openSheet(page, card);
+  await expect(dialog.locator('[data-clear-level="brand"]')).toContainText('Alpha');
+  await expect(dialog).not.toContainText('Removed Category');
+  await expect(dialog.locator('[data-pick]').first()).toBeVisible();
+  await dialog.locator('[data-picker-close]').click();
 });
 
-
-test('alias learning: re-picking same handwriting auto-suggests same model in a new parchi (after brand gate opens)', async ({ goto, page }) => {
+test('alias learning: re-picking same handwriting suggests same model in new parchi without sheet', async ({ goto, page }) => {
   const p1 = basePurchase({ stage: 'map', lines: [line({ text: '6 Amp Switch', size: '6A', qty: 1 })] });
   await seedParchi(page, goto, p1);
-  await pickBrand(page, page.locator('.map-card').first(), 'Alpha');
-  await page.locator('.map-card [data-pick]').first().click();
+  const d1 = await openSheet(page, page.locator('.map-card').first());
+  await sheetPickBrand(d1, 'Alpha');
+  await d1.locator('[data-pick]').first().click();
   await expect(page.locator('.map-card')).toContainText('Nishad 6 amp switch');
-
   const p2 = basePurchase({ stage: 'map', customer: 'Second', lines: [line({ text: '6 Amp Switch', size: '6A', qty: 3 })] });
   await seedParchi(page, goto, p2);
   const card2 = page.locator('.map-card').first();
-  await expect(card2.locator('[data-pick]')).toHaveCount(0); // alias alone does not open the gate
-  await pickBrand(page, card2, 'Alpha');
-  await expect(card2.locator('[data-pick]').first()).toContainText('Nishad 6 amp switch');
+  await expect(card2.locator('[data-sugg-one]')).toBeVisible();
+  await expect(card2.locator('[data-sugg-one]')).toContainText('Nishad 6 amp switch');
+  await card2.locator('[data-accept]').click();
+  await expect(card2).toContainText('Nishad 6 amp switch');
 });
-
 
 test('free-text line with free price works through map -> final total', async ({ goto, page }) => {
   const purchase = basePurchase({ stage: 'map', lines: [line({ text: 'Mystery part', qty: 2 })] });
@@ -477,54 +435,36 @@ test.describe('pending scan polling (own server, fake stays pending)', () => {
   });
 });
 
-test('models UX: one open line, gate hint, progress + next-unpicked, chip clear resets, best-match total, pick advances', async ({ goto, page }) => {
-  const purchase = basePurchase({
-    stage: 'map',
-    lines: [
-      line({ text: '6 Amp Switch', size: '6A', qty: 2 }),
-      line({ text: '12 Module Light', size: '12 module', qty: 1 }),
-    ],
-  });
+test('models UX: one open line, Choose item, sheet chips, progress + undo, pick advances', async ({ goto, page }) => {
+  const purchase = basePurchase({ stage: 'map', lines: [line({ text: '6 Amp Switch', size: '6A', qty: 2 }), line({ text: '12 Module Light', size: '12 module', qty: 1 })] });
   await seedParchi(page, goto, purchase);
   const card = page.locator('.map-card').first();
-
   await expect(page.locator('.map-progress')).toHaveAttribute('aria-valuenow', '0');
   await expect(page.locator('.map-progress-count')).toContainText('0 / 2 chune');
-  // Only one line is open; the other is a compact Chuno row.
   await expect(page.locator('.map-card.is-next')).toHaveCount(1);
   await expect(page.locator('.map-card').nth(1)).toContainText('Chuno');
-  await expect(card).toContainText('Pehle brand chuno, phir item dikhenge');
-  await expect(card.locator('[data-hier="brand"]')).toBeVisible();
-
-  // "Agla item" stays hidden while the next unpicked row is on screen
-  // (phone plan); it appears when that row scrolls off-screen — covered in
-  // mobile.spec.js. The search box itself keeps focus while typing below.
-
-  await pickBrand(page, card, 'Alpha');
-  await expect(card.locator('[data-clear-level="brand"]')).toContainText('Alpha');
-  await expect(card.locator('.map-option.is-best')).toContainText('Best match');
-  await expect(card.locator('.map-option.is-best')).toContainText('₹360 for 2');
-
-  // Removing the brand chip closes the gate again.
-  await card.locator('[data-clear-level="brand"]').click();
-  await expect(card.locator('[data-pick]')).toHaveCount(0);
-  await expect(card).toContainText('Pehle brand chuno, phir item dikhenge');
-
-  // Pick both models -> progress completes; picking line 1 auto-opens line 2.
-  await pickBrand(page, card, 'Alpha');
-  await card.locator('[data-pick]').first().click();
+  await expect(card.locator('[data-choose-item]')).toBeVisible();
+  const dialog = await openSheet(page, card);
+  await sheetPickBrand(dialog, 'Alpha');
+  await expect(dialog.locator('[data-clear-level="brand"]')).toContainText('Alpha');
+  await dialog.locator('[data-clear-level="brand"]').click();
+  await expect(dialog.locator('[data-pick]')).toHaveCount(0);
+  await sheetPickBrand(dialog, 'Alpha');
+  await dialog.locator('[data-pick]').first().click();
   await expect(page.locator('.map-progress')).toHaveAttribute('aria-valuenow', '50');
   await expect(page.locator('[data-undo-pick]')).toBeVisible();
   await page.locator('[data-undo-pick]').click();
   await expect(page.locator('.map-progress')).toHaveAttribute('aria-valuenow', '0');
-  // Undo kept the brand chip, so suggestions are already open — pick again directly.
-  await expect(page.locator('.map-card').first().locator('[data-clear-level="brand"]')).toContainText('Alpha');
-  await page.locator('.map-card').first().locator('[data-pick]').first().click();
+  // Alias learned on pick wins after undo: suggestion row returns, Accept re-picks.
+  await expect(page.locator('.map-card').first().locator('[data-sugg-one]')).toBeVisible();
+  await page.locator('.map-card').first().locator('[data-accept]').click();
   await expect(page.locator('.map-progress')).toHaveAttribute('aria-valuenow', '50');
   const card2 = page.locator('.map-card').nth(1);
-  await expect(card2.locator('[data-hier="brand"]')).toBeVisible();
-  await pickBrand(page, card2, 'Beta');
-  await card2.locator('[data-pick]').first().click();
+  await expect(card2.locator('[data-choose-item]')).toBeVisible();
+  const d3 = await openSheet(page, card2);
+  await sheetPickBrand(d3, 'Beta');
+  await expect(d3.locator('[data-pick]').first()).toContainText('12 modular sheet');
+  await d3.locator('[data-pick]').first().click();
   await expect(page.locator('.map-progress')).toHaveAttribute('aria-valuenow', '100');
   await expect(page.locator('.map-progress-count')).toContainText('2 / 2 chune');
   await expect(page.locator('[data-next-pending]')).toBeHidden();
@@ -577,7 +517,7 @@ test.describe('picker sheet (own server with many brands)', () => {
   let srv;
   test.beforeAll(async () => { srv = await makeServer({ fakeSarvamPreload: true, catalogOpts: { manyBrands: 12 } }); });
   test.afterAll(async () => { srv?.stop(); });
-  test('picker search filters, Escape closes and returns focus to the opener', async ({ page }) => {
+  test('cascade sheet search filters, Escape closes and returns focus to the opener', async ({ page }) => {
     await page.goto(`${srv.baseUrl}/#/scan`);
     await page.getByRole('button', { name: /Naya parchi scan karo/ }).click();
     const id = await page.evaluate(() => JSON.parse(localStorage.getItem('pl.purchases.v1'))[0].id);
@@ -590,16 +530,16 @@ test.describe('picker sheet (own server with many brands)', () => {
       localStorage.setItem('pl.purchases.v1', JSON.stringify(list));
     }, id);
     await page.goto(`${srv.baseUrl}/#/scan/${id}`);
-    const brandBtn = page.locator('[data-hier="brand"]');
+    const brandBtn = page.locator('[data-choose-item]');
     await brandBtn.click();
-    await expect(page.locator('.picker-sheet')).toBeVisible();
-    const search = page.locator('[data-picker-q]');
+    await expect(page.locator('dialog.cascade-sheet')).toBeVisible();
+    const search = page.locator('[data-sheet-q]');
     await expect(search).toBeVisible();
     await search.fill('Brand 10');
     await expect(page.locator('[data-hier-option="Brand 10"]')).toBeVisible();
     await expect(page.locator('[data-hier-option="Alpha"]')).toBeHidden();
     await page.keyboard.press('Escape');
-    await expect(page.locator('.picker-sheet')).toBeHidden();
+    await expect(page.locator('dialog.cascade-sheet')).toBeHidden();
     await expect.poll(async () => brandBtn.evaluate(e => document.activeElement === e)).toBe(true);
   });
 });
@@ -648,3 +588,56 @@ test('cost: duplicate photos are uploaded once; re-read needs a confirming secon
   expect(bodies[1].pages).toHaveLength(1);
 });
 
+
+test('compact rows: 24-line Check at 360px row height <=90 and >=6 visible', async ({ goto, page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const purchase = basePurchase({ stage: 'review', lines: Array.from({length:24},(_,i)=>line({text:`Holder ${i+1}`, qty:1})) });
+  await seedParchi(page, goto, purchase);
+  const h = await page.locator('.review-line').first().boundingBox();
+  expect(h.height).toBeLessThanOrEqual(90);
+  const visible = await page.locator('.review-line').evaluateAll((els)=>els.filter(e=>{const r=e.getBoundingClientRect(); return r.top < window.innerHeight && r.bottom > 0;}).length);
+  expect(visible).toBeGreaterThanOrEqual(6);
+});
+
+test('suggestion: brand in parchi text shows one row; accept advances and learns alias; undo restores suggestion', async ({ goto, page }) => {
+  const purchase = basePurchase({ stage: 'map', lines: [line({ text: 'Alpha Premium Switch', qty: 2 }), line({ text: 'Holder', qty: 1 })] });
+  await seedParchi(page, goto, purchase);
+  const card = page.locator('.map-card').first();
+  await expect(card.locator('[data-sugg-one]')).toHaveCount(1);
+  await expect(card.locator('[data-sugg-one]')).toContainText('Alpha Premium Switch');
+  await expect(card.locator('[data-sugg-one]')).toContainText('₹1,000');
+  await expect(card.locator('[data-accept]')).toBeVisible();
+  await expect(card.locator('[data-reject]')).toBeVisible();
+  await expect(card.locator('[data-pick]')).toHaveCount(0);
+  await card.locator('[data-accept]').click();
+  await expect(page.locator('.map-progress')).toHaveAttribute('aria-valuenow', '50');
+  await expect(page.locator('[data-undo-pick]')).toBeVisible();
+  await page.locator('[data-undo-pick]').click();
+  await expect(page.locator('.map-card').first().locator('[data-sugg-one]')).toContainText('Alpha Premium Switch');
+});
+
+test('reject: remembered, sheet opens, card redraw shows Choose item not rejected product', async ({ goto, page }) => {
+  const purchase = basePurchase({ stage: 'map', lines: [line({ text: 'Alpha Premium Switch', qty: 1 })] });
+  await seedParchi(page, goto, purchase);
+  const card = page.locator('.map-card').first();
+  await card.locator('[data-reject]').click();
+  const dialog = page.locator('dialog.cascade-sheet');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('[data-hier-option="Alpha"]')).toBeVisible();
+  await dialog.locator('[data-sheet-q]').fill('Alpha Basic');
+  await expect(dialog.locator('[data-pick="alp-sw-600"]')).toBeVisible();
+  await dialog.locator('[data-picker-close]').click();
+  await expect(page.locator('.map-card').first().locator('[data-choose-item]')).toBeVisible();
+  await expect(page.locator('.map-card').first().locator('[data-sugg-one]')).toHaveCount(0);
+});
+
+test('godown compact: row height <=64 and stepper works at 360px', async ({ goto, page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const purchase = basePurchase({ stage: 'godown', lines: [line({ text: 'Alpha Basic Switch', qty: 5, productId: IDS.def })] });
+  await seedParchi(page, goto, purchase);
+  const row = page.locator('.godown-line').first();
+  const box = await row.boundingBox();
+  expect(box.height).toBeLessThanOrEqual(64);
+  await row.locator('[data-d="1"]').click();
+  await expect(row.locator('[data-f="avail"]')).toHaveValue('1');
+});

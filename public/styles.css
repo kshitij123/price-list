@@ -960,3 +960,77 @@ body.scan-open .final-list .q-line { display: flex; }
 body.scan-open .map-next-btn { position: fixed; right: 12px; bottom: calc(var(--dock-h, 76px) + 12px); z-index: 41; background: var(--ink); color: #fff; border-radius: 999px; padding: 0 18px; min-height: 48px; font-weight: 800; text-decoration: none; box-shadow: 0 6px 18px rgba(60,10,20,.25); }
 body.scan-open .map-next-btn[hidden] { display: none; }
 body.kb-open .map-next-btn { display: none; }
+
+/* Compact Blinkit-style scan (appended block, wins by order) */
+body.scan-open .review-line{grid-template-columns:22px 1fr 36px;padding:5px 8px;gap:4px}
+body.scan-open .review-line textarea.review-item{min-height:34px;padding:5px 8px;line-height:1.25;font-weight:600}
+body.scan-open .review-remove{width:36px;height:36px;font-size:18px}
+body.scan-open .review-thumb{width:32px;height:32px}
+body.scan-open .review-problem{font-size:11px}
+body.scan-open .review-qty.stepper{background:#1c7a3f;border-color:#1c7a3f}
+body.scan-open .review-qty.stepper button{width:32px;height:32px;background:transparent;color:#fff}
+body.scan-open .review-qty.stepper input{width:36px;height:32px;background:transparent;color:#fff;font-size:16px;font-weight:700;border:0}
+body.scan-open .map-list{gap:6px}
+body.scan-open .map-card{padding:6px 10px}
+body.scan-open .map-title{font-size:14px;font-weight:600}
+body.scan-open .qty-badge{font-size:13px}
+body.scan-open .map-open-btn{min-height:34px;margin-top:4px;font-size:13px}
+body.scan-open .map-pick-name{font-size:14px}
+body.scan-open .map-pick-meta{font-size:12px}
+body.scan-open .hier-pick-btn{min-height:44px;font-size:15px;margin:6px 0 0;width:100%}
+body.scan-open .sugg-one{display:grid;grid-template-columns:1fr auto;gap:4px 8px;margin-top:6px;background:#efe9fb;border:1px solid #cdbdf2;border-radius:12px;padding:8px 10px}
+body.scan-open .sugg-main{display:flex;flex-direction:column}
+body.scan-open .sugg-tag{font-size:11px;font-weight:700;color:#5b3fa0}
+body.scan-open .sugg-one .map-option-name{font-size:14px;font-weight:600}
+body.scan-open .sugg-one .map-option-sub{font-size:11px;color:#666}
+body.scan-open .sugg-one .map-option-price{font-size:13px;font-weight:700}
+body.scan-open .sugg-actions{grid-column:1/-1;display:flex;gap:8px}
+body.scan-open .sugg-accept{flex:1;min-height:40px;background:#1c7a3f;color:#fff;border-color:#1c7a3f}
+body.scan-open .sugg-reject{flex:1;min-height:40px;background:#fff;color:#5b3fa0}
+body.scan-open .sheet-prod{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;min-height:44px;padding:8px 10px;border:0;border-bottom:1px solid var(--line);background:#fff;text-align:left}
+body.scan-open .sheet-prod-name{font-size:14px;font-weight:600;display:block}
+body.scan-open .sheet-prod-sub{font-size:11px;color:#666;display:block}
+body.scan-open .sheet-prod-price{font-size:13px;font-weight:700}
+body.scan-open .cascade-sheet .picker-tile{min-height:48px;padding:6px 8px}
+body.scan-open .cascade-sheet .picker-badge{width:34px;height:34px}
+body.scan-open .cascade-sheet .picker-tile-label{font-size:14px}
+body.scan-open .cascade-sheet .picker-tile-count{font-size:11px}
+body.scan-open .godown-line{padding:5px 8px}
+body.scan-open .godown-name{font-size:14px}
+body.scan-open .godown-sub{font-size:11px}
+body.scan-open .godown-line .stepper button{width:36px;height:36px}
+body.scan-open .godown-line .stepper input{width:44px;height:36px}
+
+body.scan-open .review-line{grid-template-rows:36px 32px;row-gap:2px}
+body.scan-open .review-line textarea.review-item{height:34px !important;min-height:34px}
+body.scan-open .review-line .review-thumb{width:28px;height:28px}
+body.scan-open .review-qty.stepper button{height:32px}
+body.scan-open .review-qty.stepper input{height:32px}
+body.scan-open .godown-row1,body.scan-open .godown-row2{flex:1 1 100%}
+body.scan-open .godown-main{min-width:0}
+body.scan-open .godown-line .stepper{flex:none;display:flex}
+body.scan-open .godown-full{flex:none}
+
+body.scan-open .godown-row1{gap:6px;align-items:center}
+body.scan-open .godown-row2{flex-wrap:nowrap;gap:6px;margin-top:4px}
+body.scan-open .godown-need{font-size:12px;white-space:nowrap}
+body.scan-open .godown-full-btn{min-height:36px;padding:4px 10px;font-size:13px}
+body.scan-open .godown-line{gap:2px}
+body.scan-open .godown-line .stepper button{min-width:36px;min-height:36px;width:36px;height:36px}
+body.scan-open .godown-line .stepper input{min-width:44px;height:36px}
+body.scan-open .review-qty.stepper button{min-width:32px;min-height:32px}
+body.scan-open .godown-line{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px}
+body.scan-open .godown-row2{margin-top:0}
+body.scan-open .godown-line .stepper button{min-width:32px;min-height:32px;width:32px;height:32px}
+body.scan-open .godown-line .stepper input{min-width:36px;width:36px;height:32px}
+body.scan-open .godown-full-btn{min-height:32px;padding:2px 8px;font-size:12px}
+body.scan-open .godown-name{font-size:13px;line-height:1.15}
+body.scan-open .godown-sub{font-size:11px;line-height:1.15}
+body.scan-open .godown-line{padding:4px 8px}
+body.scan-open .godown-main{display:block}
+body.scan-open .godown-sub{display:inline;margin-left:4px}
+body.scan-open .godown-name{font-size:12px !important;line-height:1.1 !important}
+body.scan-open .godown-need{font-size:11px}
+body.scan-open .godown-line .stepper input{min-width:32px;width:32px}
+body.scan-open .godown-main{font-size:12px;line-height:1.1}
+body.scan-open .godown-row1{font-size:12px;line-height:1.1}

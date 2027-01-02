@@ -68,10 +68,10 @@ test('regression: B3 Chuno on items 2, 5 and 10 opens a card inside the viewport
     await card.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 160));
     await tapAt(card.locator('[data-open-line]'));
     const open = page.locator(`.map-card[data-line="mline-${idx + 1}"]`);
-    await expect(open.locator('[data-hier="brand"]')).toBeVisible();
+    await expect(open.locator('[data-choose-item]')).toBeVisible();
     const box = await open.boundingBox();
     expect(box.y, 'open card top inside viewport').toBeGreaterThanOrEqual(0);
-    await expectTappable(open.locator('[data-hier="brand"]'));
+    await expectTappable(open.locator('[data-choose-item]'));
   }
 });
 
@@ -98,9 +98,9 @@ test('regression: B4 dock primary and mic are tappable at top, middle and bottom
 
 test('regression: B5 picking a model never redraws another page 5s later', async ({ goto, page }) => {
   await seedParchi(page, goto, { stage: 'map', lines: [mline({ id: 'mline-1', text: '6 Amp Switch', size: '6A', qty: 2 })] });
-  await page.locator('[data-hier="brand"]').click();
+  await page.locator('[data-choose-item]').click();
   await page.locator('[data-hier-option="Alpha"]').click();
-  await page.locator('[data-pick]').first().click();
+  await page.locator('dialog.cascade-sheet [data-pick]').first().click();
   await page.evaluate(() => { location.hash = '#/'; });
   await expect(page.locator('#view')).toContainText(/Alpha|Home|compare/i);
   await page.waitForTimeout(6000);
@@ -131,20 +131,21 @@ test('regression: B9 all phone fields are at least 16px (no iPhone zoom)', async
 
 test('regression: B10 search keeps the same input element while typing', async ({ goto, page }) => {
   await seedParchi(page, goto, { stage: 'map', lines: [mline({ id: 'mline-1', text: '6 Amp Switch', size: '6A', qty: 2 })] });
-  const input = page.locator('.map-search');
+  await page.locator('[data-choose-item]').click();
+  const input = page.locator('[data-sheet-q]');
   await input.click();
   const before = await input.evaluate((e) => { e.dataset.mark = 'same-element'; return e.dataset.mark; });
   await input.fill('nishad');
   await page.waitForTimeout(400);
-  const after = await page.locator('.map-search').evaluate((e) => e.dataset.mark);
+  const after = await page.locator('[data-sheet-q]').evaluate((e) => e.dataset.mark);
   expect(after).toBe(before);
-  await expect.poll(async () => page.locator('.map-search').evaluate((e) => document.activeElement === e)).toBe(true);
+  await expect.poll(async () => page.locator('[data-sheet-q]').evaluate((e) => document.activeElement === e)).toBe(true);
 });
 
 test('regression: B11 picker header stays put; close tappable after scrolling the list to the end', async ({ goto, page }) => {
   await seedParchi(page, goto, { stage: 'map', lines: [mline({ id: 'mline-1', text: '6 Amp Switch', size: '6A', qty: 2 })] });
-  await page.locator('[data-hier="brand"]').click();
-  const dialog = page.locator('.picker-sheet');
+  await page.locator('[data-choose-item]').click();
+  const dialog = page.locator('dialog.cascade-sheet');
   await expect(dialog).toBeVisible();
   await dialog.locator('.picker-body').evaluate((e) => { e.scrollTop = e.scrollHeight; });
   await expectTappable(dialog.locator('[data-picker-close]'));
@@ -184,8 +185,8 @@ test('layout: long and Hindi names never clip on godown and bill steps', async (
 
 
 
-test('layout: Agla item appears when the next unpicked row is off-screen and focuses its search', async ({ goto, page }) => {
-  await page.setViewportSize({ width: 390, height: 500 });
+test('layout: Agla item appears when the next unpicked row is off-screen', async ({ goto, page }) => {
+  await page.setViewportSize({ width: 390, height: 320 });
   await seedParchi(page, goto, {
     stage: 'map',
     lines: [
@@ -198,8 +199,7 @@ test('layout: Agla item appears when the next unpicked row is off-screen and foc
   await expect(btn).toBeVisible();
   await tapAt(btn);
   const open = page.locator('.map-card[data-line="mline-3"]');
-  await expect(open.locator('[data-hier="brand"]')).toBeVisible();
-  await expect.poll(async () => open.locator('.map-search').evaluate((e) => document.activeElement === e)).toBe(true);
+  await expect(open.locator('[data-choose-item]')).toBeVisible();
 });
 
 // ---------- Phase 6: tap-only journeys ----------
@@ -230,13 +230,13 @@ test('journey: photo -> read -> correct a name -> pick 3 rows -> godown -> bill 
   await shot('3-item');
   for (let row = 0; row < 3; row++) {
     const card = page.locator('.map-card.is-next');
-    await tapAt(card.locator('[data-hier="brand"]'));
+    await card.locator('[data-choose-item]').evaluate((el)=>el.scrollIntoView({block:'center'}));
+    await tapAt(card.locator('[data-choose-item]'));
     await tapAt(page.locator('[data-hier-option="Alpha"]'));
-    await expect(card.locator('[data-pick]').first()).toBeVisible();
-    // On the shortest phones the suggestion sits below the fold of the tall
-    // open card: scroll it to mid-screen (as a user would), then real-tap.
-    await card.locator('[data-pick]').first().evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - el.getBoundingClientRect().height * 2 - 120));
-    await tapAt(card.locator('[data-pick]').first());
+    const dlg = page.locator('dialog.cascade-sheet');
+    await expect(dlg.locator('[data-pick]').first()).toBeVisible();
+    await dlg.locator('[data-pick]').first().evaluate((el)=>el.scrollIntoView({block:'center'}));
+    await tapAt(dlg.locator('[data-pick]').first());
   }
   await shot('4-item-done');
   await tapAt(page.locator('#toGodown'));
@@ -258,10 +258,10 @@ test('journey: ten items each open from a scrolled position with the card in vie
     await card.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 160));
     if (idx > 0) await tapAt(card.locator('[data-open-line]'));
     const open = page.locator(`.map-card[data-line="mline-${idx + 1}"]`);
-    await expect(open.locator('[data-hier="brand"]')).toBeVisible();
+    await expect(open.locator('[data-choose-item]')).toBeVisible();
     const box = await open.boundingBox();
     expect(box.y).toBeGreaterThanOrEqual(0);
-    await expectTappable(open.locator('[data-hier="brand"]'));
+    await expectTappable(open.locator('[data-choose-item]'));
   }
 });
 
@@ -326,4 +326,20 @@ test('journey: reload on every step keeps data and step', async ({ goto, page })
     expect(stored.lines[0].text).toBe('2 Module Light');
     expect(stored.customer).toBe('Mukesh ji');
   }
+});
+
+test('compact suggestion: Accept/Reject/Choose tappable, no clip at 320px', async ({ goto, page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await seedParchi(page, goto, { stage: 'map', lines: [mline({ id: 'm1', text: 'Alpha Premium Switch', qty: 2 }), mline({ id: 'm2', text: 'Holder', qty: 1 })] });
+  const card = page.locator('.map-card[data-line="m1"]');
+  await expect(card.locator('[data-sugg-one]')).toBeVisible();
+  await card.locator('[data-sugg-one]').scrollIntoViewIfNeeded();
+  await expectTappable(card.locator('[data-accept]'));
+  await expectTappable(card.locator('[data-reject]'));
+  await expectNoClip(card.locator('[data-sugg-one]'));
+  const card2 = page.locator('.map-card[data-line="m2"]');
+  await card2.locator('[data-open-line]').scrollIntoViewIfNeeded();
+  await tapAt(card2.locator('[data-open-line]'));
+  await expect(card2.locator('[data-choose-item]')).toBeVisible();
+  await expectTappable(card2.locator('[data-choose-item]'));
 });

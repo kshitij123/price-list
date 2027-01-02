@@ -6,14 +6,12 @@ import { state, brandOf, catalogRoot } from '../../catalogStore.js';
 import { tierSelect } from '../common.js';
 import { esc, money } from '../../format.js';
 import { aliases } from '../../purchases.js';
-import {
-  HIERARCHY_LEVELS, hierarchyChildren, normalizeSelection, pruneSelection,
-} from '../../catalogHierarchy.js';
-import { suggestionsFor, likelyBrands } from '../../scanSuggestions.js';
-import { openPicker } from '../pickerSheet.js';
+import { topSuggestion } from '../../scanSuggestions.js';
+import { openCascadeSheet } from '../cascadeSheet.js';
 
 // Undo-toast state must survive the full redraw that follows a pick.
 const undoByPurchase = new Map();
+const rejectedByLine = new Map();
 
 export function renderModelsStep(ctx) {
   let purchase = ctx.purchase;
@@ -47,54 +45,6 @@ export function renderModelsStep(ctx) {
     return entries;
   }
 
-  function applyHierarchyPick(line, key, value) {
-    const sel = pruneSelection(root, line.hierarchy || {});
-    const idx = HIERARCHY_LEVELS.findIndex((l) => l.key === key);
-    const next = {};
-    for (let i = 0; i < idx; i++) if (sel[HIERARCHY_LEVELS[i].key]) next[HIERARCHY_LEVELS[i].key] = sel[HIERARCHY_LEVELS[i].key];
-    if (value) next[key] = value;
-    for (;;) {
-      const depth = Object.keys(normalizeSelection(next)).length;
-      if (depth >= HIERARCHY_LEVELS.length) break;
-      const opts = hierarchyChildren(root, next);
-      if (opts.length !== 1) break;
-      next[HIERARCHY_LEVELS[depth].key] = opts[0].value;
-    }
-    line.hierarchy = next;
-    line.productId = null;
-    save({ lines: purchase.lines });
-    draw({ keep: line.id });
-  }
-
-  function openLevelPicker(line, key, opener) {
-    const sel = pruneSelection(root, line.hierarchy || {});
-    const idx = HIERARCHY_LEVELS.findIndex((l) => l.key === key);
-    const prefix = {};
-    for (let i = 0; i < idx; i++) if (sel[HIERARCHY_LEVELS[i].key]) prefix[HIERARCHY_LEVELS[i].key] = sel[HIERARCHY_LEVELS[i].key];
-    const options = hierarchyChildren(root, prefix).map((o) => ({ value: o.value, label: o.label, count: o.count }));
-    const featured = key === 'brand' ? likelyBrands({ line, entries: matchEntries(), root, limit: 6 }) : [];
-    openPicker({
-      title: `${HIERARCHY_LEVELS[idx].label} chuno`,
-      options, featured, opener,
-      onPick: (value) => applyHierarchyPick(line, key, value),
-    });
-  }
-
-  function chipsHtml(line) {
-    const sel = pruneSelection(root, line.hierarchy || {});
-    return HIERARCHY_LEVELS.filter((l) => sel[l.key])
-      .map((l) => `<button type="button" class="hier-chip" data-clear-level="${esc(l.key)}" aria-label="Hatao ${esc(sel[l.key])}">${esc(sel[l.key])} ×</button>`).join('');
-  }
-
-  function nextLevelButton(line) {
-    const sel = pruneSelection(root, line.hierarchy || {});
-    const depth = Object.keys(sel).length;
-    if (depth >= HIERARCHY_LEVELS.length) return '';
-    const level = HIERARCHY_LEVELS[depth];
-    const label = depth === 0 ? 'Brand chuno' : `${level.label} chuno`;
-    return `<button type="button" class="btn hier-pick-btn" data-hier="${esc(level.key)}">🔎 ${esc(label)}</button>`;
-  }
-
   function openLineId() {
     const unpicked = purchase.lines.find((l) => !l.productId && !l.freeText);
     if (!mapExpanded.size && unpicked) mapExpanded.add(unpicked.id);
@@ -113,28 +63,27 @@ export function renderModelsStep(ctx) {
   };
   const getUndo = () => undoByPurchase.get(purchase.id) || null;
   const setUndo = (v) => { if (v) undoByPurchase.set(purchase.id, v); else undoByPurchase.delete(purchase.id); };
-  let suggShown = 5;
 
-  function suggHtml(line) {
-    const aliasId = aliases.get(line.text, line.size);
-    const sugg = suggestionsFor({ line, root, entries: matchEntries(), productById: state.productById, aliasId });
-    if (!sugg.open) return '<p class="muted map-gate-hint">Pehle brand chuno, phir item dikhenge</p>';
-    const shown = sugg.products.slice(0, suggShown);
-    const more = sugg.products.length > suggShown;
-    return sugg.open ? `<div class="map-sugg" data-sugg>
-      ${shown.length ? '<p class="map-sugg-title">✨ Suggested for you — tap one to pick it</p>' : ''}
-      ${shown.map((p, j) => { const sub = productSub(p); const price = p.price[purchase.tier]; return `
-        <button type="button" class="map-option${j === 0 ? ' is-best' : ''}" data-pick="${esc(p.id)}">
-          <span class="map-option-main">
-            <span class="map-option-name">${esc(p.name)}${j === 0 ? ' <span class="best-chip">Best match</span>' : ''}</span>
-            ${sub ? `<span class="map-option-sub">${esc(sub)}</span>` : ''}
-          </span>
-          <span class="map-option-price">${price == null ? '<span class="no-price">no price</span>' : `${money(price)}${j === 0 && line.qty ? `<small class="map-option-total">${money(price * line.qty)} for ${line.qty}</small>` : ''}`}</span>
-        </button>`; }).join('') || '<p class="muted map-empty">No matches — try different words, or “List mein nahi hai” below.</p>'}
-      ${more ? '<button type="button" class="map-more" data-more-sugg>Aur dikhao</button>' : ''}
-    </div>` : '';
+  function commitPick(line, productId) {
+    const prev = { productId: line.productId, freeText: line.freeText, freePrice: line.freePrice };
+    line.productId = productId; line.freeText = null; line.freePrice = null;
+    aliases.learn(line.text, line.size, line.productId);
+    setUndo({ lineId: line.id, prev });
+    save({ lines: purchase.lines });
+    const next = purchase.lines.find((x) => !x.productId && !x.freeText);
+    setOpen(next?.id || null);
+    draw({ reveal: next?.id || line.id });
+    showPickUndo();
   }
-
+  function openLineSheet(line, opener) {
+    openCascadeSheet({ parchiText: reviewLabel(line), qty: line.qty, tier: purchase.tier, root, line, entries: matchEntries(), productById: state.productById, aliasId: aliases.get(line.text, line.size), productSub, priceFor: (pp) => pp.price[purchase.tier], onPick: (id) => commitPick(line, id), opener });
+  }
+  function suggOneHtml(line) {
+    const sg = topSuggestion({ line, root, entries: matchEntries(), productById: state.productById, aliasId: aliases.get(line.text, line.size), rejectedIds: rejectedByLine.get(line.id) || [] });
+    if (!sg) return '<button type="button" class="btn hier-pick-btn" data-choose-item>Choose item</button>';
+    const pp = sg.product; const sub = productSub(pp); const price = pp.price[purchase.tier];
+    return `<div class="sugg-one" data-sugg-one><div class="sugg-main"><span class="sugg-tag">Suggested</span><span class="map-option-name">${esc(pp.name)}</span>${sub?`<span class="map-option-sub">${esc(sub)}</span>`:''}</div><span class="map-option-price">${price==null?'<span class="no-price">no price</span>':`${money(price)}${line.qty?`<small class="map-option-total"> = ${money(price*line.qty)} for ${line.qty}</small>`:''}`}</span><div class="sugg-actions"><button type="button" class="btn sugg-accept" data-accept="${esc(pp.id)}">Accept</button><button type="button" class="btn sugg-reject" data-reject="${esc(pp.id)}">Reject</button></div></div>`;
+  }
   function showPickUndo() {
     dock?.showNotice({
       text: 'Model lag gaya',
@@ -192,11 +141,7 @@ export function renderModelsStep(ctx) {
             <button type="button" class="btn map-open-btn" data-open-line="${esc(l.id)}">Chuno</button></div>`;
         }
         return `<div class="card map-card is-next" data-line="${l.id}">${head}
-          ${chipsHtml(l)}
-          ${nextLevelButton(l)}
-          <label class="map-search-wrap"><span aria-hidden="true">🔍</span><input class="map-search" data-f="q" value="${esc(l.searchText || '')}" maxlength="80"
-            placeholder="Search brand ya model…" autocomplete="off" aria-label="Search models for ${esc(reviewLabel(l))}"></label>
-          <div data-sugg-slot>${suggHtml(l)}</div>
+          ${suggOneHtml(l)}
           <details class="map-free"><summary>List mein nahi hai</summary>
             <label class="field">Free text<input data-f="freeText" value="${esc(l.freeText || '')}" maxlength="120" placeholder="What the customer asked for"></label>
             <label class="field">Your rate (₹, optional)<input data-f="freePrice" type="number" inputmode="decimal" min="0" value="${l.freePrice ?? ''}"></label>
@@ -217,28 +162,11 @@ export function renderModelsStep(ctx) {
         const r = row?.getBoundingClientRect();
         if (r) btn.hidden = !(r.bottom > window.innerHeight || r.top < 0);
       }, { passive: true });
-      let composing = false;
-      body.addEventListener('compositionstart', () => { composing = true; });
-      body.addEventListener('compositionend', (e) => {
-        composing = false;
-        const card = e.target.closest('[data-line]');
-        if (card && e.target.dataset.f === 'q') updateSugg(card);
-      });
-      const updateSugg = (card) => {
-        const line = purchase.lines.find((l) => l.id === card.dataset.line);
-        const slot = card.querySelector('[data-sugg-slot]');
-        if (line && slot) slot.innerHTML = suggHtml(line);
-      };
       body.addEventListener('input', (e) => {
         const card = e.target.closest('[data-line]'); const f = e.target.dataset.f;
         if (!card || !f) return;
         const line = purchase.lines.find((l) => l.id === card.dataset.line);
         if (!line) return;
-        if (f === 'q') {
-          line.searchText = e.target.value; save({ lines: purchase.lines });
-          if (!composing) updateSugg(card); // slot only: input element keeps focus
-          return;
-        }
         if (f === 'freePrice') line.freePrice = e.target.value === '' ? null : Math.max(0, Number(e.target.value) || 0);
         else line[f] = e.target.value;
         line.productId = null;
@@ -251,21 +179,12 @@ export function renderModelsStep(ctx) {
       body.addEventListener('click', (e) => {
         const card = e.target.closest('[data-line]');
         const line = card ? purchase.lines.find((l) => l.id === card.dataset.line) : null;
-        const pick = e.target.closest('[data-pick]');
-        if (pick && line) {
-          const prev = { productId: line.productId, freeText: line.freeText, freePrice: line.freePrice };
-          line.productId = pick.dataset.pick; line.freeText = null; line.freePrice = null;
-          aliases.learn(line.text, line.size, line.productId);
-          setUndo({ lineId: line.id, prev });
-          save({ lines: purchase.lines });
-          const next = purchase.lines.find((x) => !x.productId && !x.freeText);
-          setOpen(next?.id || null);
-          draw({ reveal: next?.id || line.id });
-          showPickUndo(); // timer only hides the strip — never redraws
-          return;
-        }
-        const moreBtn = e.target.closest('[data-more-sugg]');
-        if (moreBtn && line) { suggShown += 5; updateSugg(card); return; }
+        const accept = e.target.closest('[data-accept]');
+        if (accept && line) { commitPick(line, accept.dataset.accept); return; }
+        const reject = e.target.closest('[data-reject]');
+        if (reject && line) { const arr = rejectedByLine.get(line.id) || []; arr.push(reject.dataset.reject); rejectedByLine.set(line.id, arr); draw({ keep: line.id }); openLineSheet(line, null); return; }
+        const choose = e.target.closest('[data-choose-item]');
+        if (choose && line) { openLineSheet(line, choose); return; }
         const freeDone = e.target.closest('[data-free-done]');
         if (freeDone && line) {
           const ft = card.querySelector('[data-f="freeText"]')?.value.trim();
@@ -278,15 +197,11 @@ export function renderModelsStep(ctx) {
           return;
         }
         const openBtn = e.target.closest('[data-open-line]');
-        if (openBtn) { setOpen(openBtn.dataset.openLine); suggShown = 5; draw({ reveal: openBtn.dataset.openLine }); return; }
-        const hierBtn = e.target.closest('[data-hier]');
-        if (hierBtn && line) { openLevelPicker(line, hierBtn.dataset.hier, hierBtn); return; }
-        const clearChip = e.target.closest('[data-clear-level]');
-        if (clearChip && line) { applyHierarchyPick(line, clearChip.dataset.clearLevel, ''); return; }
+        if (openBtn) { setOpen(openBtn.dataset.openLine); draw({ reveal: openBtn.dataset.openLine }); return; }
         if (e.target.closest('[data-change]') && line) {
           line.productId = null; line.freeText = null; line.freePrice = null; line.hierarchy = {};
           setOpen(line.id);
-          save({ lines: purchase.lines }); draw({ reveal: line.id }); return;
+          save({ lines: purchase.lines }); draw({ reveal: line.id }); openLineSheet(line, null); return;
         }
         if (e.target.closest('[data-undo-pick]')) {
           const pending = getUndo();
@@ -303,7 +218,7 @@ export function renderModelsStep(ctx) {
         }
         // Whole closed row is tappable (the visible Chuno button is its label).
         if (card && line && line.id !== openLineId() && !e.target.closest('button, input, textarea, select, a, details')) {
-          setOpen(line.id); suggShown = 5; draw({ reveal: line.id });
+          setOpen(line.id); draw({ reveal: line.id });
         }
       });
     }
@@ -313,10 +228,8 @@ export function renderModelsStep(ctx) {
         const next = nextPendingLine();
         if (!next) return;
         setOpen(next.id);
-        suggShown = 5;
         draw({ reveal: next.id });
-        document.querySelector(`[data-line="${next.id}"] [data-f=q]`)?.focus({ preventScroll: true });
-      };
+        };
       // "Agla item" only when the next unpicked row is off-screen.
       requestAnimationFrame(() => {
         const next = nextPendingLine();

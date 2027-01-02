@@ -48,7 +48,7 @@ function countBefore(tokens, words) {
 }
 
 /** Score one catalog entry for a scanned line. Higher is better; <=0 = no match. */
-function scoreForLine(line, entry) {
+export function scoreForLine(line, entry) {
   const qText = hindiToLatin(`${line.text || ''} ${line.size || ''}`).trim();
   const qToks = [...new Set(matchToks(qText))];
   if (!qToks.length) return 0;

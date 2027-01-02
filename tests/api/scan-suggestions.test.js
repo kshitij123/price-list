@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildHierarchy } from '../../public/js/catalogHierarchy.js';
 import { buildCatalogIndex } from '../../public/js/catalogIndex.js';
-import { suggestionsFor, likelyBrands } from '../../public/js/scanSuggestions.js';
+import { suggestionsFor, likelyBrands, topSuggestion, detectBrand } from '../../public/js/scanSuggestions.js';
 
 const brandById = new Map([
   ['nishad', { id: 'nishad', name: 'Nishad' }],
@@ -69,4 +69,35 @@ test('likelyBrands orders brand picker, limit 6, deduped', () => {
   assert.ok(brands.length >= 1 && brands.length <= 6);
   assert.equal(new Set(brands).size, brands.length);
   assert.ok(brands.includes('Nishad') || brands.includes('Alpha'));
+});
+
+const suggest = (over={}) => topSuggestion({ line: line({size:'',...over.line}), root, entries, productById, ...over.rest });
+test('detectBrand cases', ()=>{
+  assert.equal(detectBrand('Nishad 6 amp', ['Nishad','Alpha']), 'Nishad');
+  assert.equal(detectBrand('switch', ['Nishad','Alpha']), null);
+  assert.equal(detectBrand('Unbranded thing', ['Unbranded']), null);
+  assert.equal(detectBrand('anchor roma 6a switch', ['Anchor Roma','Alpha']), 'Anchor Roma');
+  assert.equal(detectBrand('NISHAD x', ['Nishad']), 'Nishad');
+});
+test('topSuggestion brand+params', ()=>{
+  assert.deepEqual(suggest({line:{text:'Nishad 6 amp switch'}}), {product: productById.get('n1'), reason:'match'});
+  assert.equal(suggest({line:{text:'nishad 16 amp switch'}}).product.id, 'n2');
+});
+test('topSuggestion null cases', ()=>{
+  assert.equal(suggest({line:{text:'switch'}}), null);
+  assert.equal(suggest({line:{text:'tube light'}}), null);
+  assert.equal(suggest({line:{text:'Nishad'}}), null);
+  assert.equal(suggest({line:{text:'Nishad switch'}}), null);
+});
+test('topSuggestion numeric guard regression', ()=>{
+  assert.equal(suggest({line:{text:'Nishad wire 2.5'}}), null);
+  assert.equal(suggest({line:{text:'Nishad wire 1.5'}}).product.id, 'n3');
+});
+test('topSuggestion alias and rejected', ()=>{
+  assert.deepEqual(topSuggestion({line: line({text:'switch',size:''}), root, entries, productById, aliasId:'n2'}), {product: productById.get('n2'), reason:'alias'});
+  assert.equal(topSuggestion({line: line({text:'switch',size:''}), root, entries, productById, aliasId:'n2', rejectedIds:['n2']}), null);
+  assert.equal(suggest({line:{text:'Nishad 6 amp switch'}, rest:{rejectedIds:['n1']}}), null);
+});
+test('topSuggestion brand restricts pool', ()=>{
+  assert.equal(suggest({line:{text:'Alpha 6 amp switch'}}).product.id, 'a1');
 });
