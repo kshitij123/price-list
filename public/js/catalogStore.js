@@ -2,8 +2,8 @@
 // display preferences and the login session.
 
 import { api, token, request } from './api.js';
-import { categoryOf } from './categories.js';
-import { subgroups } from './catalogGroups.js';
+import { buildCatalogIndex } from './catalogIndex.js';
+import { buildHierarchy } from './catalogHierarchy.js';
 import { setCurrency, norm } from './format.js';
 
 const CACHE_KEY = 'pl.catalog.v3';
@@ -55,14 +55,7 @@ function apply(data) {
   state.brandById = new Map(data.brands.map(b => [b.id, b]));
   state.subById = new Map(data.subBrands.map(s => [s.id, s]));
   state.productById = new Map(data.products.map(p => [p.id, p]));
-  state.index = data.products.map(p => {
-    const sb = state.subById.get(p.subBrandId);
-    const b = sb && state.brandById.get(sb.brandId);
-    const labels = subgroups(p).map(group => group?.name || group);
-    const hay = norm([...labels, p.name, p.sku, p.category, p.spec, p.unit, ...(p.tags || []), ...Object.values(p.attributes || {}),
-      b && b.name, sb && sb.name].filter(Boolean).join(' '));
-    return { product: p, category: categoryOf(p, sb), brandId: sb && sb.brandId, hay, compact: hay.replace(/\s+/g, '') };
-  });
+  state.index = buildCatalogIndex(data.products, state.subById, state.brandById);
   for (const id of Object.keys(state.quote.items)) if (!state.productById.has(id)) delete state.quote.items[id];
 }
 
@@ -84,6 +77,15 @@ export async function loadCatalog({ force = false } = {}) {
     if (!state.catalog) throw err;
     emit('offline');
   }
+}
+
+let _rootCache = { cat: null, root: null };
+export function catalogRoot() {
+  if (!state.catalog) return null;
+  if (_rootCache.cat !== state.catalog) {
+    _rootCache = { cat: state.catalog, root: buildHierarchy(state.catalog.products, state.subById, state.brandById) };
+  }
+  return _rootCache.root;
 }
 
 export function brandOf(p) {

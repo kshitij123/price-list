@@ -21,7 +21,7 @@ export function renderGodownStep(ctx) {
       <div class="review-summary map-summary">
         <span><b id="godFilled">${filledOf()}</b> of ${purchase.lines.length} entered</span>
         <span class="warn-chip" id="godShort" ${shortOf() ? '' : 'hidden'}>⚠ ${shortOf()} short</span>
-        ${purchase.lines.some(l => l.qtyAvailable == null && l.qty != null) ? '<button type="button" class="link-btn" id="markFull">Mark all full</button>' : ''}
+        ${purchase.lines.some(l => l.qtyAvailable == null && l.qty != null) ? '<button type="button" class="link-btn" id="markFull">Sab poora hai</button>' : ''}
       </div>
       <p class="muted" style="margin:0">Print the slip (no prices) for Rinku, then type what he wrote — or photograph his slip. Blank means “not checked yet”.</p>
       <div class="godown-list">${purchase.lines.map((l, i) => {
@@ -36,7 +36,7 @@ export function renderGodownStep(ctx) {
             <span class="godown-name">${esc(lineName(l))}</span>
             ${sub ? `<span class="godown-sub">${esc(sub)}</span>` : ''}
           </span>
-          <span class="qty-badge" title="Requested quantity">req ${l.qty ?? '?'}</span>
+          <span class="qty-badge godown-need" title="Requested quantity">chahiye ${l.qty ?? '?'}${l.qtyAvailable != null ? `, hai ${l.qtyAvailable}` : ''}</span>
           <div class="stepper sm"><button type="button" data-d="-1" aria-label="Decrease available">−</button>
             <input type="number" inputmode="numeric" min="0" data-f="avail" value="${l.qtyAvailable ?? ''}" placeholder="Avl" aria-label="Available quantity for ${esc(lineName(l))}">
             <button type="button" data-d="1" aria-label="Increase available">+</button></div>

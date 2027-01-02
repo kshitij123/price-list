@@ -1,14 +1,7 @@
-// Recording + transport for the voice-edit agent. Audio is sent to the server
-// as a base64 dataUrl (same shape as scan photos); the Sarvam key never leaves
-// the server (see server/services/voiceService.js).
-import { api } from './api.js';
+// Recording (noise-aware) + transport for the voice agent.
+// Sarvam validates uploaded MIME against an exact allowlist — strip codecs.
+import { token } from './api.js';
 
-/**
- * Sarvam validates the uploaded file's MIME type against an exact allowlist:
- * `audio/webm` passes, `audio/webm;codecs=opus` (Chrome's MediaRecorder default
- * when a codecs param is requested) is rejected. Strip parameters. (Ported from
- * electrical-bill-app, validated live there.)
- */
 function normalizeAudioMimeType(type) {
   const base = (type || '').split(';')[0].trim().toLowerCase();
   if (base === 'audio/mp4' || base === 'audio/x-m4a') return 'audio/mp4';
@@ -22,16 +15,23 @@ function normalizeAudioMimeType(type) {
 const PREFERRED_MIMES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/wav'];
 
 /**
- * Start a recording. Returns { stop(): Promise<Blob>, cancel(), elapsedMs() }.
- * Tap-to-stop (not hold) — shop counters are noisy and hands are busy.
- * Auto-stops at maxMs (30s). Throws a Hinglish-friendly Error if the mic is denied.
+ * Start a recording with explicit noise settings. Returns
+ * {stop(): Promise<Blob>, cancel(), elapsedMs(), level(): 0-1}.
+ * onMaxReached fires at maxMs (30s) — the caller auto-sends. level() is 0
+ * when no analyser is available (older browsers / tests).
  */
-export async function startRecording({ maxMs = 30000 } = {}) {
+export async function startRecording({ maxMs = 30000, onMaxReached } = {}) {
   let stream;
+  const constraints = { audio: { noiseSuppression: true, echoCancellation: true, autoGainControl: true, channelCount: 1 } };
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  } catch {
-    throw new Error('Mic khul nahi raha — browser ki permission check kijiye');
+    stream = await navigator.mediaDevices.getUserMedia(constraints);
+  } catch (e) {
+    if (e?.name === 'OverconstrainedError') {
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      catch { throw new Error('Mic khul nahi raha — browser ki permission check kijiye'); }
+    } else {
+      throw new Error('Mic khul nahi raha — browser ki permission check kijiye');
+    }
   }
   const mimeType = PREFERRED_MIMES.find((t) => window.MediaRecorder?.isTypeSupported?.(t)) || '';
   let recorder;
@@ -41,6 +41,19 @@ export async function startRecording({ maxMs = 30000 } = {}) {
     stream.getTracks().forEach((t) => t.stop());
     throw new Error('Is browser mein recording supported nahi hai');
   }
+  // Level meter for the waveform (best-effort).
+  let analyser = null, levelData = null, audioCtx = null;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) {
+      audioCtx = new AC();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 512;
+      audioCtx.createMediaStreamSource(stream).connect(analyser);
+      levelData = new Uint8Array(analyser.frequencyBinCount);
+    }
+  } catch { analyser = null; }
+
   const chunks = [];
   const startedAt = Date.now();
   let stopped = false;
@@ -49,16 +62,27 @@ export async function startRecording({ maxMs = 30000 } = {}) {
     recorder.onerror = () => reject(new Error('Recording fail ho gayi — dobara try kijiye'));
     recorder.onstop = () => {
       stream.getTracks().forEach((t) => t.stop());
+      if (audioCtx) audioCtx.close().catch(() => {});
       if (stopped === 'cancel') return resolve(null);
       const type = normalizeAudioMimeType(recorder.mimeType || mimeType);
       resolve(new Blob(chunks, { type }));
     };
   });
   recorder.start();
-  const timer = setTimeout(() => { if (recorder.state !== 'inactive') recorder.stop(); }, maxMs);
+  const timer = setTimeout(() => {
+    if (recorder.state !== 'inactive') recorder.stop();
+    try { onMaxReached?.(); } catch { /* UI callback */ }
+  }, maxMs);
   done.finally(() => clearTimeout(timer)).catch(() => {});
   return {
     elapsedMs: () => Date.now() - startedAt,
+    level() {
+      if (!analyser || !levelData) return 0;
+      analyser.getByteTimeDomainData(levelData);
+      let sum = 0;
+      for (let i = 0; i < levelData.length; i++) { const v = (levelData[i] - 128) / 128; sum += v * v; }
+      return Math.min(1, Math.sqrt(sum / levelData.length) * 4);
+    },
     cancel() { stopped = 'cancel'; if (recorder.state !== 'inactive') recorder.stop(); },
     async stop() {
       if (recorder.state !== 'inactive') recorder.stop();
@@ -78,8 +102,43 @@ function blobToDataUrl(blob) {
   });
 }
 
-/** Send audio + current parchi context to the server; returns {transcript, ops, unmatched}. */
-export async function editByVoice(audioBlob, context, durationMs = 0) {
-  const dataUrl = await blobToDataUrl(new Blob([audioBlob], { type: normalizeAudioMimeType(audioBlob.type) }));
-  return api.voiceEdit({ audio: { dataUrl }, durationMs: Math.round(durationMs) || undefined, context });
+/**
+ * sendVoice(body, {onUploaded}) — XHR so the single tick fires when the
+ * upload really finishes. body: {audio?, transcript?, durationMs?, context}
+ * (audio may be a Blob — converted to dataUrl here).
+ */
+export async function sendVoice(body, { onUploaded } = {}) {
+  const payload = { ...body };
+  if (payload.audio && typeof payload.audio === 'object' && payload.audio.dataUrl === undefined && payload.audio instanceof Blob) {
+    const blob = new Blob([payload.audio], { type: normalizeAudioMimeType(payload.audio.type) });
+    payload.audio = { dataUrl: await blobToDataUrl(blob) };
+  }
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/voice/agent');
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    const t = token.get();
+    if (t) xhr.setRequestHeader('Authorization', `Bearer ${t}`);
+    let uploaded = false;
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && e.loaded >= e.total && !uploaded) { uploaded = true; onUploaded?.(); }
+    };
+    xhr.onload = () => {
+      if (!uploaded) { uploaded = true; try { onUploaded?.(); } catch { /* tick UI */ } }
+      let data = null;
+      try { data = JSON.parse(xhr.responseText); } catch { /* see below */ }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(data);
+      else {
+        const err = new Error((data && data.error) || `Request failed (${xhr.status})`);
+        err.status = xhr.status;
+        reject(err);
+      }
+    };
+    xhr.onerror = () => {
+      const err = new Error('Network gadbad — internet check karke Phir bhejo dabaiye');
+      err.status = 0;
+      reject(err);
+    };
+    xhr.send(JSON.stringify(payload));
+  });
 }

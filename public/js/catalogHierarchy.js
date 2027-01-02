@@ -1,14 +1,8 @@
-// In-memory cascade hierarchy for model picking:
-//   Brand -> L0 (Category) -> L1 (Family) -> L2 (Type) -> products
-//
-// No database and no external tree library: the catalog is already loaded
-// in memory by the app, so the tree is built once from the products'
-// hierarchy attributes (carried in catalog.json from the product taxonomy).
-// Older/minimal catalogs without those attributes fall
-// back to brand/sub-brand fields, so fixture catalogs keep working.
-//
-// Blank levels never disappear: a missing brand reads "Unbranded", a missing
-// L0/L1/L2 reads "Other" — every product stays reachable through the dropdowns.
+// In-memory cascade hierarchy for model picking: Brand -> L0 -> L1 -> L2.
+// Single builder: delegates to catalogTree (brand pages) and converts its
+// nodes to the scan shape. A level named like its parent is skipped by
+// catalogTree, and missing levels use the brand-page fallback rules.
+import { catalogTree } from './catalogGroups.js';
 
 export const HIERARCHY_LEVELS = [
   { key: 'brand', label: 'Brand', blank: 'Unbranded' },
@@ -17,60 +11,58 @@ export const HIERARCHY_LEVELS = [
   { key: 'l2', label: 'Type', blank: 'Other' },
 ];
 
-const LEVEL_KEYS = HIERARCHY_LEVELS.map(l => l.key);
+const LEVEL_KEYS = HIERARCHY_LEVELS.map((l) => l.key);
 
-function labelled(value, blank) {
-  const v = String(value ?? '').trim();
-  return v && v.toLowerCase() !== 'unidentified' ? v : blank;
+function convertNode(node, depth) {
+  const levelDef = HIERARCHY_LEVELS[Math.min(depth, HIERARCHY_LEVELS.length - 1)];
+  const out = {
+    key: levelDef.key,
+    value: node.name ?? null,
+    label: node.name ?? null,
+    level: depth,
+    count: node.items ? node.items.length : 0,
+    products: node.items ? [...node.items] : [],
+    children: new Map(),
+  };
+  for (const child of node.children || []) {
+    const converted = convertNode(child, depth + 1);
+    mergeInto(out, converted);
+  }
+  return out;
 }
 
-/** The 4 hierarchy values of one product. `ctx` = { brand, sub } display records. */
-export function hierarchyPath(product, ctx = {}) {
-  const a = product.attributes || {};
-  const byKey = {
-    brand: ctx.brand?.name || a.brand,
-    l0: ctx.sub?.name || a.l0,
-    l1: a.l1,
-    l2: a.l2,
-  };
-  const path = {};
-  for (const { key, blank } of HIERARCHY_LEVELS) path[key] = labelled(byKey[key], blank);
-  return path;
+function mergeInto(parent, node) {
+  const existing = parent.children.get(node.value);
+  if (!existing) { parent.children.set(node.value, node); return; }
+  // Duplicate sibling name: merge products (deduped by id) and children.
+  const seen = new Set(existing.products.map((p) => p.id));
+  for (const p of node.products) if (!seen.has(p.id)) { existing.products.push(p); seen.add(p.id); }
+  existing.count = existing.products.length;
+  for (const child of node.children.values()) mergeInto(existing, child);
 }
 
 /**
- * Build the tree once: root -> Brand -> L0 -> L1 -> L2,
- * each node carrying `count` (products below it) and the leaf `products`.
- * `contextOf(product)` supplies { brand, sub } for fallback derivation.
+ * Build scan hierarchy from catalogTree.
+ * Signature: buildHierarchy(products, subById, brandById)
  */
-export function buildHierarchy(products, contextOf = () => ({})) {
+export function buildHierarchy(products, subById, brandById) {
+  const tree = catalogTree(products || [], subById || new Map(), brandById || new Map(), true, false);
   const root = { key: null, value: null, label: null, level: -1, count: 0, products: [], children: new Map() };
-  for (const product of products) {
-    const path = hierarchyPath(product, contextOf(product));
-    let node = root;
-    node.count += 1;
-    for (let level = 0; level < LEVEL_KEYS.length; level++) {
-      const key = LEVEL_KEYS[level];
-      const value = path[key];
-      if (!node.children.has(value)) {
-        node.children.set(value, {
-          key, value, label: value, level,
-          count: 0, products: [], children: new Map(),
-        });
-      }
-      node = node.children.get(value);
-      node.count += 1;
-      node.products.push(product);
-    }
+  for (const child of tree.children || []) {
+    mergeInto(root, convertNode(child, 0));
   }
+  root.count = (products || []).length;
+  root.products = [...(products || [])];
+  // Recompute counts from products (already items.length, but after merges fix parents)
+  const fix = (node) => {
+    for (const c of node.children.values()) fix(c);
+    if (node.level >= 0) node.count = node.products.length;
+  };
+  fix(root);
+  root.count = root.products.length;
   return root;
 }
 
-/**
- * A selection only counts up to the first unset level: picking Brand resets
- * everything below it, and a stray deeper value can never survive its parent
- * being cleared. Returns a fresh object with just the contiguous prefix set.
- */
 export function normalizeSelection(selection = {}) {
   const out = {};
   for (const key of LEVEL_KEYS) {
@@ -81,12 +73,6 @@ export function normalizeSelection(selection = {}) {
   return out;
 }
 
-/**
- * Keep only the prefix of a (possibly stale) selection that still exists in
- * the tree: walk root.children level by level and stop at the first value
- * that is not a child. Old saved perchis may hold picks for
- * brands/categories that no longer exist.
- */
 export function pruneSelection(root, selection = {}) {
   const sel = normalizeSelection(selection);
   const out = {};
@@ -101,7 +87,6 @@ export function pruneSelection(root, selection = {}) {
 
 const selectionDepth = (selection = {}) => Object.keys(normalizeSelection(selection)).length;
 
-/** Options for the dropdown at the current depth, given the picks so far. Insertion order. */
 export function hierarchyChildren(root, selection = {}) {
   const sel = normalizeSelection(selection);
   let node = root;
@@ -112,13 +97,15 @@ export function hierarchyChildren(root, selection = {}) {
   return [...node.children.values()];
 }
 
-/** All products matching every set level of the selection (prefix logic). */
-export function filterByHierarchy(products, selection = {}, contextOf = () => ({})) {
-  const sel = normalizeSelection(selection);
-  const keys = Object.keys(sel);
-  if (!keys.length) return [...products];
-  return products.filter(p => {
-    const path = hierarchyPath(p, contextOf(p));
-    return keys.every(k => path[k] === sel[k]);
-  });
+/** Products at the node for a (pruned) selection; [] if path missing; all if empty sel. */
+export function productsFor(root, sel = {}) {
+  const normSel = normalizeSelection(sel);
+  const keys = Object.keys(normSel);
+  if (!keys.length) return [...(root?.products || [])];
+  let node = root;
+  for (const key of keys) {
+    node = node?.children?.get(normSel[key]);
+    if (!node) return [];
+  }
+  return [...node.products];
 }

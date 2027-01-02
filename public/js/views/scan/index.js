@@ -9,7 +9,7 @@ import { purchases, effectiveQty, stageLabel } from '../../purchases.js';
 import { localQuotes } from '../../localQuotes.js';
 import { scanResultDone } from '../../scanParse.js';
 import { api } from '../../api.js';
-import { createVoicePanel } from '../voicePanel.js';
+import { createVoiceBar } from '../voiceBar.js';
 import { esc, shortDate } from '../../format.js';
 import { reviewLabel } from './review.js';
 import { renderCaptureStep } from './capture.js';
@@ -18,7 +18,7 @@ import { renderModelsStep } from './models.js';
 import { renderGodownStep } from './godown.js';
 import { renderFinalStep } from './final.js';
 
-const STEPS = [['capture', 'Photo'], ['review', 'Check'], ['map', 'Models'], ['godown', 'Godown'], ['final', 'Final']];
+const STEPS = [['capture', 'Photo', '📷'], ['review', 'Check', '✓'], ['map', 'Item', '🔎'], ['godown', 'Godown', '📦'], ['final', 'Bill', '🧾']];
 
 export function render(el, params) {
   if (!params.id) return renderList(el);
@@ -49,23 +49,27 @@ export function render(el, params) {
   };
   if (purchase.stage === 'final') ensureFinalQuote(); // parchis finalized before this existed
 
-  // Voice-edit: button stays enabled until /api/voice/config says otherwise.
+  // Voice bar: mounted on every step in draw() below (same element re-attached,
+  // so a recording survives a redraw). Enabled until /api/voice/config says otherwise.
   let voiceEnabled = true;
-  const applyVoiceButtons = () => el.querySelectorAll('[data-voice]').forEach((b) => {
-    b.disabled = !voiceEnabled;
-    if (!voiceEnabled) b.title = 'Voice server par set nahi hai';
+  const mapExpanded = new Set();
+  // expanded model cards (per parchi session)
+  const voiceBar = createVoiceBar({
+    context: () => {
+      const openId = purchase.stage === 'map'
+        ? (purchase.lines.find((l) => mapExpanded.has(l.id))?.id || purchase.lines.find((l) => !l.productId && !l.freeText)?.id || null)
+        : null;
+      return { purchase, stage: purchase.stage, tier: purchase.tier, customer: purchase.customer, focusLineId: openId, lines: purchase.lines };
+    },
+    onApply: (patch) => {
+      save(patch);
+      if (patch.stage === 'final' || purchase.stage === 'final') ensureFinalQuote();
+      draw();
+    },
+    hasProduct: (id) => state.productById.has(id),
   });
-  api.voiceConfig().then((c) => { voiceEnabled = !!c.enabled; applyVoiceButtons(); })
-    .catch(() => { voiceEnabled = false; applyVoiceButtons(); });
-  // Inline panel docked at the bottom of Review/Models (never a popup — the
-  // parchi above stays visible; Apply edits the lines right in the wizard).
-  const voicePanel = createVoicePanel({
-    context: () => ({ purchaseId: purchase.id, stage: purchase.stage, lines: purchase.lines }),
-    onApply: (lines) => { save({ lines }); draw(); },
-  });
-  const openVoice = () => voicePanel.show();
-  const mapExpanded = new Set(); // expanded model cards (per parchi session)
-  const voiceButton = `<button type="button" class="btn" data-voice ${voiceEnabled ? '' : 'disabled'}>🎙 Bol kar badlav karo</button>`;
+  api.voiceConfig().then((c) => { voiceEnabled = !!c.enabled; voiceBar.setEnabled(voiceEnabled); })
+    .catch(() => { voiceEnabled = false; voiceBar.setEnabled(false); });
 
   // Step tabs: every tab is always tappable — jump straight to any step,
   // no prerequisites. The check mark only reflects what's recorded so far.
@@ -83,9 +87,9 @@ export function render(el, params) {
 
   function header() {
     return `<header class="hdr"><div class="hdr-row">${settingsButton}<h1>Scan parchi</h1></div>
-      <nav class="tabs scan-steps" aria-label="Scan steps">${STEPS.map(([s, label]) =>
+      <nav class="tabs scan-steps" aria-label="Scan steps">${STEPS.map(([s, label, icon], i) =>
         `<button type="button" class="step-tab" data-step="${s}"
-          ${s === purchase.stage ? 'aria-current="page"' : ''}>${esc(label)}${stepDone(s) && s !== purchase.stage ? ' ✓' : ''}</button>`).join('')}</nav></header>`;
+          ${s === purchase.stage ? 'aria-current="page"' : ''}><span class="step-num">${i + 1}</span> ${icon} ${esc(label)}${stepDone(s) && s !== purchase.stage ? ' ✓' : ''}</button>`).join('')}</nav></header>`;
   }
 
   function bindStepTabs() {
@@ -105,13 +109,14 @@ export function render(el, params) {
       el, body, purchase, save, setStage, draw,
       linePrice, lineName, receiptLines, total,
       readPhotos, fetchCustomerFromPhoto, bindFetchName, fileToDataUrl,
-      reviewLabel, voiceButton, openVoice, voicePanel, mapExpanded, ensureFinalQuote,
+      reviewLabel, mapExpanded, ensureFinalQuote, voiceBar,
     };
     if (stage === 'capture') renderCaptureStep(ctx);
     else if (stage === 'review') renderReviewStep(ctx);
     else if (stage === 'map') renderModelsStep(ctx);
     else if (stage === 'godown') renderGodownStep(ctx);
     else renderFinalStep(ctx);
+    el.append(voiceBar.element);
   }
 
   // ---------- helpers ----------
@@ -139,9 +144,10 @@ export function render(el, params) {
     ? new Error('Scan server is an old version running — restart it (stop the server, run `npm run dev`, then refresh this page) and try again.')
     : err);
 
-  async function readPhotos(pages, kind) {
+  async function readPhotos(pages, kind, force = false) {
     // kind: 'parse' | 'extract' | 'godown' (extract with the availability schema); null = server default
-    const payload = { pages: pages.map(dataUrl => ({ dataUrl })) };
+    const unique = [...new Set(pages)];
+    const payload = { pages: unique.map(dataUrl => ({ dataUrl })), ...(force ? { force: true } : {}) };
     let res;
     try {
       const mode = kind || (await api.scanConfig().catch(e => { throw friendlyScanError(e); })).mode || 'extract';
@@ -168,8 +174,8 @@ export function render(el, params) {
     if (btn) { btn.disabled = true; btn.textContent = 'Reading name…'; }
     try {
       const read = await readPhotos(purchase.pages, null);
-      if (!read.customer) { toast('Name not readable on the photo — type it manually'); return false; }
-      save({ customer: read.customer });
+      if (!read.customer) { save({ nameChecked: true }); draw(); toast('Name not readable on the photo — type it manually'); return false; }
+      save({ customer: read.customer, nameChecked: true });
       toast(`Customer name filled: ${read.customer}`);
       draw();
       return true;
@@ -210,16 +216,18 @@ function renderList(el) {
           <div style="font-weight:600;font-size:14px">${esc(p.customer || 'Untitled parchi')}</div>
           <div class="muted" style="font-size:12px">${esc(shortDate(p.updatedAt.slice(0, 10)))} · ${p.lines.length} item${p.lines.length === 1 ? '' : 's'} · ${esc(stageLabel[p.stage] || p.stage)}</div>
         </div>
-        <a class="btn" data-open href="#/scan/${esc(p.id)}" style="min-height:40px">Open</a>
-        <button type="button" class="btn" data-copy style="min-height:40px">Copy</button>
-        <button type="button" class="btn danger" data-del style="min-height:40px;padding:0 12px" aria-label="Delete parchi">Delete</button>
+        <button type="button" class="btn row-menu-btn" data-menu aria-label="Aur options" aria-haspopup="menu">⋯</button>
+        <span class="row-menu" data-row-menu hidden>
+          <button type="button" class="btn" data-copy style="min-height:40px">Copy</button>
+          <button type="button" class="btn danger" data-del style="min-height:40px;padding:0 12px" aria-label="Delete parchi">Delete</button>
+        </span>
       </li>`).join('')}</ul>` : `
       <div class="card empty">
         <div class="empty-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
         <h2 class="h2">Scan a customer’s parchi</h2>
         <p class="muted">Photograph the handwritten list once. The app reads it, you check it, pick the model for each line, print a slip for the godown, and print the final bill — no re-scanning.</p>
       </div>`}
-    <p style="margin:14px 0"><button type="button" class="btn primary" id="newScan" style="width:100%">📷 Scan parchi</button></p>
+    <p style="margin:14px 0"><button type="button" class="btn primary" id="newScan" style="width:100%">📷 Naya parchi scan karo</button></p>
     <p class="muted" style="font-size:12px">Parchis stay on this device only. Photo-reading sends photos to Sarvam only for reading.</p>
     </div>`;
   const body = el.querySelector('#body');
@@ -230,6 +238,11 @@ function renderList(el) {
   body.addEventListener('click', e => {
     const row = e.target.closest('[data-id]');
     if (!row) return;
+    if (e.target.closest('[data-menu]')) {
+      const menu = row.querySelector('[data-row-menu]');
+      if (menu) menu.hidden = !menu.hidden;
+      return;
+    }
     if (e.target.closest('[data-copy]')) {
       const copy = purchases.clone(row.dataset.id);
       if (copy) { toast('Copied — original untouched'); location.hash = `#/scan/${copy.id}`; }
@@ -238,7 +251,8 @@ function renderList(el) {
     const del = e.target.closest('[data-del]');
     if (del) {
       if (!del.dataset.armed) { del.dataset.armed = '1'; del.textContent = 'Sure?'; return; }
-      purchases.delete(row.dataset.id); row.remove(); toast('Deleted');
+      purchases.delete(row.dataset.id); row.remove(); toast('Deleted'); return;
     }
+    if (!e.target.closest('a,button')) location.hash = `#/scan/${row.dataset.id}`;
   });
 }

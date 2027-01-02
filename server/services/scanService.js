@@ -5,6 +5,7 @@
  *   Extract POST /doc-ai/v1/job/extract (schema below, basic mode)
  * Auth header is `api-subscription-key` (402 = out of credits, 401 = bad key).
  */
+import { createHash } from 'node:crypto';
 import { linesFromExtract, customerFromExtract, customerFromMarkdown, textFromSarvamResult, parseMarkdownText, normalizeLines } from '../../public/js/scanParse.js';
 import { throwIfSarvamError } from '../lib/sarvamHttp.js';
 import { ServiceError } from '../lib/errors.js';
@@ -60,6 +61,30 @@ function createScanService({ apiKey, pollMs = 4000, timeoutMs = 240000, fetchImp
   const headers = () => ({ 'api-subscription-key': apiKey || '' });
   const enabled = () => !!apiKey;
 
+  // Photo-result cache (Phase 7): same read type + same page bytes reuses the
+  // result (or running job) and records no new usage. 50 entries, 24h, in-memory.
+  const CACHE_MAX = 50, CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+  const photoCache = new Map(); // key -> {at, value}
+  const jobKeyById = new Map(); // jobId -> cache key
+  const cacheKeyFor = (kind, files, extra) => {
+    const h = createHash('sha256');
+    h.update(`${kind}|${JSON.stringify(extra || {})}|`);
+    for (const f of files) { h.update(f.name || 'page.jpg'); h.update('\0'); h.update(f.buffer); h.update('\0'); }
+    return h.digest('hex');
+  };
+  const cacheGet = (key) => {
+    const hit = photoCache.get(key);
+    if (!hit) return null;
+    if (Date.now() - hit.at > CACHE_TTL_MS) { photoCache.delete(key); return null; }
+    return hit.value;
+  };
+  const cachePut = (key, value) => {
+    photoCache.delete(key);
+    photoCache.set(key, { at: Date.now(), value });
+    while (photoCache.size > CACHE_MAX) photoCache.delete(photoCache.keys().next().value);
+  };
+  const cacheable = (r) => r && ((r.lines && r.lines.length) || r.customer);
+
   const sarvamFail = (res, what) => throwIfSarvamError(res, what, ScanError, 'Photo-reading');
 
   async function submit(kind, files, extra = {}) {
@@ -72,6 +97,7 @@ function createScanService({ apiKey, pollMs = 4000, timeoutMs = 240000, fetchImp
     if (!res.ok) await sarvamFail(res, `Sarvam ${kind} submit`);
     const j = await res.json().catch(() => ({}));
     if (!j.job_id) throw new ScanError(502, `Sarvam ${kind} returned no job_id`, 'bad_response');
+    jobKeyById.set(j.job_id, cacheKeyFor(kind, files, extra));
     try { onUsage?.({ type: kind === 'parse' ? 'scanParse' : 'scanExtract', pages: files.length }); } catch { /* tracking never breaks scanning */ }
     return j.job_id;
   }
@@ -99,23 +125,40 @@ function createScanService({ apiKey, pollMs = 4000, timeoutMs = 240000, fetchImp
 
   async function resultsFor(kind, jobId) {
     const payload = await getJson(`/job/${jobId}/results`);
+    let result;
     if (kind === 'extract') {
-      const result = payload.result ?? payload;
-      return { lines: normalizeLines(linesFromExtract(result, payload.annotations)), customer: customerFromExtract(result), raw: Boolean(payload.result) };
+      const raw = payload.result ?? payload;
+      result = { lines: normalizeLines(linesFromExtract(raw, payload.annotations)), customer: customerFromExtract(raw), raw: Boolean(payload.result) };
+    } else {
+      // Parse: results JSON carries text blocks; flatten to markdown-ish text, then lines.
+      const md = textFromSarvamResult(payload);
+      const perPage = [];
+      // textFromSarvamResult joins pages with \n; page index unknown -> 0, wizard shows thumb hint only.
+      const lines = normalizeLines(parseMarkdownText(md, 0));
+      result = { lines, customer: customerFromMarkdown(md), markdown: md.slice(0, 20000), pages: perPage };
     }
-    // Parse: results JSON carries text blocks; flatten to markdown-ish text, then lines.
-    const md = textFromSarvamResult(payload);
-    const perPage = [];
-    // textFromSarvamResult joins pages with \n; page index unknown -> 0, wizard shows thumb hint only.
-    const lines = normalizeLines(parseMarkdownText(md, 0));
-    return { lines, customer: customerFromMarkdown(md), markdown: md.slice(0, 20000), pages: perPage };
+    // Save polled results into the photo cache too (failed/empty reads excluded by cacheable).
+    const key = jobKeyById.get(jobId);
+    if (key && cacheable(result)) cachePut(key, { jobId, kind, ...result });
+    return result;
   }
 
-  async function run(kind, files, extra) {
+  async function run(kind, files, extra, { force = false } = {}) {
+    const key = cacheKeyFor(kind, files, extra);
+    if (!force) {
+      const hit = cacheGet(key);
+      if (hit) return { ...hit, cached: true };
+    }
     const jobId = await submit(kind, files, extra);
+    jobKeyById.set(jobId, key);
     const st = await waitFor(jobId);
-    if (st.status === 'pending') return { pending: true, jobId, kind };
-    return { jobId, kind, ...(await resultsFor(kind, jobId)) };
+    if (st.status === 'pending') {
+      cachePut(key, { pending: true, jobId, kind });
+      return { pending: true, jobId, kind };
+    }
+    const result = { jobId, kind, ...(await resultsFor(kind, jobId)) };
+    if (cacheable(result)) cachePut(key, result);
+    return result;
   }
 
   const parseExtra = { language: 'en-IN', output_format: 'md', content_type: 'handwritten' };
@@ -129,9 +172,9 @@ function createScanService({ apiKey, pollMs = 4000, timeoutMs = 240000, fetchImp
     waitFor,
     resultsFor,
     /** One-shot: submit + poll to completion (or {pending}). */
-    parse: (files) => run('parse', files, parseExtra),
-    extract: (files) => run('extract', files, extractExtra()),
-    extractAvailable: (files) => run('extract', files, availExtra()),
+    parse: (files, opts) => run('parse', files, parseExtra, opts),
+    extract: (files, opts) => run('extract', files, extractExtra(), opts),
+    extractAvailable: (files, opts) => run('extract', files, availExtra(), opts),
     parseExtra, extractExtra, availExtra,
   };
 }

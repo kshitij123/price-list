@@ -5,3 +5,5 @@
 // keeps the public import path (public/js/scanParse.js) stable.
 export { extractSize, normalizeLines, parseMarkdownText, linesFromExtract, customerFromExtract, customerFromMarkdown, textFromSarvamResult, scanResultDone } from './scanParse/normalize.js';
 export { normKey, rankMatches, scoreLines } from './scanParse/match.js';
+
+export { hindiToLatin, numberWord } from './scanParse/hindi.js';

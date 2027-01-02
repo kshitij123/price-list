@@ -87,6 +87,13 @@ export function fakeSarvam(script = {}) {
     }
     if (u.includes('/v2/chat/completions') && (init.method || 'GET') === 'POST') {
       if (script.chatStatus) return fakeResponse({ message: script.chatBody || 'chat error' }, script.chatStatus);
+      if (Array.isArray(script.chatReplies) && script.chatReplies.length) {
+        const reply = script.chatReplies.shift();
+        const message = reply.toolCalls
+          ? { content: reply.content || '', tool_calls: reply.toolCalls.map((tc, i) => ({ id: tc.id || `call-${i + 1}`, type: 'function', function: { name: tc.name, arguments: typeof tc.arguments === 'string' ? tc.arguments : JSON.stringify(tc.arguments || {}) } })) }
+          : { content: reply.content ?? '' };
+        return fakeResponse({ choices: [{ message }], usage: script.chatUsage ?? { prompt_tokens: 1500, completion_tokens: 120 } });
+      }
       const content = script.chatText ?? JSON.stringify(script.voiceOps ?? { ops: [{ op: 'setQty', lineId: 'line-1', qty: 4 }], unmatched: [] });
       return fakeResponse({ choices: [{ message: { content } }], usage: script.chatUsage ?? { prompt_tokens: 1000, completion_tokens: 100 } });
     }

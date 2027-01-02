@@ -11,14 +11,14 @@ export function reviewLabel(l) {
 export function renderReviewStep(ctx) {
   let purchase = ctx.purchase;
   const save = (patch) => { purchase = ctx.save(patch); return purchase; };
-  const { body, draw, setStage, bindFetchName, voiceButton, openVoice, voicePanel } = ctx;
+  const { body, draw, setStage, bindFetchName } = ctx;
   function drawReview(body) {
     const checked = purchase.lines.filter(l => l.reviewed).length;
     const warned = purchase.lines.filter(l => l.warnings?.length || l.qty == null).length;
     body.innerHTML = `
       <div class="review-summary">
         <input class="review-customer" id="revCustomer" maxlength="160" value="${esc(purchase.customer)}" placeholder="Customer name" aria-label="Customer name">
-        ${!purchase.customer.trim() && purchase.pages.length ? '<button type="button" class="link-btn" data-fetch-name>Get name from photo</button>' : ''}
+        ${!purchase.customer.trim() && purchase.pages.length && !purchase.nameChecked ? '<button type="button" class="link-btn" data-fetch-name>Get name from photo</button>' : ''}
         <span><b>${purchase.lines.length}</b> lines</span>
         <span id="revChecked">✓ ${checked} checked</span>
         ${warned ? `<span class="warn-chip">⚠ ${warned} to verify</span>` : ''}
@@ -35,11 +35,10 @@ export function renderReviewStep(ctx) {
           <button type="button" data-d="1" aria-label="Increase quantity">+</button></div>
         <button type="button" class="review-remove" data-remove aria-label="Remove line ${i + 1}">×</button>
         ${l.warnings?.length ? `<p class="warn-chip review-warn">⚠ ${esc(l.warnings.join('; '))}</p>` : ''}
-        ${l.qty == null ? `<p class="warn-chip review-warn">⚠ quantity unclear — type it</p>` : ''}
+        ${l.qty == null ? `<p class="warn-chip review-warn">⚠ Kitne piece? Likho</p>` : ''}
       </div>`).join('')}</div>
       <div class="btn-row review-actions">
         <button type="button" class="btn" id="addLine">+ Add line</button>
-        ${voiceButton}
         <button type="button" class="btn primary" id="toMap">Looks right — choose models</button>
       </div>
       <dialog class="photo-viewer" aria-label="Customer parchi photo">
@@ -67,7 +66,6 @@ export function renderReviewStep(ctx) {
       save({ lines: purchase.lines });
     });
     body.addEventListener('click', e => {
-      if (e.target.closest('[data-voice]')) { openVoice(); return; }
       if (e.target.closest('[data-view-photo]')) { viewer.showModal(); return; }
       const card = e.target.closest('[data-line]');
       if (card && e.target.closest('[data-remove]')) {
@@ -85,7 +83,6 @@ export function renderReviewStep(ctx) {
     viewer.querySelector('[data-close-photo]').onclick = () => viewer.close();
     body.querySelector('#addLine').onclick = () => { save({ lines: [...purchase.lines, blankLine()] }); draw(); };
     body.querySelector('#toMap').onclick = () => setStage('map');
-    body.append(voicePanel.element);
   }
   drawReview(body);
 }

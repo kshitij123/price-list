@@ -33,6 +33,7 @@ function applyEvent(totals, event) {
     case 'stt': t.sttSeconds += num(event.seconds); break;
     case 'chat':
       t.chatInputTokens += num(event.inputTokens);
+      t.chatCachedTokens += num(event.cachedTokens);
       t.chatOutputTokens += num(event.outputTokens);
       break;
     default: break;

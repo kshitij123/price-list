@@ -24,6 +24,8 @@
  *   PUT    /api/quotes/:id
  *   DELETE /api/quotes/:id
  *
+ *   POST /api/voice/agent   { audio?, transcript?, context } -> { transcript, status, ops, reply, question, options, unmatched, source }
+ *
  * Route handlers live in server/routes/*.js and are tried in a fixed order:
  * public, then the PIN gate for /api/admin/ + /api/quotes, then admin,
  * quotes, scan, voice, credits. A handler returns undefined to fall through.
@@ -37,6 +39,7 @@ import { createQuoteService } from './services/quoteService.js';
 import { createSheetService } from './services/sheetService.js';
 import { createScanService, ScanError } from './services/scanService.js';
 import { createVoiceService, VoiceError } from './services/voiceService.js';
+import { createVoiceInventory } from './services/voice/inventory.js';
 import { createCreditsService } from './services/creditsService.js';
 import { createDlpCheck } from './dlp.js';
 import { createAuth } from './auth.js';
@@ -70,9 +73,10 @@ function createApp({ repos, config }) {
     // Netlify Functions time out fast; return {pending, jobId} and let the client poll.
     timeoutMs: process.env.NETLIFY ? 20000 : config.scanTimeoutMs,
   });
+  const voiceInventory = createVoiceInventory(catalog);
   const voice = createVoiceService({
     apiKey: config.sarvamApiKey, fetchImpl: config.voiceFetchImpl,
-    sttModel: config.sarvamSttModel, chatModel: config.sarvamVoiceModel, onUsage,
+    sttModel: config.sarvamSttModel, chatModel: config.sarvamVoiceModel, onUsage, inventory: voiceInventory,
   });
   const auth = createAuth({ pin: config.adminPin, secret: config.sessionSecret, ttlDays: config.sessionDays, requireSecret: !!config.requireSessionSecret });
 
@@ -89,7 +93,7 @@ function createApp({ repos, config }) {
     try { return JSON.parse(text || '{}'); } catch { throw new HttpError(400, 'Invalid JSON'); }
   }
 
-  const ctx = { catalog, admin, sheets, quotes, scan, voice, credits, checkDlp, auth, config, repos, securityHeaders: SECURITY_HEADERS, json, readJson };
+  const ctx = { catalog, admin, sheets, quotes, scan, voice, voiceInventory, credits, checkDlp, auth, config, repos, securityHeaders: SECURITY_HEADERS, json, readJson };
   const routeHandlers = [
     createPublicRoutes(ctx),
     createAdminRoutes(ctx),

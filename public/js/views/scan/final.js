@@ -19,11 +19,11 @@ export function renderFinalStep(ctx) {
     body.innerHTML = `
       <div class="review-summary map-summary final-summary">
         <span><b>${billable.length}</b> of ${purchase.lines.length} items billed</span>
-        <span class="final-total">${money(total())}</span>
+        <span class="final-total final-total-big">${money(total())}</span>
       </div>
       <div class="card final-card">
         <label class="field">Customer<input id="cust" maxlength="160" value="${esc(purchase.customer)}" placeholder="Customer name"></label>
-        ${!purchase.customer.trim() && purchase.pages.length ? '<p style="margin:6px 0 0"><button type="button" class="link-btn" data-fetch-name>Get customer name from photo</button></p>' : ''}
+        ${!purchase.customer.trim() && purchase.pages.length && !purchase.nameChecked ? '<p style="margin:6px 0 0"><button type="button" class="link-btn" data-fetch-name>Get customer name from photo</button></p>' : ''}
         ${billable.length ? `<div class="final-list">${billable.map((l, j) => {
           const price = linePrice(l); const qty = effectiveQty(l);
           const shortAsked = l.qtyAvailable != null && l.qty != null && l.qtyAvailable < l.qty;
@@ -35,7 +35,7 @@ export function renderFinalStep(ctx) {
         }).join('')}</div>
         <div class="q-total"><span style="font-weight:600">Total</span><b>${money(total())}</b></div>`
         : `<p class="muted final-empty">Nothing to bill yet — quantities are 0 or not entered. Set available quantities in Godown (and pick models in Models).</p>`}
-        ${skipped.length ? `<details class="final-skipped"><summary>${skipped.length} item${skipped.length === 1 ? '' : 's'} not included</summary>
+        ${skipped.length ? `<details class="final-skipped"><summary>${skipped.length} nahi mila — item${skipped.length === 1 ? '' : 's'} not included</summary>
           <ul>${skipped.map(l => `<li><span>${esc(lineName(l))}</span><span class="muted">${esc(skipReason(l))}</span></li>`).join('')}</ul></details>` : ''}
       </div>
       <div class="godown-actions">

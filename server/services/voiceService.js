@@ -8,6 +8,9 @@
  */
 import { throwIfSarvamError, sarvamHeaders } from '../lib/sarvamHttp.js';
 import { ServiceError } from '../lib/errors.js';
+import { parseLocal } from './voice/localParser.js';
+import { runVoiceAgent } from './voice/agent.js';
+import { finalizeChanges } from './voice/validate.js';
 
 const STT_URL = 'https://api.sarvam.ai/speech-to-text';
 const CHAT_URL = 'https://api.sarvam.ai/v2/chat/completions';
@@ -118,7 +121,7 @@ const SYSTEM = [
   'For any spoken change you cannot map to a line above, add a short Hinglish reason string to "unmatched" instead of guessing. Never invent line ids. Never output prices.',
 ].join('\n');
 
-function createVoiceService({ apiKey, fetchImpl = fetch, sttModel = 'saaras:v4', chatModel = 'sarvam-105b-conversations', onUsage } = {}) {
+function createVoiceService({ apiKey, fetchImpl = fetch, sttModel = 'saaras:v4', chatModel = 'sarvam-105b-conversations', onUsage, inventory = null } = {}) {
   const track = (e) => { try { onUsage?.(e); } catch { /* tracking never breaks voice */ } };
   const enabled = () => !!apiKey;
   const fail = (res, what) => throwIfSarvamError(res, what, VoiceError, 'Voice');
@@ -163,7 +166,7 @@ function createVoiceService({ apiKey, fetchImpl = fetch, sttModel = 'saaras:v4',
       }),
     }, 'Voice command reading');
     const data = await res.json().catch(() => ({}));
-    track({ type: 'chat', inputTokens: data.usage?.prompt_tokens, outputTokens: data.usage?.completion_tokens });
+    track({ type: 'chat', inputTokens: data.usage?.prompt_tokens, cachedTokens: data.usage?.prompt_tokens_details?.cached_tokens, outputTokens: data.usage?.completion_tokens });
     const text = String(data.choices?.[0]?.message?.content || '').replace(/^```(?:json)?|```$/gm, '').trim();
     const start = text.indexOf('{'); const end = text.lastIndexOf('}');
     if (start < 0 || end < 0) throw new VoiceError(502, 'Bola gaya badlav samajh nahi aaya — dobara boliye', 'bad_response');
@@ -188,7 +191,68 @@ function createVoiceService({ apiKey, fetchImpl = fetch, sttModel = 'saaras:v4',
     return { transcript, ops, unmatched };
   }
 
-  return { enabled, editByVoice, transcribe, parseEdit };
+  async function chatCompletion(messages, tools) {
+    const res = await sarvamFetch(CHAT_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model: chatModel, temperature: 0, max_tokens: 500, tool_choice: 'required', messages, tools }),
+    }, 'Voice agent');
+    const data = await res.json().catch(() => ({}));
+    track({ type: 'chat', inputTokens: data.usage?.prompt_tokens, cachedTokens: data.usage?.prompt_tokens_details?.cached_tokens, outputTokens: data.usage?.completion_tokens });
+    return { message: data.choices?.[0]?.message || {} };
+  }
+
+  function normalizeAgentContext(context) {
+    const lines = Array.isArray(context?.lines) ? context.lines : [];
+    if (lines.length > 100) throw new VoiceError(400, 'Too many lines (max 100)', 'bad_context');
+    const seen = new Set();
+    return {
+      stage: String(context?.stage || 'review'),
+      tier: String(context?.tier || 'customer'),
+      customer: String(context?.customer || '').slice(0, 160),
+      focusLineId: context?.focusLineId ? String(context.focusLineId) : null,
+      history: (Array.isArray(context?.history) ? context.history : []).slice(-3).map((h) => ({ said: String(h?.said || '').slice(0, 200), did: String(h?.did || '').slice(0, 200) })),
+      lines: lines.map((l, i) => {
+        const id = String(l?.id || '');
+        if (!id || seen.has(id)) throw new VoiceError(400, `Line ${i + 1} has a missing/duplicate id`, 'bad_context');
+        seen.add(id);
+        return {
+          id, text: String(l.text || '').slice(0, 120),
+          size: l.size == null ? null : String(l.size).slice(0, 40),
+          qty: clampQty(l.qty),
+          productId: l.productId ? String(l.productId).slice(0, 80) : null,
+          freeText: l.freeText ? String(l.freeText).slice(0, 120) : null,
+          freePrice: l.freePrice == null ? null : Number(l.freePrice),
+          qtyAvailable: l.qtyAvailable == null ? null : clampQty(l.qtyAvailable),
+        };
+      }),
+    };
+  }
+
+  async function agentTurn({ audio, transcript: givenTranscript, durationMs, context } = {}) {
+    if (!enabled()) throw new VoiceError(503, 'Voice not set up on the server (SARVAM_API_KEY missing).', 'not_configured');
+    const ctx = normalizeAgentContext(context || {});
+    let transcript = String(givenTranscript || '').trim().slice(0, 500);
+    if (!transcript) {
+      let keys = [];
+      try { if (inventory) { await inventory.load(); keys = inventory.keyterms(ctx.lines); } } catch { keys = []; }
+      const file = decodeVoiceAudio(audio);
+      transcript = await transcribe(file, keys.length ? keys : ctx.lines.map((l) => l.freeText || l.text));
+    }
+    if (!givenTranscript && Number(durationMs) > 0) track({ type: 'stt', seconds: Math.ceil(Number(durationMs) / 1000) });
+    if (!transcript) throw new VoiceError(502, 'Awaaz samajh nahi aayi — dobara boliye', 'empty_transcript');
+    const local = parseLocal({ transcript, lines: ctx.lines, focusLineId: ctx.focusLineId, stage: ctx.stage });
+    if (local) {
+      try { if (inventory) await inventory.load(); } catch { /* validation still works without inventory */ }
+      const fin = finalizeChanges({ ops: local.ops, lines: ctx.lines, stage: ctx.stage, inventory, maps: { lineMap: new Map(), productMap: new Map() } });
+      if (fin.status === 'ask') return { transcript, status: 'ask', ops: [], reply: local.reply || fin.question || '', question: fin.question, options: fin.options, unmatched: fin.unmatched, source: 'local' };
+      return { transcript, status: 'done', ops: fin.ops, reply: local.reply || 'Ho gaya', unmatched: fin.unmatched, source: 'local' };
+    }
+    const result = await runVoiceAgent({ transcript, context: ctx, inventory, chat: chatCompletion });
+    return { transcript, ...result, source: 'agent' };
+  }
+
+  return { enabled, editByVoice, transcribe, parseEdit, chatCompletion, agentTurn, inventory };
 }
 
-export { createVoiceService, VoiceError };
+export { createVoiceService, VoiceError, decodeVoiceAudio, clampQty };

@@ -3,9 +3,12 @@
  * shop decision): config, parse/extract/godown submit, job polling.
  */
 import { decodePages } from '../lib/http.js';
+import { createRateLimiter } from '../lib/rateLimit.js';
 
 function createScanRoutes(ctx) {
   const { scan, config, json, readJson } = ctx;
+  const limitCfg = (config && config.rateLimits && config.rateLimits.scan) || {};
+  const scanLimit = createRateLimiter({ limit: limitCfg.limit ?? 20, windowMs: limitCfg.windowMs ?? 10 * 60 * 1000 });
   return async (req) => {
     const p = req.url.pathname;
     const m = req.method;
@@ -14,12 +17,15 @@ function createScanRoutes(ctx) {
       return json(200, { enabled: scan.enabled(), mode: config.scanMode }, { 'Cache-Control': 'no-store' });
     }
     if (m === 'POST' && (p === '/api/scan/parse' || p === '/api/scan/extract' || p === '/api/scan/godown')) {
+      const rl = scanLimit(req.ip);
+      if (rl.limited) return json(429, { error: rl.message, code: 'rate_limited' });
       const body = readJson(req, 8 * 1024 * 1024);
       const files = decodePages(body.pages);
       const kind = p === '/api/scan/parse' ? 'parse' : 'extract';
-      const result = p === '/api/scan/parse' ? await scan.parse(files)
-        : p === '/api/scan/godown' ? await scan.extractAvailable(files)
-        : await scan.extract(files);
+      const opts = body.force ? { force: true } : {};
+      const result = p === '/api/scan/parse' ? await scan.parse(files, opts)
+        : p === '/api/scan/godown' ? await scan.extractAvailable(files, opts)
+        : await scan.extract(files, opts);
       return json(result.pending ? 202 : 200, result, { 'Cache-Control': 'no-store' });
     }
     const mm = p.match(/^\/api\/scan\/jobs\/([\w-]+)$/);

@@ -341,6 +341,20 @@ polling when a job outlives the HTTP request (Netlify Functions return `202 {pen
 browser polls). Helpers live in `public/js/scanParse.js` (barrel over `scanParse/{normalize,qty,match}.js`, shared client/server);
 tests are `tests/api/scan.test.js` and `tests/browser/scan.spec.js` (run by `npm test` / `npm run test:e2e`).
 
+**Voice edits (all five scan steps):** tap the mic in the voice bar, speak in Hindi/Hinglish/English,
+tap Send — simple commands (qty up/down/set, remove, undo) are handled by a ₹0 local parser; anything
+else goes to a bounded Sarvam chat agent (max 3 calls) that searches the server-side inventory and
+returns validated ops. Changes apply at once with a big **Wapas lo** (Undo); unclear commands and
+deletes of 3+ items (or 2+ that are half the parchi) ask first. Silent clips are blocked before any
+paid call. Endpoint: `POST /api/voice/agent` (rate-limited; `/api/voice/edit` remains for compatibility).
+Live quality gate: `node scripts/voice-eval.mjs` (40 typed cases vs the real catalog; needs
+`SARVAM_API_KEY`, stops past ₹5 spend).
+
+**Photo-read cost guards:** re-reading the same photo returns the cached result (or running job) with
+no new charge — `force: true` on scan submit bypasses it, and the Photo step asks
+"Dobara padhein?" before a forced re-read replaces lines. Duplicate photos are uploaded once, and
+"Get customer name" is hidden once a read has looked for the name (`nameChecked`).
+
 **Photo retention:** our server never writes parchi photos (or voice clips) to disk or Blobs — they are
 held in memory, forwarded to Sarvam, and discarded when the request ends. As a safeguard, the Node server
 sweeps its uploads dir (`data/uploads`, `UPLOAD_DIR` to override) at startup and hourly, deleting files

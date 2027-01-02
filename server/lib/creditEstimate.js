@@ -8,11 +8,12 @@
  * (docs.sarvam.ai/api/getting-started/pricing; Document AI per-page from the
  * scan spike), all overridable here in one place when Sarvam revises them.
  */
-const SARVAM_PRICES_INR = {
+export const SARVAM_PRICES_INR = {
   scanParsePerPage: 0.5,
   scanExtractPerPage: 1,
   sttPerMinute: 0.49,
   chatInputPerMillionTokens: 10,
+  chatCachedPerMillionTokens: 0.25, // sarvam-105b-conversations cached input, docs.sarvam.ai pricing page (checked Phase 7)
   chatOutputPerMillionTokens: 25,
 };
 
@@ -21,6 +22,7 @@ export const emptyUsageTotals = () => ({
   scanExtractPages: 0,
   sttSeconds: 0,
   chatInputTokens: 0,
+  chatCachedTokens: 0,
   chatOutputTokens: 0,
 });
 
@@ -31,7 +33,9 @@ export function usageCost(totals, prices = SARVAM_PRICES_INR) {
   const t = { ...emptyUsageTotals(), ...(totals || {}) };
   const scan = t.scanParsePages * prices.scanParsePerPage + t.scanExtractPages * prices.scanExtractPerPage;
   const stt = (t.sttSeconds / 60) * prices.sttPerMinute;
-  const chat = (t.chatInputTokens / 1e6) * prices.chatInputPerMillionTokens
+  const cached = Math.min(t.chatCachedTokens || 0, t.chatInputTokens || 0);
+  const chat = ((t.chatInputTokens - cached) / 1e6) * prices.chatInputPerMillionTokens
+    + (cached / 1e6) * (prices.chatCachedPerMillionTokens ?? prices.chatInputPerMillionTokens)
     + (t.chatOutputTokens / 1e6) * prices.chatOutputPerMillionTokens;
   return {
     scanRupees: round2(scan),

@@ -1,6 +1,7 @@
 // Catalog match scoring for the Models step: word/stem/synonym points with
 // heavy penalties for conflicting size (amps, module/way count).
 import { cleanText } from './normalize.js';
+import { hindiToLatin } from './hindi.js';
 
 export function normKey(text, size) {
   return `${cleanText(size || '')} ${cleanText(text).toLowerCase()}`.trim();
@@ -34,7 +35,7 @@ function ampsIn(tokens) {
   const out = new Set();
   tokens.forEach((t, i) => {
     if (/^[0-9]+$/.test(t) && ['amp', 'amps', 'a', 'am'].includes(tokens[i + 1] || '')) out.add(t);
-    const m = t.match(/^([0-9]+)a$/);
+    const m = t.match(/^([0-9]+)(a|am|amp|amps)$/);
     if (m) out.add(m[1]);
   });
   return out;
@@ -48,7 +49,7 @@ function countBefore(tokens, words) {
 
 /** Score one catalog entry for a scanned line. Higher is better; <=0 = no match. */
 function scoreForLine(line, entry) {
-  const qText = `${line.text || ''} ${line.size || ''}`.trim();
+  const qText = hindiToLatin(`${line.text || ''} ${line.size || ''}`).trim();
   const qToks = [...new Set(matchToks(qText))];
   if (!qToks.length) return 0;
   const nameToks = new Set(matchToks(entry.name || ''));

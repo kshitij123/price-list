@@ -9,13 +9,15 @@ share the same API (`server/app.js`).
 
 - `data/catalog.json` — single source of truth (1424 products, 1263 active, built from the inventory sheet; prices + history)
 - `server/app.js` — `createApp` wiring + PIN gate + error mapping; routes in `server/routes/{public,admin,quotes,scan,voice,credits}.js`
-- `server/services/*.js` — business logic (catalog pricing, admin edits, sheets, quotes, scan, voice, credits)
+- `server/services/*.js` — business logic (catalog pricing, admin edits, sheets, quotes, scan, voice, credits); voice agent in `server/services/voice/{inventory,localParser,agent,validate}.js`, rate limiter in `server/lib/rateLimit.js`
 - `server/repositories/` — `Json*` (Node) and `Blob*` (Netlify) behind `ProductRepository`/`QuoteRepository` contracts; `createUsageRepo` picks Gist vs JSON usage store
 - `server/lib/{errors,env,http,csv,files,sarvamHttp,uploadRetention,creditEstimate}.js` — shared helpers
 - `server/{auth,dlp,dlp-verifier,config,index}.js` — PIN sessions, DLP check, env config, static server
-- `public/js/` — frontend: `main.js` router, `catalogStore.js` state, `uiKit.js` shared UI, `api.js`
-- `public/js/views/` — one file per screen; Scan wizard split in `views/scan/{index,capture,review,models,godown,final}.js`
-- `public/js/scanParse.js` — barrel over `scanParse/{normalize,qty,match}.js` (Sarvam read-out → lines)
+- `public/js/` — frontend: `main.js` router, `catalogStore.js` state (`catalogRoot()` = the one hierarchy tree, `catalogIndex.js` = shared search index), `scanSuggestions.js` (gated suggestions), `voiceClient.js`/`voiceAudio.js`/`voiceOps.js` (voice transport, clip clean-up, ops + undo), `uiKit.js`, `api.js`
+- `public/js/views/` — one file per screen; Scan wizard split in `views/scan/{index,capture,review,models,godown,final}.js`; WhatsApp-style voice bar in `views/voiceBar.js` (mounted on all five steps), cascade picker sheet in `views/pickerSheet.js` (`data-hier` is now a `<button>`, not a `<select>`)
+- `public/js/scanParse.js` — barrel over `scanParse/{normalize,qty,match,hindi}.js` (Sarvam read-out → lines; `hindi.js` = Devanagari→Latin words + number words)
+- Voice: `POST /api/voice/agent` (local parser → bounded tool-calling agent over the server inventory; voice applies at once with Undo, big deletes ask first). Live eval: `scripts/voice-eval.mjs` + `scripts/voice-eval-cases.json` (40 cases, gate ≥36/40 + zero wrong deletes)
+- Deliberate contract changes (Voice Parchi Redesign): `data-hier` moved `<select>`→`<button>`; `.voice-inline`/voicePanel removed (replaced by the voice bar); scan step tabs read Photo/Check/Item/Godown/Bill
 - `public/js/receipt.js` + `receiptText.js` (canvas layout) + `thermal.js`/`receiptPdf.js` (print transports)
 - `scripts/` — `import-csv.js`, `export-csv.js`, `build-catalog-from-inventory.js`, `set-dlp-pin.js`, `scan-spike.mjs`, `setup-dual-push.sh`
 - `outputs/catalog-export/` — kept catalog export (CSV); regenerate via `scripts/export-catalog-tree.js`
