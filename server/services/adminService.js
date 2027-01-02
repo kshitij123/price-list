@@ -4,8 +4,7 @@
  * source of truth.
  */
 import { DISCOUNT_TIERS } from './catalogService.js';
-
-class ValidationError extends Error {}
+import { ValidationError } from '../lib/errors.js';
 const today = () => new Date().toISOString().slice(0, 10);
 
 function num(v, field, { min = 0, max = 1e9, nullable = false } = {}) {

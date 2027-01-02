@@ -7,6 +7,7 @@
  */
 import { linesFromExtract, customerFromExtract, customerFromMarkdown, textFromSarvamResult, parseMarkdownText, normalizeLines } from '../../public/js/scanParse.js';
 import { throwIfSarvamError } from '../lib/sarvamHttp.js';
+import { ServiceError } from '../lib/errors.js';
 
 const BASE = 'https://api.sarvam.ai/doc-ai/v1';
 
@@ -49,8 +50,8 @@ const AVAIL_SCHEMA = {
   },
 };
 
-export class ScanError extends Error {
-  constructor(status, message, code) { super(message); this.status = status; this.code = code; }
+class ScanError extends ServiceError {
+  constructor(status, message, code) { super(status, code, message); }
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -135,4 +136,4 @@ function createScanService({ apiKey, pollMs = 4000, timeoutMs = 240000, fetchImp
   };
 }
 
-export { createScanService };
+export { createScanService, ScanError };

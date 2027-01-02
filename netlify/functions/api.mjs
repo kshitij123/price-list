@@ -11,6 +11,7 @@ import { randomBytes } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
 import { createApp } from '../../server/app.js';
 import { createRepositories } from '../../server/repositories/index.js';
+import { envNumber, positiveNumberOrNull } from '../../server/lib/env.js';
 import seed from '../../data/catalog.json' with { type: 'json' };
 const MAX_BODY = 6 * 1024 * 1024; // Netlify's request limit for synchronous functions
 
@@ -44,10 +45,9 @@ function makeHandler({ getStoreImpl, seed: seedOverride } = {}) {
           dataSource: 'netlify-blobs',
           adminPin: process.env.ADMIN_PIN || '',
           sessionSecret: await sessionSecret(blobStore),
-          sessionDays: Number(process.env.SESSION_DAYS) || 30,
+          sessionDays: envNumber('SESSION_DAYS', 30),
           requireSessionSecret: true,
-          creditsBaselineRupees: Number(process.env.SARVAM_CREDITS_BASELINE_RUPEES) > 0
-            ? Number(process.env.SARVAM_CREDITS_BASELINE_RUPEES) : null,
+          creditsBaselineRupees: positiveNumberOrNull('SARVAM_CREDITS_BASELINE_RUPEES'),
         };
         return createApp({ repos: createRepositories(config, { blobStore, seed: seedOverride ?? seed }), config });
       })().catch(err => { appPromise = null; throw err; });

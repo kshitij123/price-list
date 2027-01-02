@@ -4,7 +4,7 @@
  * prices have changed since the quote was sent.
  */
 import crypto from 'node:crypto';
-import { ValidationError } from './adminService.js';
+import { ValidationError } from '../lib/errors.js';
 import { TIERS } from './catalogService.js';
 
 const TIER_IDS = TIERS.map(t => t.id);

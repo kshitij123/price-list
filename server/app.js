@@ -24,11 +24,15 @@
  *   PUT    /api/quotes/:id
  *   DELETE /api/quotes/:id
  *
+ * Route handlers live in server/routes/*.js and are tried in a fixed order:
+ * public, then the PIN gate for /api/admin/ + /api/quotes, then admin,
+ * quotes, scan, voice, credits. A handler returns undefined to fall through.
+ *
  * handle() takes { method, url (URL), headers (lower-case keys), body (Buffer|string|null), ip }
  * and returns { status, headers, body }.
  */
 import { createCatalogService } from './services/catalogService.js';
-import { createAdminService, ValidationError } from './services/adminService.js';
+import { createAdminService } from './services/adminService.js';
 import { createQuoteService } from './services/quoteService.js';
 import { createSheetService } from './services/sheetService.js';
 import { createScanService, ScanError } from './services/scanService.js';
@@ -36,6 +40,13 @@ import { createVoiceService, VoiceError } from './services/voiceService.js';
 import { createCreditsService } from './services/creditsService.js';
 import { createDlpCheck } from './dlp.js';
 import { createAuth } from './auth.js';
+import { HttpError, ValidationError } from './lib/errors.js';
+import { createPublicRoutes } from './routes/public.js';
+import { createAdminRoutes } from './routes/admin.js';
+import { createQuoteRoutes } from './routes/quotes.js';
+import { createScanRoutes } from './routes/scan.js';
+import { createVoiceRoutes } from './routes/voice.js';
+import { createCreditsRoutes } from './routes/credits.js';
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -43,10 +54,6 @@ const SECURITY_HEADERS = {
   'X-Frame-Options': 'DENY',
   'Content-Security-Policy': "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
 };
-
-class HttpError extends Error {
-  constructor(status, message) { super(message); this.status = status; }
-}
 
 function createApp({ repos, config }) {
   const catalog = createCatalogService(repos.products);
@@ -82,157 +89,33 @@ function createApp({ repos, config }) {
     try { return JSON.parse(text || '{}'); } catch { throw new HttpError(400, 'Invalid JSON'); }
   }
 
+  const ctx = { catalog, admin, sheets, quotes, scan, voice, credits, checkDlp, auth, config, repos, securityHeaders: SECURITY_HEADERS, json, readJson };
+  const routeHandlers = [
+    createPublicRoutes(ctx),
+    createAdminRoutes(ctx),
+    createQuoteRoutes(ctx),
+    createScanRoutes(ctx),
+    createVoiceRoutes(ctx),
+    createCreditsRoutes(ctx),
+  ];
+
   async function route(req) {
     const p = req.url.pathname;
-    const m = req.method;
 
-    // ---------- public ----------
-    if (m === 'GET' && p === '/api/health') return json(200, { ok: true });
+    // Public routes first (same order as before the split).
+    const pub = await routeHandlers[0](req);
+    if (pub) return pub;
 
-    if (m === 'GET' && p === '/api/session') {
-      return json(200, { editingEnabled: auth.enabled, editingNote: auth.disabledReason, authenticated: auth.verify(req) }, { 'Cache-Control': 'no-store' });
-    }
-
-    if (m === 'POST' && p === '/api/login') {
-      const body = readJson(req);
-      const r = auth.login(String(body.pin || ''), req.ip || '');
-      return r.ok ? json(200, { token: r.token, expiresAt: r.expiresAt }) : json(r.status, { error: r.error });
-    }
-
-    if (m === 'GET' && p === '/api/catalog') {
-      const meta = await catalog.getMeta();
-      const etag = `"${meta.version}"`;
-      if (req.headers['if-none-match'] === etag) return json(304, undefined, { ETag: etag });
-      return json(200, await catalog.getCatalog(), { ETag: etag, 'Cache-Control': 'no-cache' });
-    }
-
-    if (m === 'GET' && p === '/api/products') {
-      const q = req.url.searchParams;
-      const limit = clampInt(q.get('limit'), 1, 500, 100);
-      const offset = clampInt(q.get('offset'), 0, 1e6, 0);
-      const result = await catalog.listProducts({
-        brandId: q.get('brandId') || undefined,
-        subBrandId: q.get('subBrandId') || undefined,
-        q: (q.get('q') || '').slice(0, 100),
-        limit, offset,
-      });
-      return json(200, { ...result, limit, offset });
-    }
-
-    let mm = p.match(/^\/api\/products\/([\w.-]+)$/);
-    if (m === 'GET' && mm) {
-      const product = await catalog.getProduct(mm[1]);
-      return product ? json(200, product) : json(404, { error: 'Not found' });
-    }
-
-    if (m === 'POST' && p === '/api/dlp') {
-      const status = await checkDlp(readJson(req, 512)?.pin, req.ip || '');
-      const headers = { 'Cache-Control': 'no-store' };
-      if (status !== 200) {
-        const error = status === 429 ? 'Too many attempts. Try again in 15 minutes.'
-          : status === 503 ? 'Please try again shortly.' : 'Wrong DLP PIN';
-        return json(status, { error }, headers);
-      }
-      return json(200, { costs: await catalog.listCosts() }, headers);
-    }
-
-    // ---------- everything below needs a login ----------
+    // ---------- everything below the gate needs a login ----------
     if (p.startsWith('/api/admin/') || p.startsWith('/api/quotes')) {
       if (!auth.enabled) return json(503, { error: `Editing is turned off. ${auth.disabledReason}` });
       if (!auth.verify(req)) return json(401, { error: 'Please unlock with your PIN' });
     }
 
-    if (m === 'GET' && p === '/api/admin/products') {
-      return json(200, { items: await catalog.listAllProducts() }, { 'Cache-Control': 'no-store' });
+    for (const handler of routeHandlers.slice(1)) {
+      const res = await handler(req);
+      if (res) return res;
     }
-
-    mm = p.match(/^\/api\/admin\/products\/([\w.-]+)$/);
-    if (m === 'PATCH' && mm) {
-      const saved = await admin.updateProduct(mm[1], readJson(req));
-      return saved ? json(200, saved) : json(404, { error: 'Not found' });
-    }
-
-    if (m === 'PUT' && p === '/api/admin/tier-discounts') {
-      return json(200, await admin.setTierDiscounts(readJson(req)));
-    }
-
-    if (m === 'GET' && p === '/api/admin/prices.csv') {
-      return {
-        status: 200,
-        headers: {
-          ...SECURITY_HEADERS,
-          'Content-Type': 'text/csv; charset=utf-8',
-          'Content-Disposition': `attachment; filename="prices-${today()}.csv"`,
-          'Cache-Control': 'no-store',
-        },
-        body: '﻿' + await sheets.exportCsv(), // BOM so Excel opens ₹ and accents correctly
-      };
-    }
-
-    if (m === 'POST' && p === '/api/admin/import') {
-      const body = readJson(req, 8 * 1024 * 1024);
-      const result = await sheets.importCsv(body.csv, { dryRun: body.dryRun !== false });
-      return json(200, result); // problems come back as { ok: false, errors } for the preview
-    }
-
-    if (m === 'GET' && p === '/api/admin/backup.json') {
-      const backup = { exportedAt: new Date().toISOString(), catalog: await repos.products.getSnapshot(), quotes: await quotes.list() };
-      return json(200, backup, { 'Content-Disposition': `attachment; filename="price-list-backup-${today()}.json"`, 'Cache-Control': 'no-store' });
-    }
-
-    if (p === '/api/quotes') {
-      if (m === 'GET') return json(200, { items: await quotes.list() }, { 'Cache-Control': 'no-store' });
-      if (m === 'POST') return json(201, await quotes.create(readJson(req)));
-    }
-
-    // ---------- scan-to-parchi (Sarvam proxy; key stays server-side, no PIN — shop decision) ----------
-    if (p === '/api/scan/config' && m === 'GET') {
-      return json(200, { enabled: scan.enabled(), mode: config.scanMode }, { 'Cache-Control': 'no-store' });
-    }
-    if (m === 'POST' && (p === '/api/scan/parse' || p === '/api/scan/extract' || p === '/api/scan/godown')) {
-      const body = readJson(req, 8 * 1024 * 1024);
-      const files = decodePages(body.pages);
-      const kind = p === '/api/scan/parse' ? 'parse' : 'extract';
-      const result = p === '/api/scan/parse' ? await scan.parse(files)
-        : p === '/api/scan/godown' ? await scan.extractAvailable(files)
-        : await scan.extract(files);
-      return json(result.pending ? 202 : 200, result, { 'Cache-Control': 'no-store' });
-    }
-    mm = p.match(/^\/api\/scan\/jobs\/([\w-]+)$/);
-    if (m === 'GET' && mm) {
-      const kind = req.url.searchParams.get('kind') === 'parse' ? 'parse' : 'extract';
-      const st = await scan.getStatus(mm[1]);
-      const s = String(st.status || '').toLowerCase();
-      if (s === 'completed' || s === 'partially_completed') {
-        return json(200, { jobId: mm[1], kind, done: true, ...(await scan.resultsFor(kind, mm[1])) }, { 'Cache-Control': 'no-store' });
-      }
-      if (s === 'failed' || s === 'rejected') return json(502, { error: 'Sarvam could not read that photo. Try a clearer one.' });
-      return json(200, { jobId: mm[1], kind, done: false, status: s }, { 'Cache-Control': 'no-store' });
-    }
-
-    // ---------- voice-edit parchi (Sarvam STT + chat; key stays server-side, no PIN — shop decision) ----------
-    if (p === '/api/voice/config' && m === 'GET') {
-      return json(200, { enabled: voice.enabled() }, { 'Cache-Control': 'no-store' });
-    }
-    if (p === '/api/voice/edit' && m === 'POST') {
-      const body = readJson(req, 10 * 1024 * 1024); // 6 MB audio decodes from ~8 MB of base64
-      const result = await voice.editByVoice({ audio: body.audio, transcript: body.transcript, durationMs: body.durationMs, context: body.context });
-      return json(200, result, { 'Cache-Control': 'no-store' });
-    }
-
-    // ---------- Sarvam credits estimate for the ticker (no balance API exists; tracked spend) ----------
-    if (p === '/api/credits' && m === 'GET') {
-      const snap = credits ? await credits.snapshot() : { enabled: false, configured: false, baselineRupees: null, usedRupees: 0, estimatedRupees: null, exhausted: false, low: false, totals: null, updatedAt: null };
-      return json(200, snap, { 'Cache-Control': 'no-store' });
-    }
-
-    mm = p.match(/^\/api\/quotes\/([a-f0-9]{16})$/);
-    if (mm) {
-      if (m === 'GET') { const q = await quotes.get(mm[1]); return q ? json(200, q) : json(404, { error: 'Not found' }); }
-      if (m === 'PUT') { const q = await quotes.update(mm[1], readJson(req)); return q ? json(200, q) : json(404, { error: 'Not found' }); }
-      if (m === 'DELETE') return (await quotes.delete(mm[1])) ? json(204) : json(404, { error: 'Not found' });
-    }
-
     return json(404, { error: 'Not found' });
   }
 
@@ -251,23 +134,5 @@ function createApp({ repos, config }) {
 
   return { handle, auth };
 }
-
-function decodePages(pages) {
-  if (!Array.isArray(pages) || !pages.length || pages.length > 10) throw new HttpError(400, 'Send 1–10 page photos');
-  return pages.map((p, i) => {
-    const m = /^data:image\/(jpeg|png|webp);base64,(.+)$/s.exec(String(p.dataUrl || p.data || ''));
-    if (!m) throw new HttpError(400, `Page ${i + 1} is not a JPEG/PNG photo`);
-    const buffer = Buffer.from(m[2], 'base64');
-    if (!buffer.length || buffer.length > 5 * 1024 * 1024) throw new HttpError(413, `Page ${i + 1} photo is too large`);
-    return { name: p.name || `page${i + 1}.jpg`, buffer, type: `image/${m[1]}` };
-  });
-}
-
-function clampInt(v, min, max, dflt) {
-  const n = parseInt(v, 10);
-  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : dflt;
-}
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 export { createApp, SECURITY_HEADERS };

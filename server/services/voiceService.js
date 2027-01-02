@@ -7,6 +7,7 @@
  * Auth header is `api-subscription-key` (402 = out of credits, 401 = bad key).
  */
 import { throwIfSarvamError, sarvamHeaders } from '../lib/sarvamHttp.js';
+import { ServiceError } from '../lib/errors.js';
 
 const STT_URL = 'https://api.sarvam.ai/speech-to-text';
 const CHAT_URL = 'https://api.sarvam.ai/v2/chat/completions';
@@ -24,8 +25,8 @@ const AUDIO_TYPES = {
 };
 const AUDIO_EXT = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/wav': 'wav', 'audio/mpeg': 'mp3' };
 
-export class VoiceError extends Error {
-  constructor(status, message, code) { super(message); this.status = status; this.code = code; }
+class VoiceError extends ServiceError {
+  constructor(status, message, code) { super(status, code, message); }
 }
 
 const clampQty = (qty, fallback = null) => {
@@ -190,4 +191,4 @@ function createVoiceService({ apiKey, fetchImpl = fetch, sttModel = 'saaras:v4',
   return { enabled, editByVoice, transcribe, parseEdit };
 }
 
-export { createVoiceService };
+export { createVoiceService, VoiceError };
