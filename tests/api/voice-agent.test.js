@@ -184,3 +184,32 @@ test('HTTP agent: Sarvam 402 maps through; rate limit 429 after limit', async ()
   assert.equal(r3.status, 429);
   assert.equal(r3.json.code, 'rate_limited');
 });
+
+// Phase 2 (phone plan): schema lists all 12 change types; wrong quantity asks.
+test('agent schema: apply_changes and ask_user share the full 12-type CHANGE_SCHEMA', async () => {
+  const { TOOLS, CHANGE_SCHEMA, CHANGE_TYPES } = await import('../../server/services/voice/agent.js');
+  assert.equal(CHANGE_TYPES.length, 12);
+  assert.deepEqual(CHANGE_SCHEMA.properties.type.enum, CHANGE_TYPES);
+  assert.deepEqual(CHANGE_SCHEMA.required, ['type']);
+  for (const k of ['line', 'qty', 'by', 'text', 'size', 'product', 'rate', 'tier', 'stage']) {
+    assert.ok(k in CHANGE_SCHEMA.properties, k);
+  }
+  const apply = TOOLS.find((t) => t.function.name === 'apply_changes');
+  assert.equal(apply.function.parameters.properties.changes.items, CHANGE_SCHEMA);
+  const ask = TOOLS.find((t) => t.function.name === 'ask_user');
+  assert.equal(ask.function.parameters.properties.options.items.properties.changes.items, CHANGE_SCHEMA);
+});
+
+test('regression: fake AI returning 3 for spoken "4 piece" changes nothing and asks', async () => {
+  const lines = [{ id: 'line-1', text: '2 Module Light', qty: 5, productId: null, freeText: null }];
+  const { fn } = stubChat([applyReply([{ type: 'set_qty', line: 'L1', qty: 3 }])]);
+  const r = await runVoiceAgent({
+    transcript: '2 module light को 4 piece कर दो।',
+    context: { stage: 'review', tier: 'customer', customer: '', focusLineId: 'line-1', lines, history: [] },
+    inventory: stubInventory, chat: fn,
+  });
+  assert.equal(r.status, 'ask');
+  assert.deepEqual(r.ops, []);
+  assert.deepEqual(r.options.map((o) => o.label), ['2 Module Light: 5 → 4', 'Nahi']);
+  assert.deepEqual(r.options[0].ops, [{ op: 'setQty', lineId: 'line-1', qty: 4 }]);
+});

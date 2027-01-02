@@ -100,3 +100,22 @@ test('revertVoiceTurn: removal restores original position; added line removed', 
   assert.equal(rev2.stage, 'review');
   assert.equal(rev2.tier, 'customer');
 });
+
+test('regression: undo scope — later customer/stage/rate/other-field edits survive voice undo', () => {
+  const p = purchase();
+  const turn = applyVoiceTurn(p, [{ op: 'setQty', lineId: 'l1', qty: 4 }], () => true);
+  assert.equal('customer' in turn.undo, false, 'customer not saved when turn did not change it');
+  assert.equal('stage' in turn.undo, false);
+  assert.equal('tier' in turn.undo, false);
+  // Later manual edits: customer typed, stage moved, other field on same line.
+  const edited = {
+    ...p, ...turn.patch, customer: 'Later ji', stage: 'godown',
+    lines: turn.patch.lines.map((l) => (l.id === 'l1' ? { ...l, freePrice: 123 } : l)),
+  };
+  const revert = revertVoiceTurn(edited, turn.undo);
+  assert.equal(revert.customer, undefined, 'typed customer kept');
+  assert.equal(revert.stage, undefined, 'later step kept');
+  const l1 = revert.lines.find((l) => l.id === 'l1');
+  assert.equal(l1.qty, 6, 'voice-changed field restored');
+  assert.equal(l1.freePrice, 123, 'later edit to another field kept');
+});

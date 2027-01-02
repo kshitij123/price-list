@@ -21,6 +21,13 @@ const PREFERRED_MIMES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/wav'];
  * when no analyser is available (older browsers / tests).
  */
 export async function startRecording({ maxMs = 30000, onMaxReached } = {}) {
+  // iPhone: create + resume the level-meter AudioContext synchronously in
+  // the mic tap (before the getUserMedia await), so the gesture unlocks it.
+  let audioCtx = null;
+  try {
+    const AC0 = window.AudioContext || window.webkitAudioContext;
+    if (AC0) { audioCtx = new AC0(); audioCtx.resume?.().catch(() => {}); }
+  } catch { audioCtx = null; }
   let stream;
   const constraints = { audio: { noiseSuppression: true, echoCancellation: true, autoGainControl: true, channelCount: 1 } };
   try {
@@ -41,12 +48,10 @@ export async function startRecording({ maxMs = 30000, onMaxReached } = {}) {
     stream.getTracks().forEach((t) => t.stop());
     throw new Error('Is browser mein recording supported nahi hai');
   }
-  // Level meter for the waveform (best-effort).
-  let analyser = null, levelData = null, audioCtx = null;
+  // Level meter for the waveform (best-effort), reusing the tap-time context.
+  let analyser = null, levelData = null;
   try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) {
-      audioCtx = new AC();
+    if (audioCtx) {
       analyser = audioCtx.createAnalyser();
       analyser.fftSize = 512;
       audioCtx.createMediaStreamSource(stream).connect(analyser);

@@ -88,3 +88,27 @@ test('local parser returns null on uncertainty (no guessing)', () => {
   // Unknown extra word after remove
   assert.equal(run('plate hata do abhi'), null);
 });
+
+// Phase 2 (phone plan): numbered item names — the number inside the name
+// must never be read as the quantity.
+const NUMBERED = [
+  { id: 'n1', text: '2 Module Light', size: '2 module', qty: 5, productId: null, freeText: null },
+  { id: 'n2', text: '12 Module Light', size: '12 module', qty: 1, productId: null, freeText: null },
+];
+const runN = (t, focus = 'n1') => parseLocal({ transcript: t, lines: NUMBERED, focusLineId: focus, stage: 'review' });
+
+test('regression: "2 module light को 4 piece कर दो।" sets 4, never a guessed number', () => {
+  assert.deepEqual(runN('2 module light को 4 piece कर दो।')?.ops, [{ op: 'setQty', lineId: 'n1', qty: 4 }]);
+});
+
+test('numbered names: Hindi, "X se N", kam, aur badha, hata, 12-module disambiguation', () => {
+  assert.deepEqual(runN('दो मॉड्यूल लाइट को चार पीस कर दो')?.ops, [{ op: 'setQty', lineId: 'n1', qty: 4 }]);
+  assert.deepEqual(runN('2 module light ko 5 se 4 kar do')?.ops, [{ op: 'setQty', lineId: 'n1', qty: 4 }]);
+  assert.deepEqual(runN('2 module light को 4 piece कम कर दो')?.ops, [{ op: 'setQty', lineId: 'n1', qty: 1 }]);
+  assert.deepEqual(runN('2 module light mein 4 aur badha do')?.ops, [{ op: 'setQty', lineId: 'n1', qty: 9 }]);
+  assert.deepEqual(runN('2 module light hata do')?.ops, [{ op: 'removeLine', lineId: 'n1' }]);
+  assert.deepEqual(runN('12 module light 4 kar do')?.ops, [{ op: 'setQty', lineId: 'n2', qty: 4 }]);
+  assert.equal(runN('module light 4 kar do'), null, 'partial name matching two lines -> null');
+  // Without a focus line the name alone must still resolve.
+  assert.deepEqual(runN('2 module light ko 4 piece kar do', null)?.ops, [{ op: 'setQty', lineId: 'n1', qty: 4 }]);
+});

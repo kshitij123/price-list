@@ -1,6 +1,12 @@
-// WhatsApp-style voice bar docked above the bottom nav, mounted on all five
-// scan steps. createVoiceBar({context, onApply, enabled}) -> {element, dispose, setEnabled}
+// WhatsApp-style voice controls, mounted inside the scan dock on all five
+// steps. createVoiceBar({context, onApply, onReveal, hasProduct})
+//   -> {element, dispose, setEnabled, onStageChange}
 // context() reads the CURRENT purchase at send time; onApply(patch) saves+redraws.
+// Result is a compact strip (<=2 lines): text, Wapas lo (data-v-undo, also a
+// small button by the mic while undo is available) and X (data-v-close).
+// X only hides the message — the change and the undo stay. Done auto-closes
+// after 8s; failed stays until closed. Tapping the text opens a detail
+// sheet with the full sentence, all changes and the correction editor.
 import { esc } from '../format.js';
 import { startRecording, sendVoice } from '../voiceClient.js';
 import { prepareClip } from '../voiceAudio.js';
@@ -23,7 +29,7 @@ function changeText(c) {
   return c.label || '';
 }
 
-export function createVoiceBar({ context, onApply, hasProduct } = {}) {
+export function createVoiceBar({ context, onApply, onReveal, hasProduct } = {}) {
   const element = document.createElement('section');
   element.className = 'voice-bar';
   element.setAttribute('aria-label', 'Bol kar badlav karo');
@@ -31,21 +37,24 @@ export function createVoiceBar({ context, onApply, hasProduct } = {}) {
   let stateName = 'idle'; // idle|recording|sending|thinking|done|ask|failed
   let recorder = null;
   let sending = false;
+  let starting = false;
   let generation = 0;
-  let savedClip = null; // {blob, durationMs}
+  let savedClip = null;
   let lastTranscript = '';
   let lastResultText = '';
+  let lastChanges = [];
   let askData = null;
   let enabled = true;
+  let lastStage = null;
   const undoStack = [];
   const history = [];
-  let timer = null, raf = null;
+  let timer = null, raf = null, bubbleTimer = null;
   const hasProd = hasProduct || ((id) => state.productById?.has(id) ?? true);
 
   element.innerHTML = `
-    <div class="voice-bar-status" role="status" aria-live="polite"></div>
     <div class="voice-bar-row">
       <button type="button" class="voice-fab" data-v-mic aria-label="Bol kar badlo">🎙</button>
+      <button type="button" class="voice-undo-mini" data-v-undo hidden aria-label="Wapas lo">↩</button>
       <span class="voice-bar-hint" data-v-hint>Bol kar badlo</span>
       <button type="button" class="voice-del" data-v-delete hidden aria-label="Recording hatao">🗑</button>
       <span class="voice-rec-dot" data-v-dot hidden></span>
@@ -53,7 +62,10 @@ export function createVoiceBar({ context, onApply, hasProduct } = {}) {
       <canvas class="voice-wave" data-v-wave width="120" height="28" hidden></canvas>
       <button type="button" class="voice-send" data-v-send hidden aria-label="Bhejo">➤ Bhejo</button>
     </div>
-    <div class="voice-bubble" data-v-bubble hidden></div>
+    <div class="voice-bubble" data-v-bubble hidden>
+      <button type="button" class="voice-bubble-text" data-v-bubble-text></button>
+      <button type="button" class="voice-bubble-close" data-v-close aria-label="Band karo">×</button>
+    </div>
     <div class="voice-ask" data-v-ask hidden></div>
     <div class="voice-edit-row" data-v-editrow hidden>
       <button type="button" class="link-btn" data-v-fix>Galat suna? Theek karo</button>
@@ -65,19 +77,43 @@ export function createVoiceBar({ context, onApply, hasProduct } = {}) {
       <button type="button" class="btn primary" data-v-resend>Bhejo</button>
     </div>
     <div class="voice-actions-row" data-v-actions hidden>
-      <button type="button" class="btn voice-undo-btn" data-v-undo hidden>Wapas lo</button>
       <button type="button" class="btn" data-v-retry hidden>Phir bhejo</button>
       <button type="button" class="btn" data-v-again hidden>Dobara bolo</button>
-    </div>`;
+    </div>
+    <dialog class="voice-sheet" data-v-sheet aria-label="Voice ka result">
+      <div class="sheet-top"><h2>Voice result</h2><button type="button" data-v-sheet-close aria-label="Band karo">×</button></div>
+      <div class="voice-sheet-body"></div>
+    </dialog>`;
   const q = (sel) => element.querySelector(sel);
   const statusEl = q('[data-v-hint]');
   const bubbleEl = q('[data-v-bubble]');
+  const bubbleTextEl = q('[data-v-bubble-text]');
   const askEl = q('[data-v-ask]');
+  const sheetEl = q('[data-v-sheet]');
 
   function setStatus(msg) { statusEl.textContent = msg; }
+  function refreshUndo() {
+    q('[data-v-undo]').hidden = !undoStack.length || stateName === 'recording' || stateName === 'sending' || stateName === 'thinking';
+    q('[data-v-undo]').textContent = bubbleEl.hidden ? '↩ Wapas lo' : '↩';
+    q('[data-v-undo]').title = 'Wapas lo';
+  }
+  function clearBubbleTimer() { if (bubbleTimer) { clearTimeout(bubbleTimer); bubbleTimer = null; } }
+  function scheduleBubbleClose() {
+    clearBubbleTimer();
+    bubbleTimer = setTimeout(() => hideBubble(), 8000);
+  }
+  bubbleEl.addEventListener('pointerdown', clearBubbleTimer);
+  bubbleEl.addEventListener('focusin', clearBubbleTimer);
   function showBubble(html, ticks) {
+    bubbleTextEl.innerHTML = ticks ? `${esc(html)} <span class="voice-ticks">${ticks}</span>` : esc(html);
     bubbleEl.hidden = !html;
-    bubbleEl.innerHTML = ticks ? `${esc(html)} <span class="voice-ticks">${ticks}</span>` : esc(html);
+    refreshUndo();
+  }
+  function hideBubble() {
+    bubbleEl.hidden = true;
+    clearBubbleTimer();
+    if (stateName === 'done') setState('idle');
+    refreshUndo();
   }
   function stopTimers() {
     if (timer) { clearInterval(timer); timer = null; }
@@ -91,15 +127,14 @@ export function createVoiceBar({ context, onApply, hasProduct } = {}) {
     q('[data-v-timer]').hidden = next !== 'recording';
     q('[data-v-wave]').hidden = next !== 'recording';
     q('[data-v-send]').hidden = next !== 'recording';
-    q('[data-v-actions]').hidden = !(next === 'done' || next === 'failed');
-    q('[data-v-undo]').hidden = !(next === 'done' && undoStack.length);
+    q('[data-v-actions]').hidden = !(next === 'failed');
     q('[data-v-retry]').hidden = next !== 'failed' || !savedClip;
     q('[data-v-again]').hidden = next !== 'failed';
     q('[data-v-editrow]').hidden = !(next === 'done' || next === 'failed') || !lastTranscript;
-    if (next === 'idle') { askEl.hidden = true; bubbleEl.hidden = true; q('[data-v-editor]').hidden = true; }
+    if (next === 'idle') { askEl.hidden = true; bubbleEl.hidden = true; q('[data-v-editor]').hidden = true; clearBubbleTimer(); }
+    refreshUndo();
   }
 
-  // context() contract: () => ({purchase, stage, tier, customer, focusLineId, lines}) [sync]
   function currentPurchase() {
     const c = context();
     return c?.purchase || c;
@@ -109,7 +144,9 @@ export function createVoiceBar({ context, onApply, hasProduct } = {}) {
     const p = purchaseLike || c?.purchase || c;
     return {
       stage: p.stage || c.stage, tier: p.tier || c.tier, customer: p.customer || c.customer || '',
-      focusLineId: lastFocusId(p) ?? c.focusLineId ?? null,
+      // "That item": the open item (from context) wins; otherwise the last
+      // voice-changed line.
+      focusLineId: c.focusLineId ?? lastFocusId(p) ?? null,
       lines: p.lines,
       history: history.slice(-3),
     };
@@ -122,12 +159,15 @@ export function createVoiceBar({ context, onApply, hasProduct } = {}) {
 
   function highlight(touchedIds) {
     if (!touchedIds?.length) return;
-    touchedIds.forEach((id) => {
-      const row = document.querySelector(`[data-line="${CSS.escape(id)}"]`);
-      if (row) { row.classList.add('voice-changed'); setTimeout(() => row.classList.remove('voice-changed'), 2500); }
+    if (onReveal) {
+      try { onReveal(touchedIds[0]); } catch { /* reveal is best-effort */ }
+    }
+    requestAnimationFrame(() => {
+      touchedIds.forEach((id) => {
+        const row = document.querySelector(`[data-line="${CSS.escape(id)}"]`);
+        if (row) { row.classList.add('voice-changed'); setTimeout(() => row.classList.remove('voice-changed'), 2500); }
+      });
     });
-    const first = document.querySelector(`[data-line="${CSS.escape(touchedIds[0])}"]`);
-    if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   function doApply(ops, transcript, reply) {
@@ -140,8 +180,17 @@ export function createVoiceBar({ context, onApply, hasProduct } = {}) {
     if (undoStack.length > 10) undoStack.shift();
     const focusId = turn.touchedIds[turn.touchedIds.length - 1] || null;
     history.push({ said: String(transcript || '').slice(0, 200), did: String(reply || '').slice(0, 200), focusLineId: focusId });
+    lastChanges = turn.changes || [];
     highlight(turn.touchedIds);
     return turn;
+  }
+
+  function resultSummary(turn, res) {
+    const texts = turn ? turn.changes.map(changeText).filter(Boolean) : [];
+    const unmatched = [...(res.unmatched || []), ...(turn?.skipped || []).map((s) => changeText(s))];
+    lastChanges = turn?.changes || lastChanges;
+    if (texts.length > 1) return `${texts[0]} +${texts.length - 1} aur`;
+    return texts[0] || res.reply || 'Ho gaya';
   }
 
   async function send(payload, gen) {
@@ -157,17 +206,17 @@ export function createVoiceBar({ context, onApply, hasProduct } = {}) {
           if (stateName === 'sending') { setState('thinking'); showBubble('Samajh raha hoon…', '✓'); setStatus('Samajh raha hoon…'); }
         },
       });
-      if (gen !== generation) return; // navigated away mid-request
+      if (gen !== generation) return;
       lastTranscript = res.transcript || payload.transcript || '';
       if (res.status === 'ask') {
         askData = res;
         setState('ask');
         bubbleEl.hidden = true;
         askEl.hidden = false;
-        askEl.innerHTML = `<p class="voice-q">${esc(res.question || 'Kaunsa wala?')}</p>` +
+        askEl.innerHTML = `<div class="voice-ask-head"><p class="voice-q">${esc(res.question || 'Kaunsa wala?')}</p><button type="button" class="voice-bubble-close" data-v-ask-close aria-label="Band karo">×</button></div>` +
           (res.options || []).map((o, i) => `<button type="button" class="btn voice-opt" data-v-opt="${i}">${esc(o.label)}</button>`).join('');
         setStatus(res.question || 'Chuno');
-        q('[data-v-undo]').hidden = true;
+        bubbleTimer = null;
         return;
       }
       if ((res.ops || []).some((o) => o.op === 'undo')) {
@@ -175,6 +224,7 @@ export function createVoiceBar({ context, onApply, hasProduct } = {}) {
         setState(undoStack.length ? 'done' : 'idle');
         showBubble('Wapas le liya gaya', '✓✓');
         setStatus('Wapas le liya gaya');
+        if (stateName === 'done') scheduleBubbleClose();
         return;
       }
       if (res.status === 'none' || !(res.ops || []).length && (res.unmatched || []).length) {
@@ -186,13 +236,11 @@ export function createVoiceBar({ context, onApply, hasProduct } = {}) {
         }
       }
       const turn = doApply(res.ops || [], lastTranscript, res.reply);
-      const texts = turn ? turn.changes.map(changeText).filter(Boolean) : [];
-      const unmatched = [...(res.unmatched || []), ...(turn?.skipped || []).map((s) => changeText(s))];
-      lastResultText = texts.join(' · ') || res.reply || 'Ho gaya';
+      lastResultText = resultSummary(turn, res);
       setState('done');
-      q('[data-v-undo]').hidden = !undoStack.length;
-      showBubble(`${lastTranscript ? `Suna: “${lastTranscript}” — ` : ''}${lastResultText}${unmatched.length ? ` (${unmatched.join('; ')})` : ''}`, '✓✓');
+      showBubble(lastResultText, '✓✓');
       setStatus(lastResultText);
+      scheduleBubbleClose();
     } catch (err) {
       if (gen !== generation) return;
       setState('failed');
@@ -210,8 +258,9 @@ export function createVoiceBar({ context, onApply, hasProduct } = {}) {
   }
 
   async function startRec() {
-    if (!enabled) return;
+    if (!enabled || starting) return; // ignore extra taps while permission pends
     if (stateName === 'recording' || sending) return;
+    starting = true;
     try {
       const gen = generation;
       recorder = await startRecording({
@@ -246,6 +295,8 @@ export function createVoiceBar({ context, onApply, hasProduct } = {}) {
       setState('idle');
       setStatus(err.message || 'Mic khul nahi raha');
       showBubble(err.message || 'Mic khul nahi raha', '');
+    } finally {
+      starting = false;
     }
   }
 
@@ -292,13 +343,13 @@ export function createVoiceBar({ context, onApply, hasProduct } = {}) {
     const ops = opt.ops || [];
     if (ops.length) {
       const turn = doApply(ops, lastTranscript, opt.label);
-      lastResultText = turn ? turn.changes.map(changeText).join(' · ') : 'Ho gaya';
+      lastResultText = turn ? resultSummary(turn, {}) : 'Ho gaya';
     }
     askEl.hidden = true;
     setState('done');
-    q('[data-v-undo]').hidden = !undoStack.length;
     showBubble(lastResultText || 'Ho gaya', '✓✓');
     setStatus(lastResultText || 'Ho gaya');
+    scheduleBubbleClose();
   }
 
   function doUndo() {
@@ -309,17 +360,34 @@ export function createVoiceBar({ context, onApply, hasProduct } = {}) {
     const { _touchedIds, ...clean } = patch;
     onApply(clean);
     history.push({ said: 'undo', did: 'wapas liya' });
+    refreshUndo();
     if (!undoStack.length) { setState('idle'); setStatus('Bol kar badlo'); bubbleEl.hidden = true; }
-    else { setState('done'); q('[data-v-undo]').hidden = false; }
+    else if (stateName === 'done') { showBubble(lastResultText || 'Wapas le liya gaya', '✓✓'); scheduleBubbleClose(); }
+  }
+
+  function openSheet() {
+    const body = element.querySelector('.voice-sheet-body');
+    const lines = lastChanges.map((c) => `<li>${esc(changeText(c))}</li>`).join('');
+    body.innerHTML = `
+      <p class="muted">Suna: “${esc(lastTranscript)}”</p>
+      ${lines ? `<ul class="voice-sheet-list">${lines}</ul>` : `<p>${esc(lastResultText)}</p>`}
+      <button type="button" class="link-btn" data-v-fix-sheet>Galat suna? Theek karo</button>`;
+    const fixBtn = body.querySelector('[data-v-fix-sheet]');
+    if (fixBtn) fixBtn.onclick = () => { sheetEl.close(); q('[data-v-editor]').hidden = false; q('[data-v-transcript]').value = lastTranscript; };
+    if (!sheetEl.open) sheetEl.showModal();
   }
 
   q('[data-v-mic]').addEventListener('click', () => { startRec(); });
   q('[data-v-send]').addEventListener('click', () => { stopAndSend(); });
   q('[data-v-delete]').addEventListener('click', cancelRec);
   q('[data-v-undo]').addEventListener('click', doUndo);
+  q('[data-v-close]').addEventListener('click', hideBubble);
+  bubbleTextEl.addEventListener('click', openSheet);
+  q('[data-v-sheet-close]').addEventListener('click', () => sheetEl.close());
   q('[data-v-retry]').addEventListener('click', () => { const gen = generation; sendClip(gen); });
   q('[data-v-again]').addEventListener('click', () => { bubbleEl.hidden = true; setState('idle'); startRec(); });
   askEl.addEventListener('click', (e) => {
+    if (e.target.closest('[data-v-ask-close]')) { askEl.hidden = true; setState('idle'); setStatus('Bol kar badlo'); return; }
     const btn = e.target.closest('[data-v-opt]');
     if (btn) applyAskOption(Number(btn.dataset.vOpt));
   });
@@ -339,8 +407,11 @@ export function createVoiceBar({ context, onApply, hasProduct } = {}) {
   function onHashChange() {
     generation += 1;
     sending = false;
+    starting = false;
     if (recorder) { recorder.cancel(); recorder = null; }
     stopTimers();
+    clearBubbleTimer();
+    if (sheetEl.open) sheetEl.close();
     setState('idle');
     setStatus('Bol kar badlo');
   }
@@ -359,10 +430,19 @@ export function createVoiceBar({ context, onApply, hasProduct } = {}) {
   return {
     element,
     setEnabled,
+    busy() { return starting || sending || stateName === 'recording' || stateName === 'sending' || stateName === 'thinking'; },
+    onStageChange(stage) {
+      if (lastStage == null) { lastStage = stage; return; }
+      if (stage !== lastStage) {
+        lastStage = stage;
+        if (stateName === 'done') hideBubble(); // finished message belongs to the old step
+      }
+    },
     dispose() {
       window.removeEventListener('hashchange', onHashChange);
       recorder?.cancel();
       stopTimers();
+      clearBubbleTimer();
       generation += 1;
     },
   };

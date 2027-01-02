@@ -15,14 +15,13 @@ export function renderCaptureStep(ctx) {
       <input type="file" id="photos" accept="image/*" multiple hidden>
       <input type="file" id="photosCamera" accept="image/*" capture="environment" hidden>
       <div class="btn-row">
-        <button type="button" class="btn primary capture-big" id="snap">📷 Photo kheenchho</button>
+        <button type="button" class="btn capture-big" id="snap">📷 Photo kheenchho</button>
         <button type="button" class="btn capture-second" id="uploadPhotos">📁 Gallery se chuno</button>
       </div>
       <div id="thumbs" style="display:flex;gap:8px;flex-wrap:wrap">${purchase.pages.map((p, i) =>
-        `<span style="position:relative"><img src="${p}" alt="Page ${i + 1}" class="capture-thumb">
-         <button type="button" class="btn danger" data-delpage="${i}" style="min-height:28px;padding:0 8px;position:absolute;top:2px;right:2px" aria-label="Remove page ${i + 1}">×</button></span>`).join('')}</div>
+        `<span class="capture-thumb-wrap"><img src="${p}" alt="Page ${i + 1}" class="capture-thumb">
+         <button type="button" class="btn danger capture-thumb-remove" data-delpage="${i}" style="padding:0 8px;position:absolute;top:2px;right:2px" aria-label="Remove page ${i + 1}">×</button></span>`).join('')}</div>
       <p class="muted" role="status" id="readStatus">${purchase.pages.length ? purchase.pages.length + ' page(s) ready.' : ''}</p>
-      <button type="button" class="btn primary" id="read" ${purchase.pages.length ? '' : 'disabled'}>Parchi padho</button>
       ${purchase.pages.length && !purchase.customer.trim() && !purchase.nameChecked ? '<button type="button" class="btn" data-fetch-name>Get customer name from photo</button>' : ''}
       <div class="btn-row"><button type="button" class="btn" id="manual">Type it myself instead</button>
       <a class="btn" href="#/scan">All parchis</a></div></div>`;
@@ -42,6 +41,7 @@ export function renderCaptureStep(ctx) {
       status.textContent = 'Preparing photos…';
       const urls = [];
       for (const f of files) urls.push(await fileToDataUrl(f));
+      if (ctx.signal?.aborted) return;
       save({ pages: [...purchase.pages, ...urls].slice(0, 3) });
       draw();
     };
@@ -55,15 +55,18 @@ export function renderCaptureStep(ctx) {
     });
     body.querySelector('#manual').onclick = () => { save({ lines: purchase.lines.length ? purchase.lines : [blankLine()], stage: 'review' }); draw(); };
     let readArmed = false;
-    body.querySelector('#read').onclick = async () => {
-      const btn = body.querySelector('#read');
+    let readInFlight = false;
+    const doRead = async () => {
+      if (readInFlight) return; // double taps act once
+      const btn = document.getElementById('read');
       if (purchase.lines.length && !readArmed) {
         readArmed = true;
         status.textContent = 'Dobara padhein? Purani list badal jayegi';
-        btn.textContent = 'Dobara padho — purani list badlegi';
+        if (btn) btn.textContent = 'Dobara padho — purani list badlegi';
         return;
       }
-      btn.disabled = true; status.textContent = 'Reading handwriting… this can take up to a minute.';
+      readInFlight = true;
+      if (btn) btn.disabled = true; status.textContent = 'Reading handwriting… this can take up to a minute.';
       try {
         const read = await readPhotos(purchase.pages, null, readArmed);
         const lines = normalizeLines(read.lines);
@@ -76,9 +79,10 @@ export function renderCaptureStep(ctx) {
       } catch (err) {
         status.textContent = '';
         toast(err.message || 'Could not read the photos');
-        btn.disabled = false;
-      }
+        if (btn) btn.disabled = false;
+      } finally { readInFlight = false; }
     };
+    ctx.setPrimary(purchase.pages.length ? { id: 'read', label: 'Parchi padho', onTap: doRead } : null);
   }
   drawCapture(body);
 }

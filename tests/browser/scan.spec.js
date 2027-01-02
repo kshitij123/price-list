@@ -92,7 +92,7 @@ test('photo path end-to-end (fake Sarvam): read -> review with customer auto-fil
   await page.getByRole('button', { name: /Parchi padho/ }).click();
   await expect(page.locator('#revCustomer')).toHaveValue('Mukesh Kumar', { timeout: 15000 });
   await expect(page.locator('.review-line')).toHaveCount(3);
-  await expect(page.locator('.review-line input[data-f="text"]').nth(2)).toHaveValue(/Holder/);
+  await expect(page.locator('.review-line textarea[data-f="text"]').nth(2)).toHaveValue(/Holder/);
   await expect(page.locator('.review-line input[data-f="qty"]').nth(2)).toHaveValue('18');
 });
 
@@ -105,17 +105,16 @@ test('check step: edit text/qty marks checked + size sync, add/delete lines, war
     ],
   });
   await seedParchi(page, goto, purchase);
-  await expect(page.getByText(/1 to verify/)).toBeVisible();
-  await expect(page.getByText(/✓ 1 checked/)).toBeVisible();
+  await expect(page.getByText(/1 dekhna hai/)).toBeVisible();
 
   // qty missing warning visible; fill qty -> checked count updates
   await expect(page.getByText(/Kitne piece/)).toBeVisible();
   await page.locator('[data-line] input[data-f="qty"]').first().fill('18');
-  await expect(page.getByText(/✓ 2 checked/)).toBeVisible();
+  await expect(page.getByText(/0 dekhna hai/)).toBeVisible();
 
   // editing text syncs size (6A line): change first line text to '12 module plate'
-  await page.locator('[data-line] input[data-f="text"]').first().fill('12 module plate');
-  await page.getByRole('button', { name: 'Looks right — choose models' }).click();
+  await page.locator('[data-line] textarea[data-f="text"]').first().fill('12 module plate');
+  await page.getByRole('button', { name: 'Item chuno' }).click();
   await expect(page.locator('.map-title').first()).toContainText('12 module');
 
   // back to check: add + delete a line
@@ -303,12 +302,14 @@ test('godown: quantities, steppers, Full/Mark-all-full, short highlighting + cou
   // Both camera and upload-from-device are offered for the slip photo too.
   await expect(page.locator('#godownCamera')).toHaveAttribute('capture', 'environment');
   expect(await page.locator('#godownPhoto').evaluate(e => e.hasAttribute('capture'))).toBe(false);
+  await page.locator('#godownSlipBtn').click();
   await expect(page.getByRole('button', { name: /Take photo of slip/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Upload slip photo/ })).toBeVisible();
+  await page.locator('[data-slip-close]').click();
 
   const first = page.locator('.godown-line').first();
   // Full fills requested qty (button disappears once a qty is entered)
-  await first.getByRole('button', { name: 'Full' }).click();
+  await first.getByRole('button', { name: 'Poora' }).click();
   await expect(first.getByLabel(/Available quantity/)).toHaveValue('18');
 
   // Short quantity on line 2: highlighting + counts
@@ -331,6 +332,7 @@ test('godown: quantities, steppers, Full/Mark-all-full, short highlighting + cou
 test('godown slip button opens picking-slip dialog (no prices in text path — covered in print suite)', async ({ goto, page }) => {
   const purchase = basePurchase({ stage: 'godown', lines: [line({ text: 'Holder', qty: 18, productId: IDS.def })] });
   await seedParchi(page, goto, purchase);
+  await page.locator('#godownSlipBtn').click();
   await page.locator('#slip').click();
   await expect(page.getByRole('dialog', { name: 'Godown slip' })).toBeVisible();
 });
@@ -346,7 +348,7 @@ test('final: billable vs skipped breakdown with reasons, totals use available qt
     ],
   });
   await seedParchi(page, goto, purchase);
-  await expect(page.locator('.final-summary')).toContainText('2 of 4 items billed');
+  await expect(page.locator('.final-total-top')).toContainText('2 / 4 billed');
   await expect(page.locator('.final-total')).toContainText('₹2,400'); // 4 avail x 600
 
   await page.locator('.final-skipped summary').click();
@@ -487,17 +489,16 @@ test('models UX: one open line, gate hint, progress + next-unpicked, chip clear 
   const card = page.locator('.map-card').first();
 
   await expect(page.locator('.map-progress')).toHaveAttribute('aria-valuenow', '0');
-  await expect(page.getByText('🎯 2 to pick')).toBeVisible();
-  await expect(page.getByText('0 of 2 picked')).toBeVisible();
+  await expect(page.locator('.map-progress-count')).toContainText('0 / 2 chune');
   // Only one line is open; the other is a compact Chuno row.
   await expect(page.locator('.map-card.is-next')).toHaveCount(1);
   await expect(page.locator('.map-card').nth(1)).toContainText('Chuno');
   await expect(card).toContainText('Pehle brand chuno, phir item dikhenge');
   await expect(card.locator('[data-hier="brand"]')).toBeVisible();
 
-  // Next-unpicked focuses the open line's search.
-  await page.getByRole('button', { name: /Next unpicked/ }).click();
-  await expect.poll(async () => card.locator('.map-search').evaluate(e => document.activeElement === e)).toBe(true);
+  // "Agla item" stays hidden while the next unpicked row is on screen
+  // (phone plan); it appears when that row scrolls off-screen — covered in
+  // mobile.spec.js. The search box itself keeps focus while typing below.
 
   await pickBrand(page, card, 'Alpha');
   await expect(card.locator('[data-clear-level="brand"]')).toContainText('Alpha');
@@ -525,8 +526,8 @@ test('models UX: one open line, gate hint, progress + next-unpicked, chip clear 
   await pickBrand(page, card2, 'Beta');
   await card2.locator('[data-pick]').first().click();
   await expect(page.locator('.map-progress')).toHaveAttribute('aria-valuenow', '100');
-  await expect(page.getByText('✅ All models picked!')).toBeVisible();
-  await expect(page.locator('[data-next-pending]')).toHaveCount(0);
+  await expect(page.locator('.map-progress-count')).toContainText('2 / 2 chune');
+  await expect(page.locator('[data-next-pending]')).toBeHidden();
 });
 
 test('layout: 360px has no sideways scroll and primary targets are at least 52px', async ({ goto, page }) => {

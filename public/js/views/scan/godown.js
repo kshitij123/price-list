@@ -23,39 +23,47 @@ export function renderGodownStep(ctx) {
         <span class="warn-chip" id="godShort" ${shortOf() ? '' : 'hidden'}>⚠ ${shortOf()} short</span>
         ${purchase.lines.some(l => l.qtyAvailable == null && l.qty != null) ? '<button type="button" class="link-btn" id="markFull">Sab poora hai</button>' : ''}
       </div>
-      <p class="muted" style="margin:0">Print the slip (no prices) for Rinku, then type what he wrote — or photograph his slip. Blank means “not checked yet”.</p>
       <div class="godown-list">${purchase.lines.map((l, i) => {
         const short = l.qtyAvailable != null && l.qty != null && l.qtyAvailable < l.qty;
         const filled = l.qtyAvailable != null;
         const asked = reviewLabel(l);
         const sub = l.productId && lineName(l) !== asked ? asked
-          : !l.productId && !l.freeText ? 'Model not picked yet' : '';
+          : !l.productId && !l.freeText ? 'Model list mein nahi chuna' : '';
         return `<div class="card godown-line${short ? ' is-short' : filled ? ' is-filled' : ''}" data-line="${l.id}">
-          <span class="review-num${filled ? ' done' : ''}${short ? ' short' : ''}" data-num>${filled ? '✓' : i + 1}</span>
-          <span class="godown-main">
-            <span class="godown-name">${esc(lineName(l))}</span>
-            ${sub ? `<span class="godown-sub">${esc(sub)}</span>` : ''}
-          </span>
-          <span class="qty-badge godown-need" title="Requested quantity">chahiye ${l.qty ?? '?'}${l.qtyAvailable != null ? `, hai ${l.qtyAvailable}` : ''}</span>
-          <div class="stepper sm"><button type="button" data-d="-1" aria-label="Decrease available">−</button>
-            <input type="number" inputmode="numeric" min="0" data-f="avail" value="${l.qtyAvailable ?? ''}" placeholder="Avl" aria-label="Available quantity for ${esc(lineName(l))}">
-            <button type="button" data-d="1" aria-label="Increase available">+</button></div>
-          ${!filled && l.qty != null ? '<button type="button" class="link-btn godown-full" data-full>Full</button>' : ''}
+          <div class="godown-row1">
+            <span class="review-num${filled ? ' done' : ''}${short ? ' short' : ''}" data-num>${filled ? '✓' : i + 1}</span>
+            <span class="godown-main">
+              <span class="godown-name">${esc(lineName(l))}</span>
+              ${sub ? `<span class="godown-sub">${esc(sub)}</span>` : ''}
+            </span>
+          </div>
+          <div class="godown-row2">
+            <span class="godown-need">Chahiye <b>${l.qty ?? '?'}</b>${l.qtyAvailable != null ? ` · hai <b>${l.qtyAvailable}</b>` : ''}</span>
+            <div class="stepper"><button type="button" data-d="-1" aria-label="Decrease available">−</button>
+              <input type="number" inputmode="numeric" min="0" data-f="avail" value="${l.qtyAvailable ?? ''}" placeholder="Avl" aria-label="Available quantity for ${esc(lineName(l))}">
+              <button type="button" data-d="1" aria-label="Increase available">+</button></div>
+            ${!filled && l.qty != null ? '<button type="button" class="btn godown-full-btn" data-full>Poora</button>' : ''}
+          </div>
         </div>`; }).join('')}</div>
       <input type="file" id="godownPhoto" accept="image/*" hidden>
       <input type="file" id="godownCamera" accept="image/*" capture="environment" hidden>
       <p class="muted" role="status" id="godownStatus"></p>
       <div class="godown-actions">
         <div class="btn-row">
+          <button type="button" class="btn" id="godownSlipBtn">Godown slip</button>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="backMap">← Item</button>
+        </div>
+      </div>
+      <dialog class="godown-slip-sheet" aria-label="Godown slip">
+        <div class="sheet-top"><h2>Godown slip</h2><button type="button" data-slip-close aria-label="Band karo">×</button></div>
+        <div class="godown-slip-btns">
           <button type="button" class="btn" id="slip">🖨 Print godown slip</button>
           <button type="button" class="btn" id="photoSlip">📷 Take photo of slip</button>
           <button type="button" class="btn" id="uploadSlip">📁 Upload slip photo</button>
         </div>
-        <div class="btn-row">
-          <button type="button" class="btn" id="backMap">← Models</button>
-          <button type="button" class="btn primary" id="toFinal">Final parchi</button>
-        </div>
-      </div>`;
+      </dialog>`;
     // Bind delegated listeners ONCE per #body element. Never redraw on
     // blur/stepper: replacing the row between mousedown (blur) and click
     // swallows the tap — the next row's first tap would do nothing.
@@ -75,7 +83,7 @@ export function renderGodownStep(ctx) {
         const fullBtn = card.querySelector('[data-full]');
         if (!filled && line.qty != null && !fullBtn) {
           const b = document.createElement('button');
-          b.type = 'button'; b.className = 'link-btn godown-full'; b.dataset.full = ''; b.textContent = 'Full';
+          b.type = 'button'; b.className = 'btn godown-full-btn'; b.dataset.full = ''; b.textContent = 'Poora';
           card.querySelector('.stepper').after(b);
         } else if (filled && fullBtn) fullBtn.remove();
       };
@@ -112,9 +120,12 @@ export function renderGodownStep(ctx) {
     }
     const markFullBtn = body.querySelector('#markFull');
     if (markFullBtn && !purchase.lines.some(l => l.qtyAvailable == null && l.qty != null)) markFullBtn.remove();
-    body.querySelector('#slip').onclick = () => showPickingSlip(body, receiptLines(false), purchase.customer);
-    body.querySelector('#photoSlip').onclick = () => body.querySelector('#godownCamera').click();
-    body.querySelector('#uploadSlip').onclick = () => body.querySelector('#godownPhoto').click();
+    const slipSheet = body.querySelector('.godown-slip-sheet');
+    body.querySelector('#godownSlipBtn').onclick = () => slipSheet.showModal();
+    slipSheet.querySelector('[data-slip-close]').onclick = () => slipSheet.close();
+    body.querySelector('#slip').onclick = () => { slipSheet.close(); showPickingSlip(body, receiptLines(false), purchase.customer); };
+    body.querySelector('#photoSlip').onclick = () => { slipSheet.close(); body.querySelector('#godownCamera').click(); };
+    body.querySelector('#uploadSlip').onclick = () => { slipSheet.close(); body.querySelector('#godownPhoto').click(); };
     const onSlipPicked = async e => {
       const file = e.target.files[0]; if (!file) return;
       e.target.value = '';
@@ -136,7 +147,7 @@ export function renderGodownStep(ctx) {
     body.querySelector('#godownPhoto').addEventListener('change', onSlipPicked);
     body.querySelector('#godownCamera').addEventListener('change', onSlipPicked);
     body.querySelector('#backMap').onclick = () => setStage('map');
-    body.querySelector('#toFinal').onclick = () => setStage('final');
+    ctx.setPrimary({ id: 'toFinal', label: 'Bill banao', onTap: () => setStage('final') });
   }
   drawGodown(body);
 }

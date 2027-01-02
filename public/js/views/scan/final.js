@@ -17,10 +17,7 @@ export function renderFinalStep(ctx) {
     const skipped = purchase.lines.filter(l => !billable.includes(l));
     const skipReason = l => `${l.qtyAvailable === 0 ? '0 available' : 'no quantity yet'}${!l.productId && !l.freeText ? ' · model not picked' : ''}`;
     body.innerHTML = `
-      <div class="review-summary map-summary final-summary">
-        <span><b>${billable.length}</b> of ${purchase.lines.length} items billed</span>
-        <span class="final-total final-total-big">${money(total())}</span>
-      </div>
+      <div class="final-total-top"><span class="final-total-label">Total · ${billable.length} / ${purchase.lines.length} billed</span><span class="final-total final-total-big">${money(total())}</span></div>
       <div class="card final-card">
         <label class="field">Customer<input id="cust" maxlength="160" value="${esc(purchase.customer)}" placeholder="Customer name"></label>
         ${!purchase.customer.trim() && purchase.pages.length && !purchase.nameChecked ? '<p style="margin:6px 0 0"><button type="button" class="link-btn" data-fetch-name>Get customer name from photo</button></p>' : ''}
@@ -40,9 +37,6 @@ export function renderFinalStep(ctx) {
       </div>
       <div class="godown-actions">
         <div class="btn-row">
-          <button type="button" class="btn primary" id="printFinal" ${billable.length ? '' : 'disabled'}>🖨 Print / WhatsApp final parchi</button>
-        </div>
-        <div class="btn-row">
           <button type="button" class="btn" id="openQuotes">Open in Quotes</button>
           <button type="button" class="btn" id="copyText">Copy text</button>
         </div>
@@ -55,7 +49,7 @@ export function renderFinalStep(ctx) {
     body.querySelector('#cust').addEventListener('input', e => save({ customer: e.target.value }));
     body.querySelector('#cust').addEventListener('change', () => { try { ensureFinalQuote(); } catch { /* name sync is best-effort */ } });
     bindFetchName(body);
-    body.querySelector('#printFinal').onclick = () => showFinalParchi(body, lines, purchase.customer);
+    ctx.setPrimary({ id: 'printFinal', label: 'Print / WhatsApp', disabled: !billable.length, onTap: () => showFinalParchi(body, lines, purchase.customer) });
     body.querySelector('#openQuotes').onclick = () => {
       try {
         const saved = ensureFinalQuote();

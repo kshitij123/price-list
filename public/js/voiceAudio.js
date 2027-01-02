@@ -55,7 +55,12 @@ export async function prepareClip(blob) {
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     const ctx = new AC();
-    const audioBuf = await ctx.decodeAudioData(await blob.arrayBuffer());
+    // Some phones hang decodeAudioData on odd codecs: race a 3s timeout and
+    // fall back to the original clip instead of stalling the voice turn.
+    const audioBuf = await Promise.race([
+      ctx.decodeAudioData(await blob.arrayBuffer()),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('decode timeout')), 3000)),
+    ]);
     await ctx.close().catch(() => {});
     const rate = 16000;
     const offline = new OfflineAudioContext(1, Math.max(1, Math.ceil(audioBuf.duration * rate)), rate);

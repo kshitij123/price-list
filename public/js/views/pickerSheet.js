@@ -32,6 +32,16 @@ export function openPicker({ title, options = [], featured = [], onPick, opener 
     </div>`;
 
   document.body.appendChild(dialog);
+  // Lock page scroll while open; restore scroll + focus on close.
+  const prevOverflow = document.body.style.overflow;
+  const prevScrollY = window.scrollY;
+  document.body.style.overflow = 'hidden';
+  const fitHeight = () => {
+    const vvH = window.visualViewport?.height || window.innerHeight;
+    dialog.style.maxHeight = `${Math.min(Math.round(vvH * 0.85), vvH - 16)}px`;
+  };
+  fitHeight();
+  window.visualViewport?.addEventListener('resize', fitHeight);
   dialog.querySelector('[data-picker-close]').onclick = () => dialog.close();
   dialog.addEventListener('click', (e) => {
     if (e.target === dialog) dialog.close();
@@ -55,8 +65,11 @@ export function openPicker({ title, options = [], featured = [], onPick, opener 
     if (e.key === 'Escape') dialog.close();
   });
   dialog.addEventListener('close', () => {
+    window.visualViewport?.removeEventListener('resize', fitHeight);
+    document.body.style.overflow = prevOverflow;
     dialog.remove();
-    if (opener && typeof opener.focus === 'function') opener.focus();
+    window.scrollTo(0, prevScrollY);
+    if (opener && typeof opener.focus === 'function') opener.focus({ preventScroll: true });
   });
   dialog.showModal();
   return dialog;

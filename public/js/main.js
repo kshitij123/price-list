@@ -91,7 +91,10 @@ function updateQuoteBar() {
 
 onChange(what => {
   if (what === 'quote') updateQuoteBar();
-  if (what === 'catalog' && (!current || !current.view.keepOnData)) route({ scroll: !current });
+  if (what === 'catalog') {
+    if (current?.view?.onCatalog) current.view.onCatalog();
+    else if (!current || !current.view.keepOnData) route({ scroll: !current });
+  }
   if (what === 'costs') {
     if (current?.view === manage) manage.refreshDlp(viewEl);
     if (!Object.keys(state.costs).length) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Live Sarvam eval for the voice agent (Phase 4 gate: >=36/40, zero wrong deletes).
+// Live Sarvam eval (gate: >=47/52 with the 12 numbered-name cases, zero wrong deletes/quantities).
 // Usage: node scripts/voice-eval.mjs [--model sarvam-105b] [--max-rupees 5]
 // Reads SARVAM_API_KEY via server/config.js (.env.local or env), like scan-spike.
 // Stops if estimated spend passes the cap. Prints per-case pass/fail, calls, tokens, ₹.
@@ -54,7 +54,7 @@ function matchExpected(exp, act) {
   return true;
 }
 
-let pass = 0, wrongDeletes = 0, totalCalls = 0;
+let pass = 0, wrongDeletes = 0, wrongQuantities = 0, totalCalls = 0;
 const results = [];
 for (const c of data.cases) {
   if (only && !only.includes(c.id)) continue;
@@ -72,6 +72,8 @@ for (const c of data.cases) {
   const expectedDeletes = new Set(c.expected.filter((e) => e.op === 'removeLine').map((e) => e.line));
   const caseWrongDeletes = evalOps.filter((o) => o.op === 'removeLine' && !expectedDeletes.has(lineIndexOf(o))).length;
   wrongDeletes += caseWrongDeletes;
+  const expectedQty = new Map(c.expected.filter((e) => e.op === 'setQty').map((e) => [e.line, e.qty]));
+  wrongQuantities += evalOps.filter((o) => o.op === 'setQty' && expectedQty.has(lineIndexOf(o)) && o.qty !== expectedQty.get(lineIndexOf(o))).length;
   const allMatched = c.expected.every((e) => evalOps.some((a) => matchExpected(e, a)));
   const ok = !error && result?.status !== 'none' && allMatched && evalOps.length === c.expected.length && caseWrongDeletes === 0;
   if (ok) pass += 1;
@@ -81,9 +83,10 @@ for (const c of data.cases) {
 }
 const run = results.length;
 const spend = usageCost(totals).totalRupees;
-console.log(`\nRESULT: ${pass}/${run} pass (gate: >=36/40, zero wrong deletes), wrongDeletes=${wrongDeletes}, chatCalls=${totalCalls}, tokens in=${totals.chatInputTokens} (cached=${totals.chatCachedTokens}) out=${totals.chatOutputTokens}, spend=₹${spend}`);
+console.log(`\nRESULT: ${pass}/${run} pass (gate: >=47/52, zero wrong deletes), wrongDeletes=${wrongDeletes}, wrongQuantities=${wrongQuantities}, chatCalls=${totalCalls}, tokens in=${totals.chatInputTokens} (cached=${totals.chatCachedTokens}) out=${totals.chatOutputTokens}, spend=₹${spend}`);
 console.log(`spend per command: ₹${run ? (spend / run).toFixed(4) : '0'}`);
-const out = { at: new Date().toISOString(), model: modelArg || config.sarvamVoiceModel, pass, run, wrongDeletes, spendRupees: spend, totals, results };
+const out = { at: new Date().toISOString(), model: modelArg || config.sarvamVoiceModel, pass, run, wrongDeletes, wrongQuantities, spendRupees: spend, totals, results };
 fs.writeFileSync(path.join(root, 'scripts/voice-eval-results.json'), JSON.stringify(out, null, 2));
 console.log('wrote scripts/voice-eval-results.json');
-process.exit(pass >= 36 && wrongDeletes === 0 ? 0 : 1);
+const gate = run === 52 ? 47 : Math.ceil(run*0.9);
+process.exit(pass >= gate && wrongDeletes === 0 && wrongQuantities === 0 ? 0 : 1);

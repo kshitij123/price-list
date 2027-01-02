@@ -89,30 +89,51 @@ export function applyVoiceTurn(purchase, ops = [], hasProduct = () => true) {
     if (op.op === 'goTo') { patch.stage = op.stage; changes.push({ lineId: null, kind: 'goTo', label: 'Step', before: purchase.stage, after: op.stage }); }
   }
 
-  const undo = {
-    touched: touchedIds.filter((id) => byIdBefore.has(id)).map((id) => clone(byIdBefore.get(id))),
-    removed,
-    addedIds,
-    customer: purchase.customer ?? '',
-    tier: purchase.tier ?? 'customer',
-    stage: purchase.stage ?? 'review',
-  };
+  // Scoped undo: only fields this turn actually changed are saved, so a
+  // later manual edit (typed customer name, step change, rate edit, or a
+  // different field on the same line) survives the undo.
+  const afterById = new Map(lines.map((l) => [l.id, l]));
+  const touched = [];
+  for (const id of touchedIds) {
+    if (!byIdBefore.has(id) || !afterById.has(id)) continue;
+    const beforeLine = byIdBefore.get(id);
+    const afterLine = afterById.get(id);
+    const fields = {};
+    for (const k of new Set([...Object.keys(beforeLine), ...Object.keys(afterLine)])) {
+      if (JSON.stringify(beforeLine[k]) !== JSON.stringify(afterLine[k])) fields[k] = clone(beforeLine[k]);
+    }
+    if (Object.keys(fields).length) touched.push({ id, fields });
+  }
+  const undo = { touched, removed, addedIds };
+  if ('customer' in patch && patch.customer !== (purchase.customer ?? '')) undo.customer = purchase.customer ?? '';
+  if ('tier' in patch && patch.tier !== (purchase.tier ?? 'customer')) undo.tier = purchase.tier ?? 'customer';
+  if ('stage' in patch && patch.stage !== (purchase.stage ?? 'review')) undo.stage = purchase.stage ?? 'review';
   return { patch, changes, touchedIds, undo, skipped: changes.filter((c) => c.kind === 'missingProduct') };
 }
 
-/** revertVoiceTurn(currentPurchase, undo) -> patch. Untouched rows keep current values. */
+/** revertVoiceTurn(currentPurchase, undo) -> patch. Only fields the turn
+ * changed are restored; everything else (later edits included) is kept. */
 export function revertVoiceTurn(purchase, undo) {
   if (!undo) return {};
   let lines = purchase.lines.map((l) => ({ ...l }));
-  lines = lines.filter((l) => !undo.addedIds.includes(l.id));
-  const touchedIds = new Set(undo.touched.map((l) => l.id));
+  lines = lines.filter((l) => !(undo.addedIds || []).includes(l.id));
+  const touchedIds = new Set((undo.touched || []).map((t) => t.id));
   lines = lines.map((l) => {
-    const orig = undo.touched.find((t) => t.id === l.id);
-    return orig ? { ...orig } : l;
+    const orig = (undo.touched || []).find((t) => t.id === l.id);
+    if (!orig) return l;
+    // New scoped format {id, fields}; legacy full-line clones also accepted.
+    const fields = orig.fields || orig;
+    const out = { ...l };
+    for (const [k, v] of Object.entries(fields)) if (k !== 'id') out[k] = clone(v);
+    return out;
   });
-  for (const { line, index } of [...undo.removed].sort((a, b) => a.index - b.index)) {
+  for (const { line, index } of [...(undo.removed || [])].sort((a, b) => a.index - b.index)) {
     if (lines.some((l) => l.id === line.id)) continue;
     lines.splice(Math.min(index, lines.length), 0, clone(line));
   }
-  return { lines, customer: undo.customer, tier: undo.tier, stage: undo.stage, _touchedIds: [...touchedIds] };
+  const patch = { lines, _touchedIds: [...touchedIds] };
+  if ('customer' in undo) patch.customer = undo.customer;
+  if ('tier' in undo) patch.tier = undo.tier;
+  if ('stage' in undo) patch.stage = undo.stage;
+  return patch;
 }

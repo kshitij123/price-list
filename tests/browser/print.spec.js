@@ -135,6 +135,7 @@ test('picking slip print (text mode): item + Req qty + Avl blank, and NO prices'
     localStorage.setItem('pl.purchases.v1', JSON.stringify([p]));
   });
   await goto('#/scan/parchi-print-1');
+  await page.locator('#godownSlipBtn').click();
   await page.locator('#slip').click();
   const dialog = page.getByRole('dialog', { name: 'Godown slip' });
   await expect(dialog).toBeVisible();
