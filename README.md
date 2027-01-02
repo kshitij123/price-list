@@ -20,6 +20,15 @@ npm run import -- sheet.csv   # merge an edited or supplier sheet back in (add -
 npm test                     # checks the catalog loads and prices resolve
 ```
 
+## Rebuilding the catalog
+
+Edit `outputs/catalog-export/final-inventory-with-categories.csv`, then run `npm run build:catalog`.
+This regenerates `data/catalog.json` (1424 products, 1263 active) from the sheet.
+`dataRevision` bumps automatically by 1 on each build.
+Netlify replaces its stored catalog on the next deploy when `dataRevision` goes up.
+Brand `logoUrl`s are carried over from the previous `catalog.json` by brand id.
+Unpriced rows (`Customer price` blank) build as hidden (`Active=false` in the sheet).
+
 ## Show landing prices
 
 Open **Settings → Manage → Show DLP prices** and enter the 10-digit code in the local
@@ -235,9 +244,9 @@ Each top-level array is one future database table:
   "updatedAt": "2026-12-11",
   "tierDiscounts": { "retailer": 5, "distributor": 10, "premium": 12 },
   "brands":    [{ "id": "nishad", "name": "Nishad", ... }],
-  "subBrands": [{ "id": "nishad--metal-boxes", "brandId": "nishad", "name": "Metal Boxes", "tierDiscounts": {}, ... }],
+  "subBrands": [{ "id": "nishad--wire-cable", "brandId": "nishad", "name": "Wire & Cable", "tierDiscounts": {}, ... }],
   "products":  [{
-    "id": "nsh-mb-fbp", "sku": "NSH-MB-FBP", "subBrandId": "nishad--metal-boxes",
+    "id": "nsh-mb-fbp", "sku": "NSH-MB-FBP", "subBrandId": "nishad--wire-cable",
     "category": "Metal Boxes", "name": "Fan Box Premium", "spec": "FB 8\" - 18/40 PC DLX",
     "unit": "1 pc", "mrp": null, "imageUrl": "/images/nishad-fan-box.jpg",
     "note": "Tata Steel, powder coated, 5 years bond. All prices GST paid",

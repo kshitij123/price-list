@@ -36,6 +36,15 @@ test('brand page: line chips, in-brand search, category deep link, unknown brand
   const page = await goto('#/brand/alpha');
   await expect(page.getByRole('heading', { name: 'Alpha' })).toBeVisible();
   await expect(page.locator('#list')).toContainText('Alpha Basic Switch');
+  // 4-level nav: line chip -> Family chips -> Type heading.
+  await expect(page.getByRole('button', { name: 'Switches', exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Rocker Range' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Isolator Range' }).first()).toBeVisible();
+  // Products without l1 fall back to their category chip.
+  await expect(page.getByRole('button', { name: 'Switchgear', exact: true }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Isolator Range' }).first().click();
+  await expect(page.locator('#list')).toContainText('Nishad 16 Amp DP Changeover Switch');
+  await expect(page.getByRole('heading', { name: /DP Type/ })).toBeVisible();
   await page.getByLabel('Search in Alpha').fill('16 amp');
   await expect.poll(async () => page.locator('#count').innerText()).toContain('1 product');
   await expect(page.locator('#list')).toContainText('16 Amp DP Changeover');

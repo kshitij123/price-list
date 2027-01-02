@@ -12,19 +12,18 @@ export const categories = new Map([
 ]);
 
 export function categoryOf(product, line) {
-  const name = line?.name || '';
-  if (name === 'Non-Lighting') {
-    if (/TAPE/i.test(product.category)) return 'tape';
-    if (/PLUG|DOOR BELL|COMBINE BOX/i.test(product.category)) return 'switches';
-    return 'appliances';
-  }
-  if (/decorative/i.test(name)) return 'decorative';
-  if (/lighting/i.test(name)) return 'lighting';
-  if (/boxes|clips|fixings/i.test(name)) return 'fixings';
-  if (/wire|cable/i.test(name)) return 'wires';
-  if (/switchgear|distribution boards|mcb|busbar|changeover|main & reversible/i.test(name)) return 'switchgear';
-  if (/modular|sockets/i.test(name)) return 'switches';
-  if (/tape/i.test(name)) return 'tape';
-  if (/iron|rod|appliances/i.test(name)) return 'appliances';
+  const a = product.attributes || {};
+  const l0 = a.l0 || line?.name || '';
+  const l1 = a.l1 || '';
+  const l2 = a.l2 || '';
+  if (/tape/i.test(l2)) return 'tape';
+  if (/decorative/i.test(l1) || /decorative/i.test(l0)) return 'decorative';
+  if (/lighting/i.test(l0)) return 'lighting';
+  if (/clips/i.test(l0)) return 'fixings';
+  if (/wire|cable/i.test(l0)) return 'wires';
+  if (/switches|sockets|modular/i.test(l0)) return 'switches';
+  if (/distribution|protection|boards|panels|switchgear|mcb|busbar|changeover|main & reversible/i.test(l0)) return 'switchgear';
+  if (/fan|ventilation|heating|appliances|iron|rod/i.test(l0)) return 'appliances';
+  if (/pipe|conduit|accessor|hardware|boxes|clips|fixings/i.test(l0)) return 'fixings';
   return 'other';
 }

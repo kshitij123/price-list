@@ -58,7 +58,7 @@ function apply(data) {
   state.index = data.products.map(p => {
     const sb = state.subById.get(p.subBrandId);
     const b = sb && state.brandById.get(sb.brandId);
-    const labels = subgroups(p, sb).map(group => group?.name || group);
+    const labels = subgroups(p).map(group => group?.name || group);
     const hay = norm([...labels, p.name, p.sku, p.category, p.spec, p.unit, ...(p.tags || []), ...Object.values(p.attributes || {}),
       b && b.name, sb && sb.name].filter(Boolean).join(' '));
     return { product: p, category: categoryOf(p, sb), brandId: sb && sb.brandId, hay, compact: hay.replace(/\s+/g, '') };

@@ -151,7 +151,10 @@ function createSheetService(repo) {
       if (!brandName || !subName || !name) return fail('brand, sub_brand and name are required');
 
       const customer = toNumber(get('customer_price'));
-      if (customer == null || Number.isNaN(customer) || customer <= 0) return fail('customer_price must be a number above 0');
+      // Blank price is allowed (unpriced/hidden rows in the inventory sheet, and
+      // export round-trips of unpriced products): existing prices are preserved,
+      // a new product simply has no price row. Non-blank must be > 0.
+      if (customer != null && (Number.isNaN(customer) || customer <= 0)) return fail('customer_price must be a number above 0');
       const effRaw = get('effective_from');
       const effectiveFrom = effRaw ? toIsoDate(effRaw) : today;
       if (!effectiveFrom) return fail('effective_from must be a date like 2026-06-11 or 11/06/2026');
@@ -202,10 +205,10 @@ function createSheetService(repo) {
       }
 
       const oldCustomer = currentRow(p.prices, 'customer', effectiveFrom);
-      mergePrice(p.prices, 'customer', customer, effectiveFrom);
+      if (customer != null) mergePrice(p.prices, 'customer', customer, effectiveFrom);
       delete p.partnerDiscountPct; // older field
       p.prices = p.prices.filter(x => x.tier === 'customer'); // fixed partner prices are gone
-      if (before && (!oldCustomer || oldCustomer.amount !== customer)) priceChanges++;
+      if (customer != null && before && (!oldCustomer || oldCustomer.amount !== customer)) priceChanges++;
 
       touched.set(id, {
         p, isNew: !before, changed: !before || JSON.stringify(before) !== JSON.stringify(p),

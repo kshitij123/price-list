@@ -73,6 +73,18 @@ export function buildCatalog({ manyBrands = 0, empty = false } = {}) {
     P('alp-wire-25', 'ALP-WIRE-25', 'alpha--heat-shield-wire', 'Alpha Heat Shield Wire 2.5 mm²', 4000, D.mid, { over: { unit: 'Bundle' } }),
     P('bet-clip-40', 'BET-CLIP-40', 'beta--cable-nail-clips', 'Cable Nail Clips 40 mm', 100, D.mid),
   ];
+  const subByIdF = new Map(subBrands.map(s => [s.id, s]));
+  const brandByIdF = new Map(brands.map(b => [b.id, b]));
+  const setHier = (id, l1, l2) => {
+    const prod = products.find(x => x.id === id); if (!prod) return;
+    const sub = subByIdF.get(prod.subBrandId); const brand = sub && brandByIdF.get(sub.brandId);
+    prod.attributes = { ...prod.attributes, brand: brand?.name, l0: sub?.name, l1, l2 };
+  };
+  setHier('alp-sw-600', 'Rocker Range', 'One Way');
+  setHier('alp-sw-1000', 'Rocker Range', 'One Way');
+  setHier('alp-sw-924', 'Rocker Range', 'Two Way');
+  setHier('alp-sw-6a', 'Isolator Range', 'DP Type');
+  setHier('alp-sw-16a', 'Isolator Range', 'DP Type');
   if (manyBrands) for (let i = 0; i < manyBrands; i++) {
     products.push(P(`br-${i + 3}`, `BR-${i + 3}`, `brand-${i + 3}--line`, `Brand ${i + 3} Widget`, 100 + i, D.old));
   }

@@ -7,7 +7,7 @@ share the same API (`server/app.js`).
 
 ## Repo map
 
-- `data/catalog.json` — single source of truth (602 products, prices + history)
+- `data/catalog.json` — single source of truth (1424 products, 1263 active, built from the inventory sheet; prices + history)
 - `server/app.js` — `createApp` wiring + PIN gate + error mapping; routes in `server/routes/{public,admin,quotes,scan,voice,credits}.js`
 - `server/services/*.js` — business logic (catalog pricing, admin edits, sheets, quotes, scan, voice, credits)
 - `server/repositories/` — `Json*` (Node) and `Blob*` (Netlify) behind `ProductRepository`/`QuoteRepository` contracts; `createUsageRepo` picks Gist vs JSON usage store
@@ -17,8 +17,8 @@ share the same API (`server/app.js`).
 - `public/js/views/` — one file per screen; Scan wizard split in `views/scan/{index,capture,review,models,godown,final}.js`
 - `public/js/scanParse.js` — barrel over `scanParse/{normalize,qty,match}.js` (Sarvam read-out → lines)
 - `public/js/receipt.js` + `receiptText.js` (canvas layout) + `thermal.js`/`receiptPdf.js` (print transports)
-- `scripts/` — `import-csv.js`, `export-csv.js`, `set-dlp-pin.js`, `scan-spike.mjs`, `setup-dual-push.sh`
-- `outputs/catalog-export/` — kept catalog export (CSV + XLSX); regenerate via `scripts/export-catalog-tree.js`
+- `scripts/` — `import-csv.js`, `export-csv.js`, `build-catalog-from-inventory.js`, `set-dlp-pin.js`, `scan-spike.mjs`, `setup-dual-push.sh`
+- `outputs/catalog-export/` — kept catalog export (CSV); regenerate via `scripts/export-catalog-tree.js`
 
 ## Frozen contracts (do not rename/alter)
 

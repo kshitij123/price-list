@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { makeApp } from '../helpers/fakes.js';
 import { assertNoLeak } from '../helpers/expectations.js';
+import { buildHierarchy } from '../../public/js/catalogHierarchy.js';
 
 const realPath = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..', 'data', 'catalog.json');
 
@@ -21,17 +22,30 @@ test('real catalog loads via API, price maths for every product, no leak, export
   const subById = new Map(r.json.subBrands.map(s => [s.id, s]));
   for (const p of r.json.products) {
     assert.ok(subById.has(p.subBrandId), `${p.sku} sub-brand exists`);
-    // Cascade hierarchy attributes: every level labelled, blanks read
-    // Unbranded / No Series / No Colour (catalogHierarchy.js dropdowns).
-    for (const k of ['brand', 'l0', 'l1', 'l2', 'series', 'colour']) {
+    // Cascade hierarchy attributes (4 levels).
+    for (const k of ['brand', 'l0', 'l1', 'l2']) {
       assert.ok(p.attributes?.[k], `${p.sku} hierarchy attribute ${k} present`);
     }
+    const sub = subById.get(p.subBrandId);
+    const brand = r.json.brands.find(b => b.id === sub.brandId);
+    assert.equal(p.attributes.brand, brand.name, `${p.sku} attributes.brand`);
+    assert.equal(p.attributes.l0, sub.name, `${p.sku} attributes.l0`);
+    assert.ok(!String(p.attributes.l1).includes('series') && !('series' in p.attributes), `${p.sku} no stale series`);
     if (p.price.customer == null) continue;
     for (const t of ['retailer', 'distributor', 'premium']) {
       const expected = p.fixedRates[t] ?? Math.round((p.price.customer * (1 - p.discounts[t] / 100) + Number.EPSILON) * 100) / 100;
       assert.equal(p.price[t], expected, `${p.sku} ${t} maths`);
     }
   }
+  // Data-contract numbers for the final inventory sheet (change together with the data).
+  assert.equal(r.json.products.length, 1263, 'active API product count (161 unpriced rows are inactive)');
+  assert.equal(r.json.brands[0].name, 'Nishad', 'first brand');
+  assert.equal(r.json.brands.at(-1).name, 'Unbranded', 'last brand');
+  assert.ok(!doc.subBrands.some(s => s.name === 'Other / Unclassified' && s.brandId === 'unbranded'), 'Unbranded / other appears nowhere as a sub-brand');
+  assert.ok(!doc.products.some(p => p.attributes?.l0 === 'other'), 'no l0 other');
+  const brandById = new Map(r.json.brands.map(b => [b.id, b]));
+  const root = buildHierarchy(r.json.products, p => ({ brand: brandById.get(subById.get(p.subBrandId).brandId), sub: subById.get(p.subBrandId) }));
+  assert.equal(root.count, r.json.products.length, 'every product reachable by hierarchy');
   const csv = (await a.api.get('/api/admin/prices.csv', { headers: a.auth() })).text;
   const rt = await a.api.post('/api/admin/import', { csv, dryRun: true }, { headers: a.auth() });
   assert.equal(rt.json.ok, true, JSON.stringify(rt.json.errors?.slice(0, 3)));

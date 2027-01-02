@@ -159,41 +159,64 @@ test('models: ranking (6A beats 16A, 12 module first), Best match chip, pick pri
   await expect(page.locator('.map-card').first().locator('[data-pick]').first()).toBeVisible();
 });
 
-test('models: cascade dropdowns Brand -> L0 -> L1 -> L2 -> Series -> Colour appear level by level and narrow suggestions', async ({ goto, page }) => {
+test('models: cascade dropdowns Brand -> Category -> Family -> Type appear level by level and narrow suggestions', async ({ goto, page }) => {
   const purchase = basePurchase({
     stage: 'map',
     lines: [line({ text: 'switch', qty: 1 })],
   });
   await seedParchi(page, goto, purchase);
   const card = page.locator('.map-card').first();
+  const noStale = async () => {
+    await expect(card.locator('[data-hier="series"]')).toHaveCount(0);
+    await expect(card.locator('[data-hier="colour"]')).toHaveCount(0);
+  };
 
   // Only the Brand dropdown exists before anything is picked.
   await expect(card.locator('[data-hier="brand"]')).toBeVisible();
   await expect(card.locator('[data-hier="l0"]')).toHaveCount(0);
+  await noStale();
 
-  // Alpha branch (fixture catalog has no hierarchy attributes, so L0/Series/
-  // Colour fall back to Unbranded / No Series / No Colour).
   await card.locator('[data-hier="brand"]').selectOption('Alpha');
   await expect(card.locator('[data-hier="l0"]')).toBeVisible();
   await expect(card.locator('[data-hier="l1"]')).toHaveCount(0);
-  await expect(card.locator('[data-hier="l0"]')).toContainText('Unbranded');
-  await card.locator('[data-hier="l0"]').selectOption('Unbranded');
-  await card.locator('[data-hier="l1"]').selectOption('Switches');
-  await card.locator('[data-hier="l2"]').selectOption('Switchgear');
-  await expect(card.locator('[data-hier="series"]')).toContainText('No Series');
-  await card.locator('[data-hier="series"]').selectOption('No Series');
-  await card.locator('[data-hier="colour"]').selectOption('No Colour');
+  await expect(card.locator('[data-hier="l0"]')).toContainText('Switches');
+  await expect(card.locator('[data-hier="l0"]')).toContainText('Heat Shield Wire');
+  await noStale();
+  await card.locator('[data-hier="l0"]').selectOption('Switches');
+  await expect(card.locator('[data-hier="l1"]')).toContainText('Rocker Range');
+  await expect(card.locator('[data-hier="l1"]')).toContainText('Isolator Range');
+  await card.locator('[data-hier="l1"]').selectOption('Rocker Range');
+  await card.locator('[data-hier="l2"]').selectOption('One Way');
+  await noStale();
+  // After the last level no further dropdown appears: exactly 4 selects.
+  await expect(card.locator('[data-hier]')).toHaveCount(4);
 
-  // Suggestions are narrowed to the Alpha/Switches branch only.
-  await expect(card.locator('[data-pick]').first()).toContainText('Alpha Basic Switch');
+  // Suggestions are narrowed to Alpha/Switches/Rocker Range/One Way only.
+  await expect(card.locator('[data-pick="alp-sw-600"]')).toBeVisible();
   await expect(card.locator('[data-pick="bet-led-xss"]')).toHaveCount(0);
+  // Suggestion sub-line shows Family (productSub).
+  await expect(card.locator('[data-pick="alp-sw-600"] .map-option-sub')).toContainText('Rocker Range');
 
   // Picking from the narrowed list works, and Change resets the cascade.
-  await card.locator('[data-pick]').first().click();
+  await card.locator('[data-pick="alp-sw-600"]').click();
   await expect(card).toContainText('Alpha Basic Switch');
   await card.getByRole('button', { name: 'Change' }).click();
   await expect(card.locator('[data-hier="l0"]')).toHaveCount(0);
   await expect(card.locator('[data-hier="brand"]')).toBeVisible();
+});
+
+test('models: stale hierarchy picks from an old parchi are pruned (brand kept, gone category dropped)', async ({ goto, page }) => {
+  const purchase = basePurchase({
+    stage: 'map',
+    lines: [line({ text: 'switch', qty: 1, hierarchy: { brand: 'Alpha', l0: 'Removed Category' } })],
+  });
+  await seedParchi(page, goto, purchase);
+  const card = page.locator('.map-card').first();
+  await expect(card.locator('[data-hier="brand"]')).toHaveValue('Alpha');
+  await expect(card.locator('[data-hier="l0"]')).toBeVisible();
+  await expect(card.locator('[data-hier="l0"]')).toHaveValue('');
+  await expect(card.locator('[data-hier="l0"]')).not.toContainText('Removed Category');
+  await expect(card.locator('[data-pick]').first()).toBeVisible();
 });
 
 test('alias learning: re-picking same handwriting auto-suggests same model in a new parchi', async ({ goto, page }) => {

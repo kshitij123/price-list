@@ -16,7 +16,8 @@
     "test": "node --test tests/api/ tests/cli/ tests/hosts/",
     "scan:spike": "node scripts/scan-spike.mjs",
     "test:e2e": "playwright test",
-    "test:all": "npm test && npm run test:e2e"
+    "test:all": "npm test && npm run test:e2e",
+    "build:catalog": "node scripts/build-catalog-from-inventory.js"
   },
   "license": "UNLICENSED",
   "dependencies": {

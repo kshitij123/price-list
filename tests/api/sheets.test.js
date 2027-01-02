@@ -114,3 +114,18 @@ test('blank effective_from -> today (within ±1 day, never exact-boundary depend
   const diff = Math.abs(new Date(def.history[0].effectiveFrom) - new Date(relDate(0))) / 86400000;
   assert.ok(diff <= 1, `effective ${def.history[0].effectiveFrom} within ±1d of today`);
 });
+
+test('blank customer_price: existing price preserved, hidden unpriced row imports with no price', async () => {
+  const a = makeApp(); await a.login();
+  const csv = [
+    'brand,sub_brand,sku,name,customer_price,active',
+    'Alpha,Switches,ALP-SW-600,Alpha Basic Switch,,yes',
+    'Alpha,Switches,ALP-NEW-1,Alpha Unpriced Gadget,,no',
+  ].join('\n') + '\n';
+  const r = await importCsv(a, csv, false);
+  assert.equal(r.json.ok, true, JSON.stringify(r.json.errors));
+  assert.equal(r.json.summary.updated, 0, 'blank price on existing product is not a price change');
+  assert.equal(r.json.summary.added, 1);
+  const cat = (await a.api.get('/api/catalog')).json;
+  assert.equal(cat.products.find(p => p.id === IDS.def).price.customer, 600, 'existing price preserved');
+});

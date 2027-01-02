@@ -1,11 +1,11 @@
-// Scan wizard — Models step: fuzzy suggestions + Brand→Colour cascade per line, alias learning.
+// Scan wizard — Models step: fuzzy suggestions + Brand→Type cascade per line, alias learning.
 import { state, search, brandOf } from '../../catalogStore.js';
 import { tierSelect } from '../common.js';
 import { esc, money } from '../../format.js';
 import { aliases } from '../../purchases.js';
 import { rankMatches } from '../../scanParse.js';
 import {
-  HIERARCHY_LEVELS, buildHierarchy, hierarchyChildren, filterByHierarchy, normalizeSelection,
+  HIERARCHY_LEVELS, buildHierarchy, hierarchyChildren, filterByHierarchy, normalizeSelection, pruneSelection,
 } from '../../catalogHierarchy.js';
 
 export function renderModelsStep(ctx) {
@@ -18,11 +18,12 @@ export function renderModelsStep(ctx) {
   // tags): "12 Module Light" finds "12 modular sheet", and a conflicting
   // size (16A for a 6A line) is buried instead of ranked first.
   // Several models share one name ("12 modular sheet" in Black Line, Flat
-  // Silver, Cromo…) — the series/category line is what tells them apart.
+  // Silver, Cromo…) — the family/category line is what tells them apart.
   function productSub(p) {
     const { brand } = brandOf(p);
     const parts = [];
-    for (const x of [brand?.name, p.category, p.spec]) {
+    const hasL = p.attributes?.l1 || p.attributes?.l2;
+    for (const x of [brand?.name, p.attributes?.l1, p.attributes?.l2, ...(hasL ? [] : [p.category]), p.spec]) {
       if (!x) continue;
       const v = String(x).trim();
       if (v && !parts.some(y => y.toLowerCase() === v.toLowerCase())
@@ -57,7 +58,7 @@ export function renderModelsStep(ctx) {
     return out;
   }
 
-  // ---- cascade dropdowns: Brand -> L0 -> L1 -> L2 -> Series -> Colour ----
+  // ---- cascade dropdowns: Brand -> Category -> Family -> Type ----
   // Each level only appears once the level above is picked, and narrows both
   // the next dropdown and the model suggestions below. Built once per catalog
   // from the in-memory hierarchy tree (catalogHierarchy.js).
@@ -69,11 +70,11 @@ export function renderModelsStep(ctx) {
     return root;
   }
 
-  const FRIENDLY_LEVELS = { brand: 'Brand', l0: 'Category', l1: 'Family', l2: 'Type', series: 'Series', colour: 'Colour / Finish' };
+  const FRIENDLY_LEVELS = { brand: 'Brand', l0: 'Category', l1: 'Family', l2: 'Type' };
   function hierarchySelects(l) {
-    const sel = normalizeSelection(l.hierarchy || {});
-    const depth = Object.keys(sel).length;
     const root = hierarchyRoot();
+    const sel = pruneSelection(root, l.hierarchy || {});
+    const depth = Object.keys(sel).length;
     let fields = '';
     let prefix = {};
     let step = 0;
@@ -103,7 +104,7 @@ export function renderModelsStep(ctx) {
   // that branch first (then ranked by the handwriting when text is present);
   // without one, the scored fuzzy matching above runs unchanged.
   function lineSuggestions(l) {
-    const sel = normalizeSelection(l.hierarchy || {});
+    const sel = pruneSelection(hierarchyRoot(), l.hierarchy || {});
     if (!Object.keys(sel).length) return suggestions({ ...l, text: l.searchText || l.text });
     const pool = filterByHierarchy(state.catalog.products, sel, p => brandOf(p));
     const text = (l.searchText || l.text || '').trim();
