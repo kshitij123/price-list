@@ -1,3 +1,4 @@
+// Wire/cable compare (#/wires): per-metre prices across brands, sizes and pack types.
 import { state } from '../catalogStore.js';
 import { esc, money } from '../format.js';
 import { settingsButton, correctionTag, brandMark, quoteControls } from '../uiKit.js';

@@ -1,3 +1,4 @@
+// Section navigator: sticky rail + scroll-spy that highlights the current catalog section.
 import { catalogTree } from '../catalogGroups.js';
 import { state } from '../catalogStore.js';
 import { renderList } from '../uiKit.js';

@@ -1,3 +1,4 @@
+// Home screen (#/): product search, quick categories, and the expandable brand tiles.
 import { sectionNavigator } from './sections.js';
 import { categories } from '../categories.js';
 

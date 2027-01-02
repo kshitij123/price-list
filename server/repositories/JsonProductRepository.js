@@ -1,3 +1,4 @@
+// JSON-file product repository: reads/writes data/catalog.json atomically and validates its shape.
 import fs from 'node:fs';
 import { ProductRepository } from './ProductRepository.js';
 import { writeAtomic, createQueue } from '../lib/files.js';

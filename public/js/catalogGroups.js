@@ -1,3 +1,4 @@
+// Catalog grouping: builds the brand -> line -> category tree behind the home/brand screens.
 import { platinumGroup, ranges } from './platinum.js';
 import { wireInfo } from './wires.js';
 

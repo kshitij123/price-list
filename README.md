@@ -8,6 +8,8 @@ discounts from your phone.
 No build step. Running it yourself needs only Node 18 or later (no `npm install`). On Netlify, the one dependency
 (`@netlify/blobs`) is installed automatically.
 
+> AI agents and contributors: see [AGENTS.md](AGENTS.md) for the repo map, frozen contracts, and test layout.
+
 ```bash
 ADMIN_PIN=482913 npm start   # http://127.0.0.1:3000 (choose your own PIN, 4+ characters)
 npm run dev                  # local only: same, with PIN 1234 (never use 1234 on Netlify)
@@ -114,74 +116,39 @@ list opens instantly and still works offline.
 ## Project layout
 
 ```
-data/
-  catalog.json          <- THE SINGLE SOURCE OF TRUTH: products, prices and price history
+data/catalog.json          <- THE SINGLE SOURCE OF TRUTH: products, prices and price history
 scripts/
-  export-csv.js         <- catalog.json -> spreadsheet (CSV)
-  import-csv.js         <- spreadsheet (CSV) -> merged into catalog.json
-  smoke-test.js
-  quotes.json           <- saved quotes (created on first save)
+  export-csv.js / import-csv.js   <- catalog.json <-> spreadsheet (CSV)
+  set-dlp-pin.js                  <- rotate the DLP (landing-price) PIN
 server/
-  index.js              <- HTTP server: routes, static files, security headers
-  config.js             <- env-based settings
-  auth.js               <- PIN login, signed tokens, rate limit
-  lib/                  <- csv parse/write, atomic file writes
-  services/
-    catalogService.js   <- current customer price, the other rates from the line discounts, price history
-    adminService.js     <- edits + rate discounts
-    sheetService.js     <- spreadsheet export, and import with preview (merge rules)
-    quoteService.js     <- saved quotes (prices snapshotted from the catalog)
-  repositories/
-    ProductRepository.js / QuoteRepository.js   <- the interfaces the app depends on
-    JsonProductRepository.js / JsonQuoteRepository.js  <- JSON files (default)
-    index.js                                    <- picks repositories from DATA_SOURCE
-public/                 <- the frontend (plain HTML/CSS + ES modules, no build step)
-  js/main.js            <- router + app shell
-  js/catalogStore.js           <- catalog cache, search, quote draft, session
-  js/updates.js         <- works out price sheets from price history
-  js/views/*.js         <- one file per screen
-  images/               <- product photos
+  index.js               <- HTTP server + static files (Node host)
+  app.js                 <- createApp: wiring, PIN gate, error mapping
+  routes/                <- public / admin / quotes / scan / voice / credits handlers
+  services/              <- catalog pricing, edits, sheets, quotes, scan, voice, credits
+  repositories/          <- Json* (Node) and Blob* (Netlify) data sources behind the contracts
+  lib/                   <- errors, env, http, csv, files, Sarvam helpers
+public/                  <- frontend (plain HTML/CSS + ES modules, no build step)
+  js/main.js             <- router + app shell
+  js/catalogStore.js     <- catalog cache, search, quote draft, session
+  js/views/*.js          <- one file per screen; Scan wizard in views/scan/
+  images/                <- product photos
 ```
 
 The request flow is **routes → service → repository → data**. Only the repository knows where the data lives.
+For the full map (hosts, tests, frozen contracts), see [AGENTS.md](AGENTS.md).
 
 ## What's loaded
 
-`data/catalog.json` holds 602 active products from your price sheets (latest sheet date shown):
-
-| Brand | Sub-brand | Items | Current sheet |
-|---|---|---|---|
-| Nishad | Distribution Boards and MCB Box | 9 | 15 Dec 2026 |
-| Nishad | MCB & Isolators | 16 | 15 Dec 2026 |
-| Nishad | Metal Boxes | 12 | 15 Dec 2026 |
-| Nishad | Platinum Modular (switches, sockets, PC PM range, accessories, regulators, 5 sheet lines) | 93 | 15 Dec 2026 |
-| Nishad | Surface Boxes | 9 | 15 Dec 2026 |
-| Nishad | Insulation Tape | 2 | 15 Dec 2026 |
-| Nishad | Aluminium 2 Core Cable (100 yard) | 5 | 15 Dec 2026 |
-| Nishad | Heat Shield Wire (90 m, formerly "Multistand Wire") | 7 | 15 Dec 2026 |
-| Nishad | UltraGuard Wire, ZHFRLS (90 m, GST paid, coupon) | 8 | 15 Dec 2026 |
-| Nishad | Busbar with Indicator (GST paid) | 6 | 15 Dec 2026 |
-| Nishad | Changeover Switches / Clover (GST paid) | 7 | 15 Dec 2026 |
-| Nishad | Main & Reversible Switches (GST paid) | 7 | 15 Dec 2026 |
-| Indrason | FRLSH Wire (90 m) | 7 | 15 Dec 2026 |
-| Indrason | Aluminium 2 Core Cable (100 yard) | 7 | 1 Jan 2026 |
-| Trailite (Atlantic) | Trailite Wire (90 m, net rate, one price for every rate) | 5 | 15 Dec 2026 |
-| Arkaylite | Arkaylite Wire (90 m, net rate, one price for every rate) | 4 | 15 Dec 2026 |
-| Havells | Lifeline Wire (90 m, net rate, one price for every rate) | 5 | 15 Dec 2026 |
-| Hi-Tech | Cable Nail Clips (price per packet incl. GST) | 15 | no date on sheet |
-| Halonix | Lighting (lamps, battens, downlighters, flood, decorative, torches…) | 234 | Nov 2026 |
-| Halonix | Non-Lighting (exhaust fans, heaters, irons, cords, bells…) | 64 | Nov 2026 |
-| Halonix | Switchgear (Sûre / Sûre Plus MCB, isolator, RCCB, changeover, DB) | 80 | Nov 2026 |
+`data/catalog.json` holds ~600 active products from the supplier price sheets (Nishad, Indrason,
+Trailite, Arkaylite, Havells, Hi-Tech and Halonix — see the file itself for the per-line breakdown).
 
 **Halonix:** customer price = RDP (distributor recommended price, tax paid), as one flat price; MRP and pack qty
 are filled in. Landing prices are stored in the private catalog and omitted from public product responses. To refresh next month,
 take the RDP column from the new PDFs. Leave the DLP columns out of the sheet you upload: extra columns are stored in the catalog.
 
-The 15 Dec 2026 Nishad import uses the import date because the CSV has no effective date. The 181 Nishad rows replace the previous Nishad list and its historical prices. The CSV Category supplies the product name and Product supplies the group. The app displays Code and retains unique internal SKUs for imports. Seven Indrason FRLSH wires from the same file are updated under Indrason. Other products are unchanged. The Code attribute stores the supplier code, which can be shared by variants. Use SKU as the unique key.
-
-The import uses Customer Price as the customer amount and stores Dealer and Distributor as fixed Retailer and Distributor rates on the dated customer row. Premium currently matches Distributor. The GST-paid rate is a separate attribute. Earlier Indrason FRLSH history used the GST-paid list rate, so comparisons across the import reflect a change in pricing basis.
-
-Fixed rates take precedence over discounts. A new customer price without fixed rates uses the usual discounts. Export shows the resolved rates. The standard CSV importer ignores partner columns, so use the JSON backup to preserve fixed rates when moving the catalog.
+Fixed rates (per-product retailer/distributor prices stored on a dated row) take precedence over discounts.
+A new customer price without fixed rates uses the usual discounts. Export shows the resolved rates. The standard CSV
+importer ignores partner columns, so use the JSON backup to preserve fixed rates when moving the catalog.
 
 ## Rates: Customer, Retailer, Distributor, Premium Distributor
 
@@ -318,7 +285,7 @@ Each product comes back with `price: { customer, retailer, distributor, premium 
 |---|---|---|
 | `PORT` | `3000` | |
 | `HOST` | `127.0.0.1` | localhost only; set this to whatever your hosting platform documents |
-| `DATA_SOURCE` | `json` | `sql` once you add the SQL repository |
+| `DATA_SOURCE` | `json` | `netlify-blobs` on the Netlify Function (set in code there) |
 | `CATALOG_PATH` | `data/catalog.json` | |
 | `QUOTES_PATH` | `data/quotes.json` | |
 | `ADMIN_PIN` | *(none)* | turns on price editing |
@@ -349,22 +316,21 @@ Rinku's slip) → print the **final parchi** (58/80 mm Bluetooth thermal or What
 Entry points: Home dashboard card ("Scan parchi", shows *n in progress*), Quotes → Saved button, and the
 Settings (☰) menu. The journey lives under the Quotes tab (no new bottom-nav tab). Parchis are saved **on
 this device only** (`pl.purchases.v1`, like saved quotes); photos are sent to Sarvam only for reading and
-are downscaled in the browser first. Reading requires the shop PIN login, which also protects the key.
+are downscaled in the browser first. Reading needs no PIN (shop decision — the Sarvam key stays server-side).
 If Sarvam credits run out (HTTP 402) the app says so and everything except photo-reading keeps working.
 
-**Reader choice (spike, `npm run scan:spike`):** Parse vs Extract were both run on the three sample
-parchis (`scripts/scan-ground-truth.json` is the hand-checked answer list; the photos themselves stay
-local and uncommitted). Extract returned all 28 lines structured — including ditto expansion
-(`" = same as above`), `4+1=5` corrections and sizes like `6A` / `12-way` — so it is the default
-(`SCAN_MODE=extract`, ₹1.00/page basic = ~₹3 per 3-page parchi; Parse at ₹0.50/page remains as a
-fallback). Known limits: crossed-out numbers (e.g. a scribbled `20`) are read as written and flagged for
-the mandatory Check step; catalog has prices only, no stock, so godown availability is per-parchi.
+**Reader choice (spike, `npm run scan:spike`):** Extract won on the sample parchis
+(`scripts/scan-ground-truth.json` is the hand-checked answer list) — structured lines with ditto
+expansion, `4+1=5` corrections and sizes like `6A` / `12-way` — so it is the default
+(`SCAN_MODE=extract`, ₹1.00/page); Parse (₹0.50/page) remains as a fallback. Known limits:
+crossed-out numbers are read as written and flagged for the mandatory Check step; the catalog has
+prices only, no stock, so godown availability is per-parchi.
 
-Server endpoints (all behind the PIN login): `GET /api/scan/config`,
+Server endpoints: `GET /api/scan/config`,
 `POST /api/scan/extract|parse|godown` `{pages:[{dataUrl}]}`, `GET /api/scan/jobs/:jobId?kind=…` for
 polling when a job outlives the HTTP request (Netlify Functions return `202 {pending, jobId}` and the
-browser polls). Helpers live in `public/js/scanParse.js` (shared client/server), tests in
-`scripts/scan-test.js` (run by `npm test`).
+browser polls). Helpers live in `public/js/scanParse.js` (barrel over `scanParse/{normalize,qty,match}.js`, shared client/server);
+tests are `tests/api/scan.test.js` and `tests/browser/scan.spec.js` (run by `npm test` / `npm run test:e2e`).
 
 **Photo retention:** our server never writes parchi photos (or voice clips) to disk or Blobs — they are
 held in memory, forwarded to Sarvam, and discarded when the request ends. As a safeguard, the Node server

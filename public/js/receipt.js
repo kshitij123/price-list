@@ -1,3 +1,5 @@
+// Receipt dialogs (quote preview, godown slip, final parchi): modal, shop details, print/share flow.
+// Canvas layout itself lives in receiptText.js; printer/PDF transports in thermal.js/receiptPdf.js.
 import { connectPrinter, disconnectPrinter, printerName, printReceipt, receiptHeading, receiptText } from './thermal.js';
 import { date, money } from './format.js';
 import { receiptPdf } from './receiptPdf.js';
