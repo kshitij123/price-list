@@ -1,7 +1,7 @@
 // Saved quotes, kept on this device (localStorage). No PIN, no server.
 // Line prices are snapshotted at save time, so the Saved list can show which prices changed since.
 
-import { state } from './store.js';
+import { state } from './catalogStore.js';
 
 const KEY = 'pl.savedQuotes.v1';
 const MAX_LINES = 300;

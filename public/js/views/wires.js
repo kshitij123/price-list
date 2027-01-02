@@ -1,6 +1,6 @@
-import { state } from '../store.js';
+import { state } from '../catalogStore.js';
 import { esc, money } from '../format.js';
-import { settingsButton, correctionTag, brandMark, quoteControls } from '../ui.js';
+import { settingsButton, correctionTag, brandMark, quoteControls } from '../uiKit.js';
 import { wireRows } from '../wires.js';
 import { bindAdd, bindRateSheet, rateButton } from './common.js';
 

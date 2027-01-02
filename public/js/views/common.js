@@ -1,8 +1,8 @@
 // Bits several screens share: the rate dropdown and "+" buttons.
 
-import { state, setTier, tiers, tierName, setQty, rememberProduct } from '../store.js';
+import { state, setTier, tiers, tierName, setQty, rememberProduct } from '../catalogStore.js';
 import { esc } from '../format.js';
-import { quoteControls, toast } from '../ui.js';
+import { quoteControls, toast } from '../uiKit.js';
 
 /** The rate dropdown. Every price on the screen follows it; the choice is remembered. */
 export function tierSelect({ id = 'tierPick', value = state.prefs.tier, label = 'Rate', attr = 'data-tier-select' } = {}) {

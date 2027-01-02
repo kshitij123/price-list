@@ -137,7 +137,7 @@ server/
     index.js                                    <- picks repositories from DATA_SOURCE
 public/                 <- the frontend (plain HTML/CSS + ES modules, no build step)
   js/main.js            <- router + app shell
-  js/store.js           <- catalog cache, search, quote draft, session
+  js/catalogStore.js           <- catalog cache, search, quote draft, session
   js/updates.js         <- works out price sheets from price history
   js/views/*.js         <- one file per screen
   images/               <- product photos

@@ -1,11 +1,11 @@
 // Quotes: the quote being built (#/quotes) and saved quotes (#/quotes/saved).
 
-import { state, setQty, setQuoteField, clearQuote, loadQuote, quoteLines, quoteTotal, tierName } from '../store.js';
+import { state, setQty, setQuoteField, clearQuote, loadQuote, quoteLines, quoteTotal, tierName } from '../catalogStore.js';
 import { tierSelect } from './common.js';
 import { receiptLabel, showReceipt } from '../receipt.js';
 import { localQuotes } from '../localQuotes.js';
 import { esc, money, date, shortDate } from '../format.js';
-import { settingsButton, toast, copyText, subLine } from '../ui.js';
+import { settingsButton, toast, copyText, subLine } from '../uiKit.js';
 
 export function render(el, params) {
   const saved = params.tab === 'saved';

@@ -4,7 +4,7 @@
 // The server transcribes + parses into ops; we preview the exact diff and
 // apply only on tap. Undo restores the lines snapshot taken at send time.
 import { esc } from '../format.js';
-import { toast } from '../ui.js';
+import { toast } from '../uiKit.js';
 import { startRecording, editByVoice } from '../voiceClient.js';
 import { api } from '../api.js';
 import { applyVoiceOps } from '../voiceOps.js';

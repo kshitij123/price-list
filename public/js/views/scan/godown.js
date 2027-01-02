@@ -1,6 +1,6 @@
 // Scan wizard — Godown step: record available quantities against the printed picking slip.
 import { esc } from '../../format.js';
-import { toast } from '../../ui.js';
+import { toast } from '../../uiKit.js';
 import { showPickingSlip } from '../../receipt.js';
 
 export function renderGodownStep(ctx) {

@@ -1,9 +1,9 @@
 import { sectionNavigator } from './sections.js';
 import { categories } from '../categories.js';
 
-import { state, search, recentProducts } from '../store.js';
+import { state, search, recentProducts } from '../catalogStore.js';
 import { esc, shortDate } from '../format.js';
-import { settingsButton, icon, renderList, brandMark } from '../ui.js';
+import { settingsButton, icon, renderList, brandMark } from '../uiKit.js';
 import { bindAdd, rateButton, bindRateSheet } from './common.js';
 
 const BRAND_LIMIT = 12;

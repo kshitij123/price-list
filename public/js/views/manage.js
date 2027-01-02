@@ -1,10 +1,10 @@
 // Manage: unlock with PIN, find any product (hidden ones too) to edit,
 // rate discounts (defaults and per product line), download / upload the master sheet.
 
-import { state, logout, loadCatalog, tiers, lockCosts, search } from '../store.js';
+import { state, logout, loadCatalog, tiers, lockCosts, search } from '../catalogStore.js';
 import { api } from '../api.js';
 import { esc, norm, money, shortDate, todayIso } from '../format.js';
-import { settingsButton, icon, toast, requirePin, requireDlpPin, renderList, productRow, pctOff } from '../ui.js';
+import { settingsButton, icon, toast, requirePin, requireDlpPin, renderList, productRow, pctOff } from '../uiKit.js';
 
 export const keepOnData = true; // keep the import result on screen when the catalog refreshes
 

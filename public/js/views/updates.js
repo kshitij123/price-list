@@ -1,8 +1,8 @@
 // Price updates: pick a sheet (brand + date), see what went up, down or was added.
 
-import { brandOf } from '../store.js';
+import { brandOf } from '../catalogStore.js';
 import { esc, money, pctLabel, shortDate } from '../format.js';
-import { settingsButton, correctionTag } from '../ui.js';
+import { settingsButton, correctionTag } from '../uiKit.js';
 import { sheets } from '../updates.js';
 
 export function render(el, params) {

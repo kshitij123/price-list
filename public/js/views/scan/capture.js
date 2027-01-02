@@ -1,6 +1,6 @@
 // Scan wizard — Capture step: customer name, page photos (camera or upload), and reading them.
 import { esc } from '../../format.js';
-import { toast } from '../../ui.js';
+import { toast } from '../../uiKit.js';
 import { blankLine } from '../../purchases.js';
 import { normalizeLines } from '../../scanParse.js';
 

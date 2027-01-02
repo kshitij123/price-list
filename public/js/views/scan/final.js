@@ -1,7 +1,7 @@
 // Scan wizard — Final step: billable vs skipped breakdown, totals, save-to-Quotes, print/copy.
-import { loadQuote } from '../../store.js';
+import { loadQuote } from '../../catalogStore.js';
 import { esc, money } from '../../format.js';
-import { toast, copyText } from '../../ui.js';
+import { toast, copyText } from '../../uiKit.js';
 import { effectiveQty } from '../../purchases.js';
 import { showFinalParchi } from '../../receipt.js';
 

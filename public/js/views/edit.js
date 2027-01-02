@@ -1,10 +1,10 @@
 // Edit one product: customer price (+ date), MRP, visibility. The other rates follow
 // from the product line's discounts, which are set on the Manage screen.
 
-import { state, loadCatalog, tiers } from '../store.js';
+import { state, loadCatalog, tiers } from '../catalogStore.js';
 import { api } from '../api.js';
 import { esc, money, todayIso } from '../format.js';
-import { icon, toast, requirePin, pctOff } from '../ui.js';
+import { icon, toast, requirePin, pctOff } from '../uiKit.js';
 import { adminProducts, forgetAdminCache } from './manage.js';
 
 export const hideNav = true;

@@ -3,9 +3,9 @@
 
 import { categories } from '../categories.js';
 import { sectionNavigator } from './sections.js';
-import { state, search } from '../store.js';
+import { state, search } from '../catalogStore.js';
 import { esc } from '../format.js';
-import { icon, brandMark } from '../ui.js';
+import { icon, brandMark } from '../uiKit.js';
 import { rateButton, bindRateSheet, bindAdd } from './common.js';
 
 export function render(el, params, signal) {

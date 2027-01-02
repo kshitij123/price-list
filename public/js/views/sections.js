@@ -1,6 +1,6 @@
 import { catalogTree } from '../catalogGroups.js';
-import { state } from '../store.js';
-import { renderList } from '../ui.js';
+import { state } from '../catalogStore.js';
+import { renderList } from '../uiKit.js';
 import { esc } from '../format.js';
 
 const keys = ['sub', 'range', 'detail'];

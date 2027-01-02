@@ -3,8 +3,8 @@
 // record available quantities, then print the final parchi.
 // Drafts live on this device via purchases.js; reading happens server-side (Sarvam).
 
-import { state } from '../../store.js';
-import { settingsButton, toast } from '../../ui.js';
+import { state } from '../../catalogStore.js';
+import { settingsButton, toast } from '../../uiKit.js';
 import { purchases, effectiveQty, stageLabel } from '../../purchases.js';
 import { localQuotes } from '../../localQuotes.js';
 import { scanResultDone } from '../../scanParse.js';

@@ -1,7 +1,7 @@
 // Router and app shell: picks the screen from the URL hash, keeps the bottom
 // nav and the quote bar in sync, refreshes when the catalog changes.
 
-import { lockCosts, state, onChange, loadCatalog, refreshSession, quoteLines, quoteTotal } from './store.js';
+import { lockCosts, state, onChange, loadCatalog, refreshSession, quoteLines, quoteTotal } from './catalogStore.js';
 import { money } from './format.js';
 import * as home from './views/home.js';
 import * as wires from './views/wires.js';

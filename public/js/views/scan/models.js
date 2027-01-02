@@ -1,5 +1,5 @@
 // Scan wizard — Models step: fuzzy suggestions + Brand→Colour cascade per line, alias learning.
-import { state, search, brandOf } from '../../store.js';
+import { state, search, brandOf } from '../../catalogStore.js';
 import { tierSelect } from '../common.js';
 import { esc, money } from '../../format.js';
 import { aliases } from '../../purchases.js';

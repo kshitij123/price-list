@@ -1,6 +1,6 @@
 // Shared UI pieces: icons, product rows, thumbnails, toast, PIN prompt, sharing.
 
-import { state, brandOf, login, unlockCosts } from './store.js';
+import { state, brandOf, login, unlockCosts } from './catalogStore.js';
 import { esc, money, pct, pctLabel } from './format.js';
 import { newProductIds } from './updates.js';
 

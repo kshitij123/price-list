@@ -1,7 +1,7 @@
 // Works out "price sheets" from each product's price history: one sheet per
 // (brand, effective date) with the prices that changed and the products added.
 
-import { state, brandOf } from './store.js';
+import { state, brandOf } from './catalogStore.js';
 import { pct } from './format.js';
 
 let memo = { catalog: null, sheets: [], newIds: new Set() };
