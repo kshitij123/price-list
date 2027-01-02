@@ -3,7 +3,7 @@
  *
  * The rest of the app (services, routes) only talks to this interface, so
  * moving from data/catalog.json to a database means writing one new class
- * (see SqlProductRepository.example.js) and changing DATA_SOURCE — nothing else.
+ * implementing this contract and adding a case in repositories/index.js.
  *
  * All methods are async so a DB-backed implementation fits without changes.
  *

@@ -3,8 +3,8 @@
 //
 // No database and no external tree library: the catalog is already loaded
 // in memory by the app, so the tree is built once from the products'
-// hierarchy attributes (set by scripts/rebuild-catalog-from-sheet.py from
-// the Excel taxonomy). Older/minimal catalogs without those attributes fall
+// hierarchy attributes (carried in catalog.json from the product taxonomy).
+// Older/minimal catalogs without those attributes fall
 // back to brand/sub-brand/category fields, so fixture catalogs keep working.
 //
 // Blank levels never disappear: a missing brand/L0/L1/L2 reads "Unbranded",

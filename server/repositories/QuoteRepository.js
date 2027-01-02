@@ -1,7 +1,6 @@
 /**
  * Contract for saved quotes. Same idea as ProductRepository: swap the JSON file
- * for a `quotes` + `quote_lines` table later (see data/schema.sql) without
- * touching routes or the frontend.
+ * for a database table later without touching routes or the frontend.
  *
  *   Quote { id, name, tier: 'customer'|'retailer'|'distributor'|'premium', createdAt, updatedAt, total,
  *           lines: [{ productId, sku, name, spec, unit, qty, unitPrice }] }

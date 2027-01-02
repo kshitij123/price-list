@@ -116,7 +116,6 @@ list opens instantly and still works offline.
 ```
 data/
   catalog.json          <- THE SINGLE SOURCE OF TRUTH: products, prices and price history
-  schema.sql            <- the same structure as SQL tables, for when you move to a DB
 scripts/
   export-csv.js         <- catalog.json -> spreadsheet (CSV)
   import-csv.js         <- spreadsheet (CSV) -> merged into catalog.json
@@ -135,7 +134,6 @@ server/
   repositories/
     ProductRepository.js / QuoteRepository.js   <- the interfaces the app depends on
     JsonProductRepository.js / JsonQuoteRepository.js  <- JSON files (default)
-    SqlProductRepository.example.js             <- PostgreSQL version, ready to adapt
     index.js                                    <- picks repositories from DATA_SOURCE
 public/                 <- the frontend (plain HTML/CSS + ES modules, no build step)
   js/main.js            <- router + app shell
@@ -285,19 +283,8 @@ Each top-level array is one future database table:
 
 `brands` → `brands`, `subBrands` → `sub_brands` (with `tierDiscounts` as a JSONB column), `products` → `products`
 (with `attributes` as a JSONB column), each `products[].prices[]` row → `product_prices`, and `tierDiscounts` →
-`tier_discounts`. See `data/schema.sql`.
+`tier_discounts`.
 
-## Moving to a database later
-
-1. Create the tables from `data/schema.sql`.
-2. Load `catalog.json` into them. It's one INSERT per array item, and the field names map directly.
-   After that, the database is the single source of truth, and the spreadsheet import and export work against it unchanged.
-3. `npm install pg`, then rename `SqlProductRepository.example.js` to `SqlProductRepository.js`.
-4. Uncomment the `sql` case in `server/repositories/index.js`.
-5. Run with `DATA_SOURCE=sql DATABASE_URL=postgres://…`.
-
-Nothing in the routes, service or frontend changes. `schema.sql` also has `quotes` and `quote_lines` tables;
-write a `SqlQuoteRepository` with the four methods in `QuoteRepository.js` the same way.
 
 ## API
 

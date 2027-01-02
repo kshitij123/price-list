@@ -11,7 +11,6 @@ import { GistSarvamUsageRepository } from './GistSarvamUsageRepository.js';
  * Picks the data sources.
  *   json           files in data/ (Node server with a disk)
  *   netlify-blobs  Netlify Blobs (the Netlify Function passes in the store and the seed catalog)
- * Add a case here when you move to a database.
  */
 function createRepositories(config, { blobStore, seed } = {}) {
   switch (config.dataSource) {
@@ -33,10 +32,6 @@ function createRepositories(config, { blobStore, seed } = {}) {
         usage: new BlobSarvamUsageRepository(blobStore),
       };
     }
-    // case 'sql': {
-    //   (add at the top: import { SqlProductRepository } from './SqlProductRepository.js';)
-    //   return { products: new SqlProductRepository(process.env.DATABASE_URL), quotes: ... };
-    // }
     default:
       throw new Error(`Unknown DATA_SOURCE "${config.dataSource}"`);
   }

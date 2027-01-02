@@ -16,4 +16,4 @@ the new suites (black-box surfaces only). Exclusions are explicit.
 Retired: `smoke-test.js`, `scan-test.js`, `dlp-test.js`, `wire-test.js`,
 `catalog-groups-test.js`, `thermal-test.js`. Kept (not tests):
 `scripts/import-csv.js`, `scripts/export-csv.js`, `scripts/set-dlp-pin.js`,
-`scripts/scan-spike.mjs`, data tooling.
+`scripts/scan-spike.mjs`, `scripts/export-catalog-tree.js`.
